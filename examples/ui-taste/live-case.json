@@ -1,0 +1,289 @@
+{
+  "schema_version": "1.0",
+  "title": "睡眠追踪应用「夜航」桌面端 · 今日仪表盘：从模板感到可读",
+  "lead": "按 SKILL.md 真实执行一次完整闭环：先制作典型 AI 模板感样稿 → audit 只读诊断输出 13 条 P1–P3 清单 → polish 受限修正并补齐 4 态 → 1100px 与 800px 真渲染核对。",
+  "meta_cards": [
+    {
+      "label": "技能路由",
+      "value": "Work from the product → audit.md → polish.md → craft.md → Finish"
+    },
+    {
+      "label": "产品",
+      "value": "睡眠追踪应用「夜航」桌面端 · 今日仪表盘"
+    },
+    {
+      "label": "状态覆盖",
+      "value": "成功态 + 加载 / 空 / 错误 / 未授权 4 个完整状态"
+    },
+    {
+      "label": "真实检验",
+      "value": "Chrome 无头截图 1100px & 800px；WCAG 对比度实算"
+    }
+  ],
+  "subtabs": {
+    "before": {
+      "caption": "点击样稿上任意红色编号圆点 1–13，即可在下方直接弹出对应 Audit 诊断依据与最小修正建议（已通过 Shadow DOM 隔离，切换外层主题绝不污染样稿）：",
+      "isolated_css": "*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }\n.case-slop-wrap { overflow-x: auto; border: 1px solid #D9D5CB; border-radius: 8px; background: #F3F4F8; color: #1E2430; }\n.case-slop { min-width: 960px; display: grid; grid-template-columns: 72px 1fr; background: #F3F4F8; color: #1E2430; font-family: -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", sans-serif; font-size: 13.5px; line-height: 1.5; }\n.s-side { background: #0F1020; display: flex; flex-direction: column; align-items: center; padding: 16px 0; gap: 18px; }\n.s-logo { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #6D5DFC, #B16CEA); display: grid; place-items: center; font-size: 18px; box-shadow: 0 0 18px rgba(177, 108, 234, .6); }\n.s-nav { display: flex; flex-direction: column; gap: 8px; position: relative; }\n.s-nav span { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; color: #8A8FA3; }\n.s-nav span.on { background: rgba(255, 255, 255, .1); color: #fff; }\n.s-main { padding: 18px 22px 24px; min-width: 0; position: relative; }\n.s-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }\n.s-hi { font-size: 19px; font-weight: 700; color: #1E2430; }\n.s-sub { font-size: 12px; color: #9AA3B2; position: relative; display: inline-block; }\n.s-top-actions { display: flex; align-items: center; gap: 10px; }\n.s-search { font-size: 12px; color: #9AA3B2; background: #fff; border-radius: 999px; padding: 6px 14px; border: 1px solid #E3E6EE; }\n.s-iconbtn { width: 28px; height: 28px; border-radius: 8px; border: 1px solid #E3E6EE; background: #fff; font-size: 14px; display: grid; place-items: center; position: relative; color: #1E2430; }\n.s-avatar { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #FF8A65, #B16CEA); }\n.s-hero { position: relative; display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; align-items: center; padding: 24px; border-radius: 28px; color: #fff; background: linear-gradient(135deg, #6D5DFC 0%, #B16CEA 48%, #FF8A65 100%); box-shadow: 0 18px 50px rgba(109, 93, 252, .42), 0 0 0 1px rgba(255, 255, 255, .2) inset; }\n.s-tag { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: rgba(255, 255, 255, .75); margin-bottom: 6px; }\n.s-h2 { font-size: 26px; line-height: 1.25; font-weight: 800; margin-bottom: 8px; position: relative; }\n.s-h2 em { font-family: Georgia, \"Times New Roman\", serif; font-style: italic; font-weight: 500; }\n.s-p { font-size: 13.5px; color: rgba(255, 255, 255, .86); margin-bottom: 16px; }\n.s-cta-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }\n.s-btn-primary { position: relative; border: 0; color: #fff; font-weight: 700; font-size: 13.5px; padding: 10px 20px; border-radius: 999px; background: linear-gradient(90deg, #7C6CF6, #B16CEA); box-shadow: 0 8px 22px rgba(124, 108, 246, .55); }\n.s-btn-ghost { border: 1px solid rgba(255, 255, 255, .5); background: rgba(255, 255, 255, .14); color: #fff; font-weight: 600; font-size: 13.5px; padding: 10px 16px; border-radius: 10px; backdrop-filter: blur(10px); }\n.s-link { position: relative; color: #fff; font-size: 13px; font-weight: 600; text-decoration: underline; }\n.s-ring-wrap { display: grid; place-items: center; gap: 12px; }\n.s-ring { width: 138px; height: 138px; border-radius: 50%; background: conic-gradient(#fff 0 92%, rgba(255, 255, 255, .28) 0); display: grid; place-items: center; position: relative; box-shadow: 0 0 36px rgba(255, 255, 255, .35); }\n.s-ring::before { content: \"\"; position: absolute; inset: 11px; border-radius: 50%; background: rgba(255, 255, 255, .14); backdrop-filter: blur(10px); }\n.s-ring-in { position: relative; text-align: center; }\n.s-ring-in b { display: block; font-size: 38px; line-height: 1; color: #fff; }\n.s-ring-in span { font-size: 11px; color: rgba(255, 255, 255, .85); }\n.s-facts { display: flex; gap: 8px; }\n.s-facts div { background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .3); border-radius: 12px; padding: 7px 11px; text-align: center; }\n.s-facts b { display: block; font-size: 14px; }\n.s-facts span { font-size: 10px; color: rgba(255, 255, 255, .8); }\n.s-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }\n.s-stat { position: relative; background: #fff; border-radius: 16px; padding: 12px 14px; box-shadow: 0 6px 18px rgba(30, 36, 48, .06); display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; }\n.s-ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; grid-row: span 2; }\n.s-row { display: grid; grid-template-columns: 1.1fr 1fr; gap: 12px; margin-top: 12px; }\n.s-card { position: relative; background: #fff; border-radius: 16px; padding: 13px 15px; box-shadow: 0 6px 18px rgba(30, 36, 48, .06); }\n.s-bars { display: flex; align-items: flex-end; gap: 9px; height: 96px; }\n.s-bars i { flex: 1; display: block; border-radius: 6px 6px 0 0; background: linear-gradient(180deg, #6D5DFC, #2DD4BF); height: var(--h); }\n.s-stagebar { display: flex; height: 13px; border-radius: 999px; overflow: hidden; margin: 8px 0; }\n.s-feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; position: relative; }\n.s-feat { background: #fff; border-radius: 16px; padding: 14px; text-align: center; box-shadow: 0 6px 18px rgba(30, 36, 48, .06); }\n.s-streak { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }\n.s-badge { background: linear-gradient(90deg, #FEF3C7, #FDE68A); color: #92400E; border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; }\n.s-upsell { flex: 1; min-width: 300px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: linear-gradient(90deg, #F5F3FF, #FDF2F8); border-radius: 16px; padding: 10px 14px; font-size: 12.5px; color: #1E2430; }\n.mk { position: absolute; top: -10px; left: -10px; width: 23px; height: 23px; border-radius: 50%; border: 0; background: #8A2E1F; color: #fff; font: 700 11.5px/23px -apple-system, sans-serif; text-align: center; box-shadow: 0 0 0 2.5px #FFF; z-index: 6; cursor: pointer; transition: transform 0.15s ease; }\n.mk:hover, .mk.selected { transform: scale(1.22); background: #DC2626; }\n.mk.in { top: auto; left: auto; right: -8px; bottom: -8px; }",
+      "isolated_html": "<div class=\"case-slop-wrap\">\n  <div class=\"case-slop\">\n    <aside class=\"s-side\">\n      <div class=\"s-logo\">🌙</div>\n      <nav class=\"s-nav\"><span>🏠</span><span class=\"on\">📊</span><span>🧘</span><span>📈</span><span>⚙️</span><button class=\"mk in\" data-mk=\"4\">4</button></nav>\n    </aside>\n    <div class=\"s-main\">\n      <header class=\"s-top\">\n        <div>\n          <p class=\"s-hi\">晚上好，阿哲 😴</p>\n          <p class=\"s-sub\">这是你今天的睡眠概况 ✨ <button class=\"mk in\" data-mk=\"8\">8</button></p>\n        </div>\n        <div class=\"s-top-actions\"><span class=\"s-search\">🔍 搜索</span><span class=\"s-iconbtn\">🔔<button class=\"mk in\" data-mk=\"13\">13</button></span><div class=\"s-avatar\"></div></div>\n      </header>\n      <section class=\"s-hero\">\n        <button class=\"mk\" data-mk=\"1\">1</button>\n        <div>\n          <p class=\"s-tag\">TODAY · 今日</p>\n          <h2 class=\"s-h2\">让 <em>深度</em> 睡眠，从今晚开始<button class=\"mk in\" data-mk=\"6\">6</button></h2>\n          <p class=\"s-p\">你昨晚睡得不错，继续保持这个节奏，睡眠得分会稳步提升。</p>\n          <div class=\"s-cta-row\">\n            <span class=\"s-btn-primary\">✨ 开始睡眠<button class=\"mk in\" data-mk=\"2\">2</button></span>\n            <span class=\"s-btn-ghost\">现在开始</span>\n            <span class=\"s-link\">开始 ›<button class=\"mk in\" data-mk=\"5\">5</button></span>\n          </div>\n        </div>\n        <div class=\"s-ring-wrap\">\n          <div class=\"s-ring\"><div class=\"s-ring-in\"><b>92</b><span>睡眠得分</span><button class=\"mk in\" data-mk=\"9\">9</button></div></div>\n          <div class=\"s-facts\"><div><b>7h 42m</b><span>总睡眠</span></div><div><b style=\"color:#5EEAD4\">1h 48m</b><span>深睡</span></div><div><b style=\"color:#86EFAC\">+32m</b><span>比上周</span></div></div>\n        </div>\n      </section>\n      <section class=\"s-stats\">\n        <div class=\"s-stat\"><span class=\"s-ico\" style=\"background:#CCFBF1\">😴</span><b>1h 48m</b><span style=\"font-size:11px;color:#9AA3B2\">深度睡眠</span><button class=\"mk\" data-mk=\"3\">3</button></div>\n        <div class=\"s-stat\"><span class=\"s-ico\" style=\"background:#EDE9FE\">💤</span><b>1h 40m</b><span style=\"font-size:11px;color:#9AA3B2\">REM 睡眠</span></div>\n        <div class=\"s-stat\"><span class=\"s-ico\" style=\"background:#FFEDD5\">⏰</span><b>23:41</b><span style=\"font-size:11px;color:#9AA3B2\">入睡时间</span></div>\n      </section>\n      <section class=\"s-row\">\n        <div class=\"s-card\">\n          <button class=\"mk\" data-mk=\"12\">12</button>\n          <div style=\"display:flex;justify-content:space-between;margin-bottom:10px;font-size:13px;\"><b>本周睡眠</b><span style=\"font-size:10px;background:#EEF0FF;color:#6D5DFC;padding:2px 6px;border-radius:4px;\">7d</span></div>\n          <div class=\"s-bars\"><i style=\"--h:62%\"></i><i style=\"--h:74%\"></i><i style=\"--h:58%\"></i><i style=\"--h:80%\"></i><i style=\"--h:70%\"></i><i style=\"--h:66%\"></i><i style=\"--h:84%\"></i></div>\n          <p style=\"margin-top:8px;font-size:11px;color:#9AA3B2;\">本周平均 7h 12m · 较上周 ↑ 4%</p>\n        </div>\n        <div class=\"s-card\">\n          <button class=\"mk\" data-mk=\"11\">11</button>\n          <div style=\"display:flex;justify-content:space-between;margin-bottom:10px;font-size:13px;\"><b>睡眠阶段</b><span style=\"font-size:11px;color:#9AA3B2;\">昨晚</span></div>\n          <div class=\"s-stagebar\"><i style=\"width:4%;background:#F87171\"></i><i style=\"width:24%;background:#60A5FA\"></i><i style=\"width:23%;background:#2DD4BF\"></i><i style=\"width:16%;background:#60A5FA\"></i><i style=\"width:22%;background:#7C6CF6\"></i><i style=\"width:11%;background:#60A5FA\"></i></div>\n          <div style=\"display:flex;gap:12px;font-size:11px;color:#6B7280;\"><span>● REM</span><span>● 深睡</span><span>● 浅睡</span><span>● 清醒</span></div>\n        </div>\n      </section>\n      <section class=\"s-feats\">\n        <button class=\"mk\" data-mk=\"10\">10</button>\n        <div class=\"s-feat\"><span style=\"font-size:22px;display:block;margin-bottom:4px;\">🧘</span><b>冥想助眠</b><p style=\"font-size:12px;color:#9AA3B2;\">10 分钟引导冥想，帮你更快入睡。</p></div>\n        <div class=\"s-feat\"><span style=\"font-size:22px;display:block;margin-bottom:4px;\">📖</span><b>睡眠故事</b><p style=\"font-size:12px;color:#9AA3B2;\">由专业主播朗读的睡前故事。</p></div>\n        <div class=\"s-feat\"><span style=\"font-size:22px;display:block;margin-bottom:4px;\">⏰</span><b>智能闹钟</b><p style=\"font-size:12px;color:#9AA3B2;\">在浅睡窗口轻轻唤醒你。</p></div>\n      </section>\n      <section class=\"s-streak\">\n        <div class=\"s-badge\">🏆 连续 12 天达标</div>\n        <div class=\"s-upsell\"><span>升级 Premium，解锁呼吸训练与睡眠故事</span><span class=\"s-btn-primary\" style=\"padding:7px 14px;font-size:12px;\">立即升级</span></div>\n      </section>\n      <p style=\"margin-top:10px;font-size:11px;color:#9AA3B2;\">数据同步于 2 分钟前</p>\n      <button class=\"mk in\" data-mk=\"7\" style=\"top:-6px;right:-6px;\">7</button>\n    </div>\n  </div>\n</div>",
+      "markers": [
+        {
+          "no": 1,
+          "finding_id": "f1"
+        },
+        {
+          "no": 2,
+          "finding_id": "f2"
+        },
+        {
+          "no": 3,
+          "finding_id": "f3"
+        },
+        {
+          "no": 4,
+          "finding_id": "f4"
+        },
+        {
+          "no": 5,
+          "finding_id": "f5"
+        },
+        {
+          "no": 6,
+          "finding_id": "f6"
+        },
+        {
+          "no": 7,
+          "finding_id": "f7"
+        },
+        {
+          "no": 8,
+          "finding_id": "f8"
+        },
+        {
+          "no": 9,
+          "finding_id": "f9"
+        },
+        {
+          "no": 10,
+          "finding_id": "f10"
+        },
+        {
+          "no": 11,
+          "finding_id": "f11"
+        },
+        {
+          "no": 12,
+          "finding_id": "f12"
+        },
+        {
+          "no": 13,
+          "finding_id": "f13"
+        }
+      ]
+    },
+    "findings": [
+      {
+        "id": "f1",
+        "no": 1,
+        "priority": "P1",
+        "title": "AI 默认样式：渐变、发光与玻璃卡堆叠",
+        "location": "顶部主卡背景、主按钮、侧栏 Logo、页脚升级条",
+        "evidence": "主卡三色渐变 + 紫色大投影 + 6 处 backdrop-filter 模糊。",
+        "impact": "两秒内被归为模板，品牌无辨识度。",
+        "basis": "anti-slop 法则 1：No AI-default styling.",
+        "fix": "删除全部渐变、发光与模糊，改用单一中性面与 1px 边线。"
+      },
+      {
+        "id": "f2",
+        "no": 2,
+        "priority": "P1",
+        "title": "五个强调色同时出现",
+        "location": "主按钮(靛蓝)、深睡(青)、入睡(橙)、达标(金黄)、升级(粉)",
+        "evidence": "实测 distinct accent hues = 5。",
+        "impact": "没有颜色代表主动作，用户无法扫视定位。",
+        "basis": "法则 2：One accent, locked.",
+        "fix": "锁定 1 个琥珀强调色 #A85A14，只用于主动作与今天柱。"
+      },
+      {
+        "id": "f3",
+        "no": 3,
+        "priority": "P2",
+        "title": "五种圆角，没有写明规则",
+        "location": "主卡 28px、统计卡 16px、搜索胶囊、标签 4px、次按钮 10px",
+        "evidence": "源码中混用 5 种圆角值且无令牌。",
+        "impact": "同层级控件像从不同模板拼装。",
+        "basis": "法则 4：Shape lock.",
+        "fix": "令牌化为卡片 16px、控件 8px、标签胶囊。"
+      },
+      {
+        "id": "f4",
+        "no": 4,
+        "priority": "P2",
+        "title": "用 emoji 充当图标",
+        "location": "侧栏 5 个、问候语、搜索、通知、功能卡、达标徽标",
+        "evidence": "界面 chrome 中共出现 12 处 Emoji。",
+        "impact": "跨系统风格割裂，且额外引入杂色。",
+        "basis": "法则 5：No emoji as iconography.",
+        "fix": "统一替换为线性 SVG 图标族。"
+      },
+      {
+        "id": "f5",
+        "no": 5,
+        "priority": "P2",
+        "title": "同一个动作三种文案",
+        "location": "主按钮「开始睡眠」、次按钮「现在开始」、文字链「开始」",
+        "evidence": "三处控件指向同一记录意图。",
+        "impact": "用户怀疑是三件不同操作，读屏语义分叉。",
+        "basis": "法则 6：One label per intent.",
+        "fix": "统一为单一主按钮文案，删除冗余入口。"
+      },
+      {
+        "id": "f6",
+        "no": 6,
+        "priority": "P2",
+        "title": "黑体标题里硬插衬线斜体词",
+        "location": "主标题「让 深度 睡眠，从今晚开始」",
+        "evidence": "em 设为 Georgia italic，与黑体字重字轴冲突。",
+        "impact": "强调落在字体而非信息上。",
+        "basis": "法则 7：Emphasis stays in the family.",
+        "fix": "改用同族字重强调，标题直接陈述事实。"
+      },
+      {
+        "id": "f7",
+        "no": 7,
+        "priority": "P1",
+        "title": "只渲染了成功态",
+        "location": "整个主区域",
+        "evidence": "源码中无骨架屏、空态、错误态或权限引导。",
+        "impact": "首次使用或断连时页面空白无下一步。",
+        "basis": "法则 8：Ship full state cycles.",
+        "fix": "补齐加载/空/错误/未授权 4 态，骨架与布局同形。"
+      },
+      {
+        "id": "f8",
+        "no": 8,
+        "priority": "P1",
+        "title": "小字对比度不足；窄屏横向溢出",
+        "location": "副标题/脚注 #9AA3B2 (11px)；980px 固定画布",
+        "evidence": "#9AA3B2 对比度实算 2.31:1 (<4.5:1)；800px 视口横向溢出。",
+        "impact": "低亮度不可读；窄屏核心图表被裁出视口。",
+        "basis": "audit 维度 1 对比度 & 维度 4 响应式。",
+        "fix": "次级字改为 #4A5665 (7.47:1)，布局改响应式网格。"
+      },
+      {
+        "id": "f9",
+        "no": 9,
+        "priority": "P2",
+        "title": "两个主数字互相争夺，得分无来源",
+        "location": "圆环「92 睡眠得分」与「7h 42m 总睡眠」",
+        "evidence": "92 分 42px 占视觉中心，但无任何算法说明。",
+        "impact": "可行动的时长信息被降级。",
+        "basis": "craft.md：Detect habitual design.",
+        "fix": "主信息改为睡眠时长与结构，得分降级并注明算法来源。"
+      },
+      {
+        "id": "f10",
+        "no": 10,
+        "priority": "P2",
+        "title": "三张等宽功能卡撑起页面结构",
+        "location": "冥想助眠 / 睡眠故事 / 智能闹钟",
+        "evidence": "三张等宽卡片与「今日」任务无关却占整行。",
+        "impact": "稀释信息密度，重心偏离昨日睡眠复盘。",
+        "basis": "craft.md：Equal icon-title-text cards.",
+        "fix": "移出今日页，归入发现页或紧凑入口行。"
+      },
+      {
+        "id": "f11",
+        "no": 11,
+        "priority": "P2",
+        "title": "睡眠阶段只靠颜色区分",
+        "location": "「睡眠阶段」堆叠条与图例",
+        "evidence": "紫/青/蓝/红纯色块，段内无文字与时长。",
+        "impact": "色觉障碍用户无法分辨核心睡眠结构。",
+        "basis": "craft.md：Never use color alone.",
+        "fix": "改用四级明度区分，段上方直接标注名称与时长。"
+      },
+      {
+        "id": "f12",
+        "no": 12,
+        "priority": "P2",
+        "title": "本周柱状图无刻度与数值，只是装饰",
+        "location": "「本周睡眠」七根渐变柱",
+        "evidence": "无纵轴、无数值、无星期标签。",
+        "impact": "占主区宽度却无法读取任何一天时长。",
+        "basis": "craft.md：Empty charts standing in for content.",
+        "fix": "每柱标时长与星期，加 7 天平均虚线。"
+      },
+      {
+        "id": "f13",
+        "no": 13,
+        "priority": "P3",
+        "title": "次要项合并（触控尺寸/硬编码色/模糊层）",
+        "location": "通知按钮 28×28、14 处硬编码色、6 处模糊",
+        "evidence": "低于 44px 触控建议，颜色未令牌化。",
+        "impact": "易误触，无法统一维护主题。",
+        "basis": "audit 维度 1/2/3。",
+        "fix": "触控目标 44×44，颜色圆角全面令牌化。"
+      }
+    ],
+    "after": {
+      "caption": "修改后版本（polish：保留真实数据与任务，替换全部 Slop 处理，Shadow DOM 隔离渲染）：",
+      "isolated_css": "*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }\n.case-fixed-wrap { overflow-x: auto; border: 1px solid #D9DEE5; border-radius: 8px; background: #F3F5F7; color: #17212B; }\n.case-fixed { background: #F3F5F7; color: #17212B; padding: 22px 24px 24px; font-family: -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", sans-serif; font-size: 13.5px; line-height: 1.5; font-variant-numeric: tabular-nums; }\n.r-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }\n.r-btn { border: 0; border-radius: 8px; font-weight: 600; font-size: 13.5px; padding: 11px 16px; color: #fff; background: #A85A14; cursor: pointer; }\n.r-btn.sec { background: transparent; color: #17212B; border: 1px solid #D9DEE5; }\n.r-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }\n.r-row2 { display: grid; grid-template-columns: 1fr 2fr; gap: 14px; margin-top: 14px; }\n.r-card { background: #FFFFFF; border: 1px solid #D9DEE5; border-radius: 16px; padding: 15px 17px; color: #17212B; }\n.r-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 10px; color: #17212B; }\n.r-hypno { display: flex; height: 42px; border-radius: 6px; overflow: hidden; margin: 4px 0 6px; }\n.r-labels { display: flex; font-size: 11.5px; color: #4A5665; margin-bottom: 6px; }\n.r-labels span { text-align: center; white-space: nowrap; }\n.r-axis { display: flex; justify-content: space-between; font-size: 11.5px; color: #5B6673; border-top: 1px solid #D9DEE5; padding-top: 6px; }\n.r-stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 14px; margin-top: 12px; list-style: none; }\n.r-stages li { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: baseline; font-size: 12.5px; border-top: 1px solid #D9DEE5; padding-top: 7px; }\n.r-week { display: flex; align-items: flex-end; gap: 8px; height: 128px; position: relative; padding-top: 30px; }\n.r-week::before { content: \"\"; position: absolute; left: 0; right: 0; top: 52px; border-top: 1px dashed #8E9BA8; }\n.r-day { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; height: 100%; }\n.r-day i { display: block; width: 100%; max-width: 32px; background: #8E9BA8; border-radius: 4px 4px 0 0; height: var(--h); }\n.r-day.today i { background: #A85A14; }\n.r-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; list-style: none; }\n.r-states { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }\n.r-state { background: #FFFFFF; border: 1px solid #D9DEE5; border-radius: 16px; padding: 13px; font-size: 12px; color: #17212B; }\n.r-skel { height: 10px; background: #E6EAEF; border-radius: 4px; margin: 7px 0; }\n@media (max-width: 860px) {\n  .r-grid, .r-row2 { grid-template-columns: 1fr; }\n  .r-states, .r-stages, .r-steps { grid-template-columns: 1fr 1fr; }\n}",
+      "isolated_html": "<div class=\"case-fixed-wrap\">\n  <div class=\"case-fixed\">\n    <header class=\"r-head\">\n      <div>\n        <p style=\"font-size:12.5px;color:#4A5665;margin-bottom:4px;\">今天 · 12 月 8 日 星期二</p>\n        <h2 style=\"font-size:28px;line-height:1.15;margin-bottom:4px;\">昨晚睡了 7 小时 42 分</h2>\n        <p style=\"color:#4A5665;\">23:12 入睡，06:54 醒来 · 比你近 7 天平均多 18 分钟</p>\n      </div>\n      <div style=\"display:flex;gap:8px;flex-wrap:wrap;\">\n        <button class=\"r-btn\" type=\"button\">今晚 23:00 提醒我</button>\n        <button class=\"r-btn sec\" type=\"button\">记录午睡</button>\n      </div>\n    </header>\n    <div class=\"r-grid\">\n      <div class=\"r-card\">\n        <h3>昨晚的睡眠结构</h3>\n        <div class=\"r-labels\"><span style=\"width:3.9%\"></span><span style=\"width:24.2%\">浅睡 1h52m</span><span style=\"width:23.4%\">深睡 1h48m</span><span style=\"width:15.6%\">浅睡 1h12m</span><span style=\"width:21.6%\">REM 1h40m</span><span style=\"width:10.4%\">浅睡 48m</span><span style=\"width:0.9%\"></span></div>\n        <div class=\"r-hypno\">\n          <div style=\"width:3.9%;background:#C9D1DA\"></div>\n          <div style=\"width:24.2%;background:#8E9BA8\"></div>\n          <div style=\"width:23.4%;background:#17212B\"></div>\n          <div style=\"width:15.6%;background:#8E9BA8\"></div>\n          <div style=\"width:21.6%;background:#4A5665\"></div>\n          <div style=\"width:10.4%;background:#8E9BA8\"></div>\n          <div style=\"width:0.9%;background:#C9D1DA\"></div>\n        </div>\n        <div class=\"r-axis\"><span>23:12 入睡</span><span>清醒 18m 与 4m 标在两端</span><span>06:54 醒来</span></div>\n        <ul class=\"r-stages\">\n          <li><i style=\"width:9px;height:9px;background:#17212B;display:inline-block;\"></i><b>深睡</b><span>1h 48m (23%)</span></li>\n          <li><i style=\"width:9px;height:9px;background:#8E9BA8;display:inline-block;\"></i><b>浅睡</b><span>3h 52m (50%)</span></li>\n          <li><i style=\"width:9px;height:9px;background:#4A5665;display:inline-block;\"></i><b>REM</b><span>1h 40m (22%)</span></li>\n          <li><i style=\"width:9px;height:9px;background:#C9D1DA;display:inline-block;\"></i><b>清醒</b><span>22m (5%)</span></li>\n        </ul>\n      </div>\n      <div class=\"r-card\">\n        <h3>近 7 天</h3>\n        <div class=\"r-week\">\n          <div class=\"r-day\"><b style=\"font-size:11px;color:#4A5665;\">6h50</b><i style=\"--h:74%\"></i><span style=\"font-size:11px;color:#5B6673;\">三</span></div>\n          <div class=\"r-day\"><b style=\"font-size:11px;color:#4A5665;\">7h05</b><i style=\"--h:76%\"></i><span style=\"font-size:11px;color:#5B6673;\">四</span></div>\n          <div class=\"r-day\"><b style=\"font-size:11px;color:#4A5665;\">6h20</b><i style=\"--h:68%\"></i><span style=\"font-size:11px;color:#5B6673;\">五</span></div>\n          <div class=\"r-day\"><b style=\"font-size:11px;color:#4A5665;\">7h40</b><i style=\"--h:83%\"></i><span style=\"font-size:11px;color:#5B6673;\">六</span></div>\n          <div class=\"r-day\"><b style=\"font-size:11px;color:#4A5665;\">7h15</b><i style=\"--h:78%\"></i><span style=\"font-size:11px;color:#5B6673;\">日</span></div>\n          <div class=\"r-day\"><b style=\"font-size:11px;color:#4A5665;\">6h45</b><i style=\"--h:73%\"></i><span style=\"font-size:11px;color:#5B6673;\">一</span></div>\n          <div class=\"r-day today\"><b style=\"font-size:11px;color:#A85A14;\">7h42</b><i style=\"--h:82%\"></i><span style=\"font-size:11px;color:#A85A14;\">今天</span></div>\n        </div>\n        <p style=\"margin-top:8px;font-size:11.5px;color:#5B6673;\">虚线为 7 天平均 7h12m；今天比平均多 18 分钟。</p>\n      </div>\n    </div>\n    <div class=\"r-row2\">\n      <div class=\"r-card\">\n        <h3>今晚可以做什么</h3>\n        <ul style=\"list-style:none;display:grid;gap:8px;font-size:12.5px;color:#4A5665;\">\n          <li><strong style=\"color:#A85A14;\">●</strong> <strong style=\"color:#17212B;\">保持 23:00 前上床。</strong>过去 3 天入睡时间均晚于 23:30。</li>\n          <li><strong style=\"color:#A85A14;\">●</strong> <strong style=\"color:#17212B;\">深睡 1h48m 已达 30 天中位数。</strong>无需额外调整今晚安排。</li>\n        </ul>\n      </div>\n      <div class=\"r-card\">\n        <h3>数据从哪来</h3>\n        <ol class=\"r-steps\" style=\"font-size:12px;color:#4A5665;\">\n          <li><strong style=\"display:block;color:#17212B;\">1. 手环记录</strong>23:12 至 06:54 心率与体动采样</li>\n          <li><strong style=\"display:block;color:#17212B;\">2. 手机同步</strong>今日 07:02 完成，来源：夜航手环</li>\n          <li><strong style=\"display:block;color:#17212B;\">3. 阶段判定</strong>心率变异性估算，非医疗测量</li>\n          <li><strong style=\"display:block;color:#17212B;\">4. 得分说明</strong>92 分基于近 30 天深睡与规律性</li>\n        </ol>\n      </div>\n    </div>\n    <div class=\"r-states\">\n      <div class=\"r-state\">\n        <div style=\"font-size:11px;color:#5B6673;margin-bottom:6px;\">状态 · 加载中</div>\n        <h4 style=\"font-size:13.5px;margin-bottom:4px;\">昨晚睡了</h4>\n        <div class=\"r-skel\" style=\"width:65%\"></div><div class=\"r-skel\" style=\"width:45%\"></div>\n        <div class=\"r-skel\" style=\"height:36px;margin-top:8px;\"></div>\n        <p style=\"margin-top:6px;color:#4A5665;\">正在从手环同步昨晚的数据…</p>\n      </div>\n      <div class=\"r-state\">\n        <div style=\"font-size:11px;color:#5B6673;margin-bottom:6px;\">状态 · 空</div>\n        <h4 style=\"font-size:13.5px;margin-bottom:4px;\">还没有昨晚的记录</h4>\n        <p style=\"color:#4A5665;margin-bottom:10px;\">戴上「夜航手环」入睡，或在睡前点「开始记录」。</p>\n        <button class=\"r-btn\" style=\"padding:7px 11px;font-size:12px;\">连接手环</button>\n      </div>\n      <div class=\"r-state\">\n        <div style=\"font-size:11px;color:#5B6673;margin-bottom:6px;\">状态 · 错误</div>\n        <h4 style=\"font-size:13.5px;margin-bottom:4px;color:#9B2C20;\">手环数据同步失败</h4>\n        <p style=\"color:#4A5665;margin-bottom:10px;\">手环在 2 米内且蓝牙已打开时重试；仍失败可重新配对。</p>\n        <button class=\"r-btn\" style=\"padding:7px 11px;font-size:12px;\">重试同步</button>\n      </div>\n      <div class=\"r-state\">\n        <div style=\"font-size:11px;color:#5B6673;margin-bottom:6px;\">状态 · 未授权</div>\n        <h4 style=\"font-size:13.5px;margin-bottom:4px;\">未允许读取健康数据</h4>\n        <p style=\"color:#4A5665;margin-bottom:10px;\">需要健康数据读取权限才能生成睡眠结构，可随时关闭。</p>\n        <button class=\"r-btn sec\" style=\"padding:6px 11px;font-size:12px;\">去系统设置</button>\n      </div>\n    </div>\n  </div>\n</div>",
+      "metrics_table": [
+        {
+          "metric": "distinct accent hues",
+          "target": "= 1",
+          "before": "5",
+          "after": "1",
+          "how": "只保留 #A85A14；睡眠阶段改用四级明度区分"
+        },
+        {
+          "metric": "distinct corner radii",
+          "target": "来自写明的比例",
+          "before": "5 + 胶囊",
+          "after": "3",
+          "how": "锁定卡片 16px / 控件 8px / 标签胶囊"
+        },
+        {
+          "metric": "emoji in UI chrome",
+          "target": "= 0",
+          "before": "12",
+          "after": "0",
+          "how": "全部替换为统一线性图标"
+        },
+        {
+          "metric": "gradients without brand reason",
+          "target": "= 0",
+          "before": "6",
+          "after": "0",
+          "how": "删除全部渐变与发光，材质只靠底色与 1px 边线"
+        },
+        {
+          "metric": "duplicate labels for one intent",
+          "target": "= 0",
+          "before": "2 组多余",
+          "after": "0",
+          "how": "合并「开始睡眠 / 现在开始 / 开始」为单一主动作"
+        }
+      ]
+    },
+    "handoff": {
+      "changed": [
+        "删除全部渐变、发光、玻璃模糊与 5 个强调色，改为浅灰底 + 1 个琥珀强调色 #A85A14。",
+        "主信息从无来源「92 得分环」换成睡眠结构（四级明度阶段条 + 时长表）与入睡/醒来时间。",
+        "圆角、文字层级、图标族令牌化；近 7 天柱图补全具体数值与 7h12m 平均虚线。",
+        "补齐加载、空、错误、未授权四个完整状态，骨架与最终布局同形。"
+      ],
+      "verified": [
+        "Chrome 无头模式在 1100px 与 800px 两个视口渲染整页并打开截图核对：修改版在 800px 下无横向滚动。",
+        "对比度按 WCAG 公式实算：样稿小字 2.31:1 → 修改版主按钮白字 5.08:1，次级文字 7.47:1。",
+        "5 项机械预检计数全部归零/达标。"
+      ],
+      "limitations": [
+        "未做键盘走查、读屏实测与真机触控；状态样例为静态展示，未接真实手环数据。",
+        "未连接付费 Uizze MCP，无真实产品参考屏；配色来自清晨/床头阅读场景推理。",
+        "没有授权图像生成工具，未走 image-first；直接以项目惯例实现。"
+      ]
+    }
+  }
+}

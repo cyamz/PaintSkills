@@ -1,0 +1,42 @@
+{
+  "name": "paintskills",
+  "version": "1.0.0",
+  "description": "Zero-dependency deterministic compiler & Agent Skill turning SKILL.md directories into 5-tab interactive offline HTML visual guides and README SVG cards.",
+  "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "paintskills": "./bin/paintskills.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "renderer",
+    "schemas",
+    "skill",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test ./test/*.test.mjs",
+    "scan:self": "node ./bin/paintskills.mjs scan ./skill -o ./.paintskills",
+    "validate:ui-taste": "node ./bin/paintskills.mjs validate ./examples/ui-taste/skill-ir.json --case ./examples/ui-taste/live-case.json",
+    "validate:self": "node ./bin/paintskills.mjs validate ./examples/paintskills/skill-ir.json",
+    "build:ui-taste": "node ./bin/paintskills.mjs build ./examples/ui-taste/skill-ir.json --snippets ./examples/ui-taste/snippets.json --case ./examples/ui-taste/live-case.json --out ./dist/ui-taste-full.html --card ./dist/ui-taste-card.svg",
+    "build:ui-taste:lite": "node ./bin/paintskills.mjs build ./examples/ui-taste/skill-ir.json --snippets ./examples/ui-taste/snippets.json --out ./dist/ui-taste-lite.html",
+    "build:self": "node ./bin/paintskills.mjs build ./examples/paintskills/skill-ir.json --snippets ./examples/paintskills/snippets.json --out ./dist/paintskills.html --card ./dist/paintskills-card.svg",
+    "gallery": "node ./bin/paintskills.mjs gallery ./examples --out ./site"
+  },
+  "keywords": [
+    "agent-skills",
+    "skill-md",
+    "visualization",
+    "svg",
+    "cli",
+    "claude-code",
+    "cursor",
+    "codex"
+  ],
+  "license": "MIT"
+}

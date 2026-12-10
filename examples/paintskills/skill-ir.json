@@ -1,0 +1,627 @@
+{
+  "schema_version": "1.0",
+  "theme_default": "archify",
+  "meta": {
+    "id": "paintskills",
+    "name": "PaintSkills (自举案例)",
+    "slug": "paintskills@self",
+    "tagline": "将任意纯文本 SKILL.md 确定性编译为 5 标签页离线交互说明书与 README 矢量卡片",
+    "repo_url": "https://github.com/your-username/PaintSkills",
+    "compat": [
+      "Claude Code",
+      "Cursor",
+      "Codex"
+    ],
+    "token_budget": {
+      "entry": 1200,
+      "full": 2766
+    },
+    "permissions": [
+      "read_fs",
+      "write_fs",
+      "exec_script"
+    ]
+  },
+  "env_toggles": [
+    {
+      "id": "with_case",
+      "label": "附带实战表现 (--with-case)",
+      "default": false,
+      "hint": "开启后真实跑完一轮目标 Skill 生成 Shadow DOM 前后对比"
+    }
+  ],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_scan",
+        "stage": "process",
+        "kind": "script",
+        "label": "静态目录扫描",
+        "rules_preview": [
+          "提取Frontmatter与Token",
+          "识别权限与推荐拓扑"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            30,
+            42
+          ]
+        }
+      },
+      {
+        "id": "n_ir",
+        "stage": "process",
+        "kind": "llm",
+        "label": "AI 语义提取 IR",
+        "rules_preview": [
+          "按5标签页零删减填充",
+          "严禁手写主页面HTML"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "references/ir-extraction.md",
+          "references/topology-selection.md"
+        ],
+        "source_ref": {
+          "file": "references/ir-extraction.md",
+          "lines": [
+            1,
+            35
+          ]
+        }
+      },
+      {
+        "id": "n_val",
+        "stage": "process",
+        "kind": "gate",
+        "label": "G1-G6 硬校验",
+        "rules_preview": [
+          "反幻觉路径+行号核对",
+          "不通过即打回重写"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            63,
+            74
+          ]
+        }
+      },
+      {
+        "id": "n_case",
+        "stage": "process",
+        "kind": "ext",
+        "label": "采集实战表现包",
+        "disabled_label": "跳过实战包 (省Token)",
+        "disabled_sublabel": "默认关闭·省15k-30k Tok",
+        "rules_preview": [
+          "真实执行一轮目标Skill",
+          "封装Shadow DOM切片"
+        ],
+        "lane": 1,
+        "order": 3,
+        "requires_env": "with_case",
+        "assets": [
+          "references/live-case-guide.md"
+        ],
+        "source_ref": {
+          "file": "references/live-case-guide.md",
+          "lines": [
+            1,
+            34
+          ]
+        }
+      },
+      {
+        "id": "n_build",
+        "stage": "process",
+        "kind": "script",
+        "label": "确定性编译交付",
+        "rules_preview": [
+          "自动算坐标+贝塞尔线",
+          "产出离线HTML+SVG卡"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            85,
+            98
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_scan_ir",
+        "from": "n_scan",
+        "to": "n_ir"
+      },
+      {
+        "id": "e_ir_val",
+        "from": "n_ir",
+        "to": "n_val"
+      },
+      {
+        "id": "e_val_retry",
+        "from": "n_val",
+        "to": "n_ir",
+        "label": "校验失败打回重写"
+      },
+      {
+        "id": "e_val_case",
+        "from": "n_val",
+        "to": "n_case",
+        "when_env": {
+          "with_case": true
+        }
+      },
+      {
+        "id": "e_case_build",
+        "from": "n_case",
+        "to": "n_build",
+        "when_env": {
+          "with_case": true
+        }
+      },
+      {
+        "id": "e_val_build",
+        "from": "n_val",
+        "to": "n_build"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_default",
+        "title": "默认可视化编译 (省 Token)",
+        "action_tag": "scan → validate → build",
+        "outcome": "hit",
+        "prompt": "把 ./my-skill 目录解析并编译成可离线打开的 PaintSkills 交互介绍页和 README 卡片",
+        "context_files": [
+          "SKILL.md",
+          "references/ir-extraction.md"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_scan",
+            "edge": null,
+            "action": "静态扫描目标目录",
+            "detail": "本地脚本提取目录真相、行号范围、Token 估算与权限特征，生成 scan-manifest.json。"
+          },
+          {
+            "node": "n_ir",
+            "edge": "e_scan_ir",
+            "action": "按协议提炼 skill-ir.json",
+            "detail": "读取 ir-extraction.md 与 topology-selection.md，将全部规则零删减填入 5 标签页结构。"
+          },
+          {
+            "node": "n_val",
+            "edge": "e_ir_val",
+            "action": "执行 G1–G6 Fail-Closed 硬校验",
+            "detail": "核对每一个引用文件、行号、字数预算与场景连通性；不通过则自动打回重写。"
+          },
+          {
+            "node": "n_case",
+            "edge": "e_val_case",
+            "when_env": {
+              "with_case": true
+            },
+            "action": "加载 live-case-guide.md 采集真实案例",
+            "detail": "已开启 --with-case：实际跑通一轮目标 Skill，封装 Shadow DOM 前后对比包。"
+          },
+          {
+            "node": "n_build",
+            "edge_by_env": [
+              {
+                "when": {
+                  "with_case": true
+                },
+                "edge": "e_case_build"
+              },
+              {
+                "default": "e_val_build"
+              }
+            ],
+            "action": "确定性编译单文件 HTML + SVG 卡片",
+            "detail": "由零依赖 Node.js 布局与模板引擎产出离线双击即开的网页与 1200×520 README 卡片。",
+            "env_variant": {
+              "with_case:false": "默认跳过实战采集（节省 15k–30k Tokens），Tab 4 自动呈现省 Token 提示卡片。",
+              "with_case:true": "将 live-case.json 挂载至 Tab 4 并以 Shadow DOM 隔离渲染。"
+            }
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "HTML + SVG 卡片",
+          "items": [
+            {
+              "level": "OK",
+              "title": "dist/<skill>.html（零外链离线单页）",
+              "detail": "内置 4 套主题瞬切、5 标签页、巡检小猫与源码抽屉。"
+            },
+            {
+              "level": "OK",
+              "title": "dist/<skill>-card.svg（1200×520 矢量图）",
+              "detail": "可直接嵌入 GitHub README 顶部的 IPO 能力名片。"
+            }
+          ],
+          "summary": "所有引用路径均通过 G1–G6 静态校验，0 幻觉节点。"
+        }
+      },
+      {
+        "id": "sc_retry",
+        "title": "拦截幻觉并自动打回修复",
+        "action_tag": "Fail-Closed 重试环",
+        "outcome": "hit",
+        "prompt": "帮我把这个庞大的多脚本 Skill 可视化，确保一个子文档都不漏",
+        "context_files": [
+          "SKILL.md",
+          "references/ir-extraction.md"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_scan",
+            "edge": null,
+            "action": "静态扫描发现 7 个子规范文件",
+            "detail": "manifest 锁定全部 7 个 references 文件及其精确行数。"
+          },
+          {
+            "node": "n_ir",
+            "edge": "e_scan_ir",
+            "action": "初稿遗漏 2 个子文件且错标行号",
+            "detail": "AI 首轮产出草稿，存在未覆盖文件与越界行号。"
+          },
+          {
+            "node": "n_val",
+            "edge": "e_ir_val",
+            "action": "G2 & G3 闸门拦截并报错",
+            "detail": "校验器精准指出未覆盖的 2 个子文档与越界行号，返回非零退出码。"
+          },
+          {
+            "node": "n_ir",
+            "edge": "e_val_retry",
+            "action": "沿回退环补齐缺失条款并修正行号",
+            "detail": "AI 根据精确报错路径补全 catalog 与 disclosure。"
+          },
+          {
+            "node": "n_val",
+            "edge": "e_ir_val",
+            "action": "复检 0 Error 放行",
+            "detail": "G1–G6 全部绿灯通过。"
+          },
+          {
+            "node": "n_build",
+            "edge": "e_val_build",
+            "action": "编译交付零删减可视化说明书",
+            "detail": "输出通过全量覆盖校验的单文件 HTML。"
+          }
+        ],
+        "output": {
+          "kind": "code_diff",
+          "badge": "G2/G3 拦截后修复",
+          "diff": "[FAIL G3] Uncovered reference/ios.md\n[FAIL G2] Line range [1, 99] exceeds 51 lines\n--- fixed & re-validated ---\n[PASS] 0 errors · 7/7 references covered",
+          "summary": "通过确定性校验闸门彻底根治大模型编造路径与偷懒删减问题。"
+        }
+      },
+      {
+        "id": "sc_miss",
+        "title": "画整个后端代码仓架构 (不触发)",
+        "action_tag": "未触发 · 旁路放行",
+        "outcome": "miss",
+        "prompt": "帮我把这个 Go 微服务仓库的整体服务调用关系画成交互架构图",
+        "context_files": [
+          "SKILL.md"
+        ],
+        "reject_short": "非 Skill 目录·不触发",
+        "reject_reason": "目标为普通业务代码仓而非 Agent Skill（无 SKILL.md），不属于 PaintSkills 作用域；建议使用 Archify 等代码仓架构可视化工具。",
+        "steps": [
+          {
+            "node": "n_scan",
+            "edge": null,
+            "action": "入口作用域判定",
+            "detail": "检测到目标是通用 Go 微服务代码仓，而非 Agent Skill 说明书目录。"
+          },
+          {
+            "node": "n_scan",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "触发未命中拦截盾牌 → 旁路放行",
+            "detail": "不强行套用 Skill 模板，提示改用通用代码架构工具。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "Skill 未触发",
+          "title": "旁路放行 · 避免误用"
+        }
+      }
+    ]
+  },
+  "overview": {
+    "what_it_does": [
+      {
+        "title": "统一 IPO 可视化主轴",
+        "body": "将任意纯文本 Skill 拆解为「左输入 → 中流转 → 右输出」，搭配巡检小猫与可变速/手动单步播放，3 秒看懂用途。"
+      },
+      {
+        "title": "5 标签页互补 + 4 套视觉主题",
+        "body": "交互流转、全景速读、全量规则、可选实战表现、透明交代 5 页无堆叠切换，内置 Archify 暗夜/暖纸/蓝图/瑞士 4 套主题。"
+      },
+      {
+        "title": "Fail-Closed G1–G6 硬校验",
+        "body": "本地脚本先行提取目录真相，强校验杜绝幻觉路径、越界行号与偷懒删减。"
+      },
+      {
+        "title": "双形态输出 + 静态画廊",
+        "body": "编译零外链单文件 HTML 与 1200×520 GitHub README SVG 卡片，并支持一键生成 GitHub Pages 静态画廊。"
+      }
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "目标 Skill 目录",
+          "short": "目标 SKILL.md 目录",
+          "required": true,
+          "desc": "包含 SKILL.md 及可选 references/、scripts/ 的本地目录路径。"
+        },
+        {
+          "name": "默认主题偏好",
+          "short": "--theme 主题",
+          "required": false,
+          "desc": "可选 archify（默认）、paper、blueprint、swiss。"
+        },
+        {
+          "name": "实战表现开关 (--with-case)",
+          "short": "--with-case",
+          "required": false,
+          "desc": "默认关闭以省 Token；显式要求时才真实跑通目标 Skill 生成前后对比包。"
+        }
+      ],
+      "prompts": [
+        "用 PaintSkills 把 ./my-skill 目录编译成交互式可视化网页和 README 卡片",
+        "用 PaintSkills 解析 ./ui-taste 并 --with-case 附带一个真实实战对比案例"
+      ],
+      "usage_note": "Node.js 18+ 零第三方依赖开箱即用；默认省 Token 模式不跑实战改造。"
+    },
+    "quality_and_output": {
+      "deliverables": [
+        "dist/<skill-id>.html：40KB–150KB 纯离线单文件交互说明书，双击即开。",
+        "dist/<skill-id>-card.svg：1200×520 静态矢量卡片，可直接贴入 GitHub README。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "是否先跑 scan 并传入 --manifest 校验",
+          "impact": "决定能否开启 G2 反幻觉路径核对与 G3 零删减覆盖率检查。"
+        },
+        {
+          "factor": "是否构造真实差异化的多场景输出",
+          "impact": "避免不同案例复用同一张写死卡片造成误导。"
+        },
+        {
+          "factor": "是否按需开启 --with-case",
+          "impact": "开启可获得 Shadow DOM 隔离的真实改造闭环，关闭可省 15k–30k Tokens。"
+        }
+      ]
+    }
+  },
+  "catalog": [
+    {
+      "group_id": "gates",
+      "group_title": "G1–G6 Fail-Closed 硬校验闸门",
+      "short_title": "校验闸门",
+      "items": [
+        {
+          "code": "G1",
+          "title": "结构、枚举与 Token 元数据保护",
+          "severity": "gate",
+          "summary": "校验必填字段、合法枚举，并核对 token_budget 与 scan-manifest.json 严格一致。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              63,
+              74
+            ]
+          }
+        },
+        {
+          "code": "G2",
+          "title": "路径与行号反幻觉核对",
+          "severity": "gate",
+          "summary": "所有引用文件必须真实存在于扫描清单，且行号区间不越界。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              18,
+              25
+            ]
+          }
+        },
+        {
+          "code": "G3",
+          "title": "零删减覆盖率检查",
+          "severity": "gate",
+          "summary": "每个 references 与 scripts 文件必须出现在节点、规则库或省略交代中。",
+          "source_ref": {
+            "file": "references/ir-extraction.md",
+            "lines": [
+              19,
+              25
+            ]
+          }
+        },
+        {
+          "code": "G4",
+          "title": "画布视觉与字数预算",
+          "severity": "check",
+          "summary": "限定 3–9 个主节点、标题 ≤12 中文字、表面规则 ≤3 条，防止画布退化为文字墙。",
+          "source_ref": {
+            "file": "references/ir-extraction.md",
+            "lines": [
+              5,
+              11
+            ]
+          }
+        },
+        {
+          "code": "G5",
+          "title": "流转路径与开关连通性",
+          "severity": "check",
+          "summary": "校验所有边、步骤节点与 env_toggles 声明有效，且至少含 1 个 hit 与 1 个 miss 案例。",
+          "source_ref": {
+            "file": "references/ir-extraction.md",
+            "lines": [
+              12,
+              18
+            ]
+          }
+        },
+        {
+          "code": "G6",
+          "title": "纯离线与 Shadow DOM 沙盒安全",
+          "severity": "gate",
+          "summary": "禁止 live-case 内联 script/事件处理器与外部 CDN 资源链接。",
+          "source_ref": {
+            "file": "references/live-case-guide.md",
+            "lines": [
+              28,
+              34
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "topologies",
+      "group_title": "4 套确定性自动拓扑引擎",
+      "short_title": "拓扑引擎",
+      "items": [
+        {
+          "code": "pipeline",
+          "title": "流水线拓扑 + 底部回退弧线",
+          "severity": "route",
+          "summary": "适用于顺序阶段、校验卡点与重试闭环类 Skill。",
+          "source_ref": {
+            "file": "references/topology-selection.md",
+            "lines": [
+              5,
+              12
+            ]
+          }
+        },
+        {
+          "code": "router",
+          "title": "意图分流交换机 + 条件支路",
+          "severity": "route",
+          "summary": "适用于多 Playbook 路由或带可选 MCP/工具开关的 Skill。",
+          "source_ref": {
+            "file": "references/topology-selection.md",
+            "lines": [
+              5,
+              12
+            ]
+          }
+        },
+        {
+          "code": "filter",
+          "title": "叠加滤镜栈 + 前后对比",
+          "severity": "route",
+          "summary": "适用于审美规范、代码风格、写作人设类 Skill。",
+          "source_ref": {
+            "file": "references/topology-selection.md",
+            "lines": [
+              5,
+              12
+            ]
+          }
+        },
+        {
+          "code": "loop",
+          "title": "人机乒乓循环轨道",
+          "severity": "route",
+          "summary": "适用于多轮访谈、头脑风暴与需求澄清类 Skill。",
+          "source_ref": {
+            "file": "references/topology-selection.md",
+            "lines": [
+              5,
+              12
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "附带实战表现 (--with-case)",
+        "note": "在交互流转画布中通过顶部开关模拟是否执行额外实战包阶段。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "gallery 静态画廊批量重编命令",
+        "where_documented": "仓库 README 与 CLI --help"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens"
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 4825,
+        "tokens": 1200
+      },
+      {
+        "path": "references/ir-extraction.md",
+        "role": "reference",
+        "bytes": 2834,
+        "tokens": 705
+      },
+      {
+        "path": "references/live-case-guide.md",
+        "role": "reference",
+        "bytes": 1665,
+        "tokens": 416
+      },
+      {
+        "path": "references/topology-selection.md",
+        "role": "reference",
+        "bytes": 1782,
+        "tokens": 445
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "调用本地零依赖 Node.js CLI 执行静态扫描、校验与编译"
+      }
+    ]
+  }
+}

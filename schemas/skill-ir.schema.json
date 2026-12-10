@@ -1,0 +1,355 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paintskills.dev/schemas/skill-ir.v1.json",
+  "title": "PaintSkills Core IR (v1.0)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "theme_default",
+    "meta",
+    "env_toggles",
+    "flow",
+    "overview",
+    "catalog",
+    "disclosure",
+    "audit"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "theme_default": {
+      "enum": [
+        "archify",
+        "paper",
+        "blueprint",
+        "swiss"
+      ]
+    },
+    "meta": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "slug",
+        "tagline",
+        "compat",
+        "token_budget",
+        "permissions"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slug": {
+          "type": "string"
+        },
+        "tagline": {
+          "type": "string"
+        },
+        "repo_url": {
+          "type": "string"
+        },
+        "compat": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "token_budget": {
+          "type": "object",
+          "required": [
+            "entry",
+            "full"
+          ],
+          "properties": {
+            "entry": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "full": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "env_toggles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "default"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "default": {
+            "type": "boolean"
+          },
+          "hint": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "flow": {
+      "type": "object",
+      "required": [
+        "topology",
+        "mascot",
+        "nodes",
+        "edges",
+        "scenarios"
+      ],
+      "properties": {
+        "topology": {
+          "enum": [
+            "pipeline",
+            "router",
+            "filter",
+            "loop"
+          ]
+        },
+        "mascot": {
+          "enum": [
+            "cat",
+            "pulse",
+            "none"
+          ]
+        },
+        "nodes": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 9,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "stage",
+              "kind",
+              "label",
+              "lane",
+              "order"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "stage": {
+                "enum": [
+                  "input",
+                  "process",
+                  "output"
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "llm",
+                  "script",
+                  "ref",
+                  "gate",
+                  "human",
+                  "filter",
+                  "ext"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 28
+              },
+              "rules_preview": {
+                "type": "array",
+                "maxItems": 3,
+                "items": {
+                  "type": "string",
+                  "maxLength": 44
+                }
+              },
+              "lane": {
+                "type": "integer"
+              },
+              "order": {
+                "type": "integer"
+              },
+              "requires_env": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "disabled_label": {
+                "type": "string"
+              },
+              "disabled_sublabel": {
+                "type": "string"
+              },
+              "assets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "source_ref": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "lines"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string"
+                  },
+                  "lines": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "from",
+              "to"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "when_env": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "fallback_to": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "scenarios": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "title",
+              "outcome",
+              "prompt",
+              "steps",
+              "output"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "action_tag": {
+                "type": "string"
+              },
+              "outcome": {
+                "enum": [
+                  "hit",
+                  "miss"
+                ]
+              },
+              "prompt": {
+                "type": "string"
+              },
+              "context_files": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "reject_reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reject_short": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "steps": {
+                "type": "array",
+                "minItems": 1
+              },
+              "output": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "overview": {
+      "type": "object"
+    },
+    "catalog": {
+      "type": "array"
+    },
+    "disclosure": {
+      "type": "object",
+      "required": [
+        "simulated_capabilities",
+        "omitted_interactive_demos",
+        "live_case_status"
+      ]
+    },
+    "audit": {
+      "type": "object",
+      "required": [
+        "files",
+        "risks"
+      ]
+    }
+  }
+}

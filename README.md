@@ -1,0 +1,68 @@
+# PaintSkills
+
+**把任意纯文本 `SKILL.md` 编译为 5 标签页离线交互说明书与 README 矢量能力卡片。**
+
+`PaintSkills` 既是**零运行时依赖的 Node.js 18+ CLI 工具**，也是一个**可直接安装的开源 Agent Skill**（支持 Claude Code / Cursor / Codex）与 **GitHub Pages 静态画廊生成器**。
+
+![PaintSkills Card Preview](./examples/ui-taste/card.svg)
+
+---
+
+## 核心特性
+
+* **统一 IPO 视觉主轴 + 4 种确定性拓扑**：无论什么类型的 Skill，均以「左：输入 → 中：流转 → 右：输出」展开，并根据内部机制自动匹配 `router` / `pipeline` / `filter` / `loop` 四套自动布局，零手写坐标。
+* **5 标签页零删减架构**：`① 交互流转`（巡检小猫 + 变速/手动单步/展开全步骤 + 外部能力模拟开关）、`② 全景速读`、`③ 全量规则`（可搜索筛选）、`④ 实战表现`（默认省 Token 关闭，开启 `--case` 后以 Shadow DOM 隔离呈现前后对比）、`⑤ 透明交代`。
+* **4 套视觉主题瞬切**：内置 **Archify 暗夜蓝图（默认）**、**暖纸期刊**、**工程蓝图**、**瑞士极简**。
+* **Fail-Closed G1–G6 硬校验**：先用本地脚本静态扫描目录真相，再对 AI 生成的 `skill-ir.json` 执行 6 道硬闸门，拦截幻觉路径、越界行号与偷懒删减。
+* **纯离线单文件 + README 卡片**：零 CDN 外链，双击即可打开；同步输出 1200×520 静态矢量 `card.svg`。
+
+---
+
+## 快速开始（Node.js 18+，零依赖无需 `npm install`）
+
+```bash
+# 1. 静态扫描目标 Skill 目录（产出 scan-manifest.json 与源码切片 snippets.json）
+node ./bin/paintskills.mjs scan ./skill -o ./.paintskills
+
+# 2. 执行 G1-G6 Fail-Closed 校验
+npm run validate:ui-taste
+npm run validate:self
+
+# 3. 编译单文件离线交互页 + README 矢量卡片
+npm run build:ui-taste        # 挂载 --case 实战包（完整版）
+npm run build:ui-taste:lite   # 默认省 Token 版
+npm run build:self            # 自举案例：PaintSkills 拆解自己
+
+# 4. 编译静态画廊（输出至 ./site/index.html）
+npm run gallery
+
+# 5. 运行零依赖原生单测
+npm test
+```
+
+## 作为 Agent Skill 安装使用
+
+将本仓库的 `skill/` 目录软链接或复制到你的 Agent Skills 目录（如 `~/.claude/skills/paintskills` 或项目 `.cursor/skills/paintskills`），然后直接对 Agent 说：
+
+* 默认省 Token 模式：`用 PaintSkills 把 ./path/to/my-skill 编译成可视化介绍页和 README 卡片`
+* 附带实战表现模式：`用 PaintSkills 解析 ./path/to/my-skill，开启 --with-case 附带一个真实执行对比案例`
+
+## 一键初始化并推送到 GitHub
+
+仓库内置了开箱即用的初始化脚本与 GitHub Pages 自动构建工作流（`.github/workflows/build-gallery.yml`）：
+
+```bash
+# macOS / Linux / Git Bash
+bash ./scripts/init-github.sh PaintSkills public
+
+# Windows PowerShell
+.\scripts\init-github.ps1 -RepoName PaintSkills -Visibility public
+```
+
+## 向官方画廊提交你的 Skill（PR 指南）
+
+只需在 `examples/<your-skill>/` 下提交轻量 `skill-ir.json`（及可选的 `snippets.json`、`live-case.json`），GitHub Actions 会自动执行全量 `validate` 并实时编译发布到 GitHub Pages 画廊。
+
+## License
+
+MIT

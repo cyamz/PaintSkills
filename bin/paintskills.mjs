@@ -1,0 +1,151 @@
+#!/usr/bin/env node
+import { resolve } from "node:path";
+import { scanSkillDir } from "../src/scanner.mjs";
+import { validateFiles } from "../src/validator.mjs";
+import { buildSkillHtml } from "../src/builder.mjs";
+import { buildGallery } from "../src/gallery.mjs";
+
+function printHelp() {
+  console.log(`
+PaintSkills CLI v1.0.0 — Zero-Dependency Agent Skill Visualizer
+
+Commands:
+  paintskills scan <skill-dir> [-o <out-dir>]
+      Static directory scanner: extracts Frontmatter, token budgets, permissions,
+      topology recommendation, scan-manifest.json and snippets.json.
+
+  paintskills validate <skill-ir.json> [--manifest <scan-manifest.json>] [--case <live-case.json>]
+      Fail-Closed G1-G6 validator: schema, anti-hallucination file/line bounds,
+      zero-omission coverage, visual budgets, connectivity, and sandbox safety.
+
+  paintskills build <skill-ir.json> [options]
+      Compile single-file offline HTML (and optional 1200x520 README SVG card).
+      Options:
+        --snippets <path>   Source snippets JSON for Inspector Drawer
+        --case <path>       Optional live-case.json for Tab 4 (off by default)
+        --theme <name>      archify | paper | blueprint | swiss
+        --out <path>        Output HTML path (default: ./dist/<id>.html)
+        --card <path>       Optional static README card SVG path
+
+  paintskills gallery <examples-dir> [--out <site-dir>]
+      Validate and compile all examples into a static GitHub Pages gallery.
+`);
+}
+
+function parseArgs(argv) {
+  const positionals = [];
+  const flags = {};
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i];
+    if (token === "-h" || token === "--help") {
+      flags.help = true;
+    } else if (token === "-o") {
+      flags.out = argv[++i];
+    } else if (token.startsWith("--")) {
+      const key = token.slice(2);
+      const next = argv[i + 1];
+      if (next && !next.startsWith("--")) {
+        flags[key] = next;
+        i++;
+      } else {
+        flags[key] = true;
+      }
+    } else {
+      positionals.push(token);
+    }
+  }
+  return { positionals, flags };
+}
+
+async function main() {
+  const { positionals, flags } = parseArgs(process.argv.slice(2));
+  const cmd = positionals[0];
+
+  if (flags.help || !cmd) {
+    printHelp();
+    process.exit(0);
+  }
+
+  if (cmd === "scan") {
+    const targetDir = positionals[1];
+    if (!targetDir) {
+      console.error("[PaintSkills] Error: missing <skill-dir>.");
+      process.exit(1);
+    }
+    const outDir = flags.out || "./.paintskills";
+    const res = await scanSkillDir(targetDir, { outDir });
+    console.log(`[PaintSkills] Scanned ${res.manifest.files.length} files -> ${res.manifestPath}`);
+    console.log(`  Skill ID  : ${res.manifest.skill_id}`);
+    console.log(`  Tokens    : entry=${res.manifest.token_budget.entry}, full=${res.manifest.token_budget.full}`);
+    console.log(`  Topology  : recommended=${res.manifest.recommended_topology} (${JSON.stringify(res.manifest.topology_scores)})`);
+    console.log(`  Perms     : ${res.manifest.permissions.join(", ")}`);
+    console.log(`  Snippets  : ${res.snippetsPath}`);
+    return;
+  }
+
+  if (cmd === "validate") {
+    const irPath = positionals[1];
+    if (!irPath) {
+      console.error("[PaintSkills] Error: missing <skill-ir.json>.");
+      process.exit(1);
+    }
+    const res = await validateFiles({
+      irPath: resolve(irPath),
+      manifestPath: flags.manifest ? resolve(flags.manifest) : null,
+      casePath: flags.case ? resolve(flags.case) : null,
+    });
+    for (const w of res.warnings) {
+      console.warn(`  [WARN ${w.gate}] ${w.path}: ${w.message}`);
+    }
+    if (!res.ok) {
+      console.error(`[PaintSkills] Validation FAILED (${res.errors.length} error(s)):`);
+      for (const e of res.errors) {
+        console.error(`  [FAIL ${e.gate}] ${e.path}: ${e.message}`);
+      }
+      process.exit(1);
+    }
+    console.log(`[PaintSkills] Validation PASSED (0 errors, ${res.warnings.length} warnings)`);
+    console.log(`  Stats: ${res.stats.nodes} nodes, ${res.stats.edges} edges, ${res.stats.scenarios} scenarios (${res.stats.hitScenarios} hit / ${res.stats.missScenarios} miss), ${res.stats.catalogItems} rules`);
+    return;
+  }
+
+  if (cmd === "build") {
+    const irPath = positionals[1];
+    if (!irPath) {
+      console.error("[PaintSkills] Error: missing <skill-ir.json>.");
+      process.exit(1);
+    }
+    const result = await buildSkillHtml({
+      irPath: resolve(irPath),
+      snippetsPath: flags.snippets ? resolve(flags.snippets) : null,
+      casePath: flags.case ? resolve(flags.case) : null,
+      themeOverride: typeof flags.theme === "string" ? flags.theme : null,
+      outPath: flags.out ? resolve(flags.out) : null,
+      cardPath: flags.card ? resolve(flags.card) : null,
+    });
+    console.log(`[PaintSkills] Built offline guide -> ${result.outPath}`);
+    if (result.cardOutPath) console.log(`[PaintSkills] Built README card  -> ${result.cardOutPath}`);
+    console.log(`  Skill    : ${result.skillName} (${result.topology})`);
+    console.log(`  Theme    : ${result.theme}`);
+    console.log(`  LiveCase : ${result.hasLiveCase ? "attached (--case)" : "disabled (token-saving default)"}`);
+    console.log(`  Size     : ${(result.bytes / 1024).toFixed(1)} KB`);
+    return;
+  }
+
+  if (cmd === "gallery") {
+    const examplesDir = positionals[1] || "./examples";
+    const outDir = flags.out || "./site";
+    const res = await buildGallery(examplesDir, outDir);
+    console.log(`[PaintSkills] Built static gallery (${res.count} skills) -> ${res.indexPath}`);
+    return;
+  }
+
+  console.error(`[PaintSkills] Unknown command: ${cmd}`);
+  printHelp();
+  process.exit(1);
+}
+
+main().catch((err) => {
+  console.error("[PaintSkills] Error:", err.message || err);
+  process.exit(1);
+});

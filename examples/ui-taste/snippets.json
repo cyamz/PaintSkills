@@ -1,0 +1,98 @@
+{
+  "n_route": {
+    "file": "SKILL.md (L12–L44)",
+    "title": "入口意图路由 · 7 套 Playbook",
+    "note": "按用户动作路由到对应子文档；精确小修直接走快通道，避免做成需求工作坊。",
+    "code": "12 | ## Route by Action\n13 | - New screen / major redesign -> reference/new-work.md\n14 | - Dashboard / operational UI  -> reference/operate.md\n15 | - Visual refinement           -> reference/polish.md\n16 | - Simplify / remove clutter   -> reference/distill.md\n17 | - Critique (read-only default)-> reference/audit.md\n18 | - Exact small fix             -> Fast-track (skip research)"
+  },
+  "n_guard": {
+    "file": "SKILL.md (L46–L68)",
+    "title": "前置硬约束 · Work from the product",
+    "note": "项目既有规范与用户指令优先级最高，禁止推翻重写既有设计系统。",
+    "code": "46 | ## Work from the product\n47 | Read existing components, design tokens, PRODUCT.md, DESIGN.md first.\n48 | User requirements & repo conventions ALWAYS override this skill.\n49 | Never invent a parallel design system when tokens already exist."
+  },
+  "n_mcp": {
+    "file": "reference/research.md (L1–L24)",
+    "title": "可选参考研究 · 付费 Uizze MCP",
+    "note": "连接 MCP 时检索真实产品参考屏；未连接时诚实降级为场景推理。",
+    "code": "01 | ## Reference Research (Optional MCP)\n02 | If Uizze MCP is connected: fetch real product reference screens.\n03 | If NOT connected: NEVER pretend MCP is active.\n04 | Derive palette & hierarchy from usage scenario and state it honestly."
+  },
+  "n_img": {
+    "file": "reference/new-work.md (L28–L51)",
+    "title": "可选 image-first 先图后码",
+    "note": "有授权图像工具时先生成真实感 UI 图检视通过再 1:1 编码。",
+    "code": "28 | ## image-first Workflow\n29 | When an authorized image generation tool is available:\n30 | 1. Generate realistic UI mockup first.\n31 | 2. Inspect layout & contrast before writing code.\n32 | 3. Implement 1:1. Otherwise disclose and follow repo conventions."
+  },
+  "n_exec": {
+    "file": "reference/polish.md & audit.md",
+    "title": "Playbook 核心执行",
+    "note": "编码模式补齐 5 态；audit 模式默认严格只读，修不修由用户决定。",
+    "code": "10 | ## Execution Boundaries\n11 | - In `audit`: READ-ONLY by default. Output P0-P3 findings.\n12 | - In `new-work` / `polish`: Ship full state cycles\n13 |   (default, loading, empty, error, disabled / permission)."
+  },
+  "n_slop": {
+    "file": "reference/craft.md (L1–L42)",
+    "title": "9 条反 Slop 法则 + 5 项机械预检",
+    "note": "量化核对 5 项硬计数，彻底消灭 AI 模板感。",
+    "code": "01 | ## 5 Mechanical Pre-checks (Law 9)\n02 | - distinct accent hues == 1\n03 | - distinct corner radii == locked scale only\n04 | - emoji in UI chrome == 0\n05 | - gradients without brand reason == 0\n06 | - duplicate labels for one intent == 0"
+  },
+  "n_gate": {
+    "file": "SKILL.md (L110–L138)",
+    "title": "收尾强制真渲染检视与存证",
+    "note": "桌面 + 移动代表性尺寸截图核对，批量修复后再看一遍并输出哈希存证。",
+    "code": "110 | ## Hard Finish Gate\n111 | Never deliver code-only edits without real rendered inspection.\n112 | 1. Capture desktop + mobile screenshots.\n113 | 2. Batch-fix defects, re-verify once (bounded pass).\n114 | 3. Emit visual_verification { screenshots, states, source_hash }."
+  },
+  "SKILL.md": {
+    "file": "SKILL.md",
+    "title": "主控入口规范",
+    "note": "负责动作分流、项目优先约束与最终真渲染收尾闸门。",
+    "code": "# UI Taste by Uizze\n1. Work from the product (read tokens first)\n2. Route by action (7 Playbooks + quick-fix fast-track)\n3. Anti-Slop 9 laws + 5 mechanical pre-checks\n4. Bounded visual verification gate"
+  },
+  "reference/craft.md": {
+    "file": "reference/craft.md",
+    "title": "9+5 反 Slop 核心法则",
+    "note": "定义全部 9 条反模板法则与 5 项可量化预检计数。",
+    "code": "## Anti-Slop Laws 1–9\n- No AI-default purple/pink glow gradients\n- One accent locked; one neutral scale\n- Shape lock; zero emoji in UI chrome\n- Full state cycles (loading/empty/error/permission)"
+  },
+  "reference/new-work.md": {
+    "file": "reference/new-work.md",
+    "title": "新建/改版与 image-first 剧本",
+    "note": "先定设计契约与参考研究，有图像工具时先出图再 1:1 编码。",
+    "code": "## new-work Playbook\n- Run reference research before coding\n- If authorized image tool exists -> image-first\n- Implement full state cycles & verify rendered output"
+  },
+  "reference/polish.md": {
+    "file": "reference/polish.md",
+    "title": "打磨与审校边界",
+    "note": "保留业务数据与功能不变，仅替换被判定为 Slop 的视觉与交互缺陷。",
+    "code": "## polish & audit Boundaries\n- audit is strictly READ-ONLY unless user approves edits\n- polish preserves real product data & fixes diagnosed defects"
+  },
+  "reference/research.md": {
+    "file": "reference/research.md",
+    "title": "参考研究与可选 MCP",
+    "note": "优先检索真实产品参考屏；未连接时如实基于使用场景推导。",
+    "code": "## Reference Research\n- Connected Uizze MCP -> fetch reference screens\n- Disconnected -> infer palette from usage context & disclose"
+  },
+  "DESIGN.md": {
+    "file": "DESIGN.md",
+    "title": "项目既有设计令牌",
+    "note": "宿主项目提供的视觉语言与圆角/颜色规则。",
+    "code": "# DESIGN.md\n- Surface: Warm Neutral (#F6F3EC / #FFFFFF)\n- Accent: Single Terracotta / Amber\n- Radius: Card 16px, Control 8px, Tag Pill"
+  },
+  "billing-settings.tsx": {
+    "file": "src/pages/billing-settings.tsx",
+    "title": "待改版计费设置页",
+    "note": "当前存在紫蓝渐变、无空态与错误态问题。",
+    "code": "export function BillingSettings() {\n  // TODO: remove AI slop gradient hero & add empty/error states\n  return <div className='bg-gradient-to-r from-indigo-500 to-pink-500'>...</div>;\n}"
+  },
+  "sleep-dashboard.tsx": {
+    "file": "src/pages/sleep-dashboard.tsx",
+    "title": "待评审睡眠仪表盘",
+    "note": "只读 audit 目标文件，共发现 13 处 P1–P3 问题。",
+    "code": "// Read-only audit target: 夜航「今日」仪表盘\n// Constraint: DO NOT MODIFY CODE, list P0-P3 findings only."
+  },
+  "webhook.ts": {
+    "file": "src/api/billing/webhook.ts",
+    "title": "后端 Webhook 签名校验",
+    "note": "纯后端逻辑文件，不属于 UI 技能作用域。",
+    "code": "export async function verifyWebhook(req: Request) {\n  // Pure backend 500 signature verification bug\n}"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paintskills.dev/schemas/live-case.v1.json",
+  "title": "PaintSkills Optional Live Case Sidecar (v1.0)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "title",
+    "lead",
+    "meta_cards",
+    "subtabs"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "title": {
+      "type": "string"
+    },
+    "lead": {
+      "type": "string"
+    },
+    "meta_cards": {
+      "type": "array"
+    },
+    "subtabs": {
+      "type": "object",
+      "required": [
+        "before",
+        "findings",
+        "after",
+        "handoff"
+      ]
+    }
+  }
+}

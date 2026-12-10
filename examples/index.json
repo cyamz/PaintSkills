@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "examples": [
+    {
+      "id": "ui-taste",
+      "topology": "router",
+      "has_live_case": true,
+      "description": "uizze.sh@ui-taste — 多路由 Playbook + MCP/出图模拟开关 + 夜航睡眠仪表盘完整实战包"
+    },
+    {
+      "id": "paintskills",
+      "topology": "pipeline",
+      "has_live_case": false,
+      "description": "PaintSkills 自举案例 — 流水线 + Fail-Closed 回退环 + 默认省 Token 模式"
+    }
+  ]
+}

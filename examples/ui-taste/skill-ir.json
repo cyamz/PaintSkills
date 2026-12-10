@@ -1,0 +1,1070 @@
+{
+  "schema_version": "1.0",
+  "theme_default": "archify",
+  "meta": {
+    "id": "ui-taste",
+    "name": "UI Taste by Uizze",
+    "slug": "uizze.sh@ui-taste",
+    "tagline": "按动作路由 7 套 Playbook、执行 9+5 反 Slop 核对并强制真渲染存证的 UI 工程工作流",
+    "repo_url": "https://github.com/uizze/uizze",
+    "compat": [
+      "Claude Code",
+      "Cursor",
+      "Codex"
+    ],
+    "token_budget": {
+      "entry": 2600,
+      "full": 11850
+    },
+    "permissions": [
+      "核心免费",
+      "读本地文件",
+      "写界面代码",
+      "可选: 无头截图 / 付费 MCP"
+    ]
+  },
+  "env_toggles": [
+    {
+      "id": "mcp",
+      "label": "付费 Uizze MCP",
+      "default": true,
+      "hint": "接入真实产品参考屏、字体与图标"
+    },
+    {
+      "id": "img_tool",
+      "label": "授权图像工具 (image-first)",
+      "default": true,
+      "hint": "先出真实感 UI 图检视通过再 1:1 编码"
+    }
+  ],
+  "flow": {
+    "topology": "router",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_route",
+        "stage": "process",
+        "kind": "gate",
+        "label": "入口意图路由",
+        "rules_preview": [
+          "7套Playbook按动作分流",
+          "精确小修直通不搞工作坊"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            12,
+            44
+          ]
+        }
+      },
+      {
+        "id": "n_guard",
+        "stage": "process",
+        "kind": "ref",
+        "label": "前置硬约束",
+        "rules_preview": [
+          "项目优先·读既有Tokens",
+          "绝不推翻重造设计系统"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            46,
+            68
+          ]
+        }
+      },
+      {
+        "id": "n_mcp",
+        "stage": "process",
+        "kind": "ext",
+        "label": "参考研究 [MCP]",
+        "disabled_label": "MCP 已关闭",
+        "disabled_sublabel": "场景推理降级·绝不伪装",
+        "rules_preview": [
+          "真实产品参考屏规格",
+          "未接时诚实降级推导"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": "mcp",
+        "assets": [
+          "reference/research.md"
+        ],
+        "source_ref": {
+          "file": "reference/research.md",
+          "lines": [
+            1,
+            24
+          ]
+        }
+      },
+      {
+        "id": "n_img",
+        "stage": "process",
+        "kind": "ext",
+        "label": "image-first 出图",
+        "disabled_label": "image-first 跳过",
+        "disabled_sublabel": "直接沿用项目惯例编码",
+        "rules_preview": [
+          "先看真实感图再1:1编码",
+          "避免边写代码边猜样子"
+        ],
+        "lane": 1,
+        "order": 2,
+        "requires_env": "img_tool",
+        "assets": [
+          "reference/new-work.md"
+        ],
+        "source_ref": {
+          "file": "reference/new-work.md",
+          "lines": [
+            28,
+            51
+          ]
+        }
+      },
+      {
+        "id": "n_exec",
+        "stage": "process",
+        "kind": "llm",
+        "label": "Playbook 执行",
+        "rules_preview": [
+          "补齐4态 / audit默认只读",
+          "严格限定最小改动范围"
+        ],
+        "lane": 2,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "reference/polish.md",
+          "reference/audit.md"
+        ],
+        "source_ref": {
+          "file": "reference/polish.md",
+          "lines": [
+            10,
+            42
+          ]
+        }
+      },
+      {
+        "id": "n_slop",
+        "stage": "process",
+        "kind": "filter",
+        "label": "9+5 反Slop预检",
+        "rules_preview": [
+          "1强调色·圆角锁·0Emoji",
+          "0无品牌渐变·统一文案"
+        ],
+        "lane": 1,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "reference/craft.md"
+        ],
+        "source_ref": {
+          "file": "reference/craft.md",
+          "lines": [
+            1,
+            42
+          ]
+        }
+      },
+      {
+        "id": "n_gate",
+        "stage": "process",
+        "kind": "script",
+        "label": "真渲染收尾闸门",
+        "rules_preview": [
+          "双端截图核对·有界复核",
+          "输出visual_verification存证"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            110,
+            138
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_route_guard",
+        "from": "n_route",
+        "to": "n_guard"
+      },
+      {
+        "id": "e_guard_mcp",
+        "from": "n_guard",
+        "to": "n_mcp",
+        "when_env": {
+          "mcp": true
+        }
+      },
+      {
+        "id": "e_guard_img",
+        "from": "n_guard",
+        "to": "n_img",
+        "when_env": {
+          "img_tool": true
+        }
+      },
+      {
+        "id": "e_guard_exec",
+        "from": "n_guard",
+        "to": "n_exec"
+      },
+      {
+        "id": "e_mcp_img",
+        "from": "n_mcp",
+        "to": "n_img",
+        "when_env": {
+          "mcp": true,
+          "img_tool": true
+        }
+      },
+      {
+        "id": "e_mcp_exec",
+        "from": "n_mcp",
+        "to": "n_exec",
+        "when_env": {
+          "mcp": true,
+          "img_tool": false
+        }
+      },
+      {
+        "id": "e_img_exec",
+        "from": "n_img",
+        "to": "n_exec",
+        "when_env": {
+          "img_tool": true
+        }
+      },
+      {
+        "id": "e_exec_slop",
+        "from": "n_exec",
+        "to": "n_slop"
+      },
+      {
+        "id": "e_slop_gate",
+        "from": "n_slop",
+        "to": "n_gate"
+      },
+      {
+        "id": "e_gate_loop",
+        "from": "n_gate",
+        "to": "n_gate",
+        "label": "批量修复后复核"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "new-work",
+        "title": "新建/改版 (new-work)",
+        "action_tag": "new-work",
+        "outcome": "hit",
+        "prompt": "把我们的计费设置页重新设计一下，去掉 AI 模板感，补齐空态和错误态",
+        "context_files": [
+          "DESIGN.md",
+          "billing-settings.tsx"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_route",
+            "edge": null,
+            "action": "入口路由 → new-work",
+            "detail": "识别为页面重做/新建请求，加载 reference/new-work.md 剧本。"
+          },
+          {
+            "node": "n_guard",
+            "edge": "e_route_guard",
+            "action": "前置硬约束：先读 DESIGN.md",
+            "detail": "锁定项目既有暖灰设计系统与组件规范，绝不另起炉灶。"
+          },
+          {
+            "node": "n_mcp",
+            "edge": "e_guard_mcp",
+            "when_env": {
+              "mcp": true
+            },
+            "action": "参考研究（已接付费 Uizze MCP）",
+            "detail": "拉取真实 SaaS 计费页参考屏与字体图标规格，沉淀可核对的设计契约。"
+          },
+          {
+            "node": "n_img",
+            "edge_by_env": [
+              {
+                "when": {
+                  "mcp": true
+                },
+                "edge": "e_mcp_img"
+              },
+              {
+                "default": "e_guard_img"
+              }
+            ],
+            "when_env": {
+              "img_tool": true
+            },
+            "action": "image-first 先出真实感 UI 图",
+            "detail": "先生成效果图并检视布局与对比度通过，再 1:1 进入编码，不边写边猜。"
+          },
+          {
+            "node": "n_exec",
+            "edge_by_env": [
+              {
+                "when": {
+                  "img_tool": true
+                },
+                "edge": "e_img_exec"
+              },
+              {
+                "when": {
+                  "mcp": true
+                },
+                "edge": "e_mcp_exec"
+              },
+              {
+                "default": "e_guard_exec"
+              }
+            ],
+            "action": "编码实现并补齐完整 4 态",
+            "detail": "按规格编码实现成功、加载、空态、错误态完整状态机。",
+            "env_variant": {
+              "img_tool:true": {
+                "action": "按效果图 1:1 编码并补齐 4 态",
+                "detail": "严格对照检视通过的 UI 图 1:1 编码，补齐成功/加载/空态/错误态。"
+              },
+              "img_tool:false": {
+                "action": "跳过 image-first → 直接编码",
+                "detail": "无授权图像工具：如实说明并沿用 DESIGN.md 既有惯例编码补齐 4 态。"
+              }
+            }
+          },
+          {
+            "node": "n_slop",
+            "edge": "e_exec_slop",
+            "action": "9+5 反 Slop 机械预检",
+            "detail": "逐项核对 1 强调色、圆角锁、0 Chrome Emoji、0 无品牌渐变、同一意图一文案。"
+          },
+          {
+            "node": "n_gate",
+            "edge": "e_slop_gate",
+            "action": "真渲染收尾闸门（桌面 + 移动）",
+            "detail": "在真实浏览器双端代表性尺寸截图核对，确认无横向溢出与对比度缺陷。"
+          },
+          {
+            "node": "n_gate",
+            "edge": "e_gate_loop",
+            "action": "批量修复后复核 + 存证输出",
+            "detail": "一次性修完细微间距，有界复核 1 轮即停手，输出 screenshots / states / source_hash。"
+          }
+        ],
+        "output": {
+          "kind": "ui_preview",
+          "badge": "代码 + 存证",
+          "after_label": "启用后 (克制架构)",
+          "before_label": "启用前 (AI紫粉)",
+          "before_title": "AI 紫粉 Slop 样板",
+          "before_desc": "高饱和渐变横幅 + 凑数 KPI 卡片 + 缺失空态/错误态，完全无视项目 DESIGN.md。",
+          "highlights": [
+            "单强调色锁定",
+            "4 态全覆盖",
+            "双端截图存证"
+          ],
+          "preview_states": [
+            {
+              "label": "成功",
+              "title": "Team Pro · $49/月",
+              "body": "17/25 席位已用 · 严格复用既有暖灰令牌与 1 个强调色，数据层级一目了然。"
+            },
+            {
+              "label": "加载",
+              "title": "骨架屏与布局同形",
+              "body": "卡片与表格骨架完全匹配最终结构，主操作按钮自动进入禁用防重提交。"
+            },
+            {
+              "label": "空态",
+              "title": "暂无历史账单",
+              "body": "明确说明首次计费将在试用期结束后自动生成，并给出查看当前方案入口。"
+            },
+            {
+              "label": "错误",
+              "title": "尾号 4242 扣款失败",
+              "body": "内联给出精确失败原因与唯一主恢复动作「更新支付方式」。",
+              "is_error": true
+            }
+          ],
+          "env_notes": [
+            {
+              "when": {
+                "mcp": true
+              },
+              "tag": "已接付费 MCP"
+            },
+            {
+              "when": {
+                "mcp": false
+              },
+              "tag": "场景推理降级"
+            },
+            {
+              "when": {
+                "img_tool": true
+              },
+              "tag": "已走 image-first"
+            },
+            {
+              "when": {
+                "img_tool": false
+              },
+              "tag": "无图像工具降级"
+            }
+          ]
+        }
+      },
+      {
+        "id": "audit",
+        "title": "只读评审 (audit)",
+        "action_tag": "audit (只读)",
+        "outcome": "hit",
+        "prompt": "audit 一下这个睡眠仪表盘页面，只列问题清单，先别改代码",
+        "context_files": [
+          "sleep-dashboard.tsx",
+          "DESIGN.md"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_route",
+            "edge": null,
+            "action": "入口路由 → audit（默认只读）",
+            "detail": "命中只读评审剧本，锁定工作区严禁修改任何业务源码。"
+          },
+          {
+            "node": "n_guard",
+            "edge": "e_route_guard",
+            "action": "读取上下文并跳过参考/出图",
+            "detail": "评审模式直接跳过 MCP 参考研究与 image-first 生图阶段。"
+          },
+          {
+            "node": "n_exec",
+            "edge": "e_guard_exec",
+            "action": "五维度只读诊断",
+            "detail": "仅记录代码与真渲染中可复现的真实缺陷，禁止把个人审美偏好当成 Bug。"
+          },
+          {
+            "node": "n_slop",
+            "edge": "e_exec_slop",
+            "action": "执行 9+5 反 Slop 量化计数",
+            "detail": "实测强调色=5、Emoji=12、渐变=6、小字对比度=2.31:1（低于 4.5:1）。"
+          },
+          {
+            "node": "n_gate",
+            "edge": "e_slop_gate",
+            "action": "只读收尾：输出 P0–P3 分级清单",
+            "detail": "确认 0 行源码改动，修不修完全由用户拍板决定。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "0 行代码改动",
+          "items": [
+            {
+              "level": "P1",
+              "title": "渐变与 5 个强调色堆叠",
+              "detail": "无色可代表主动作，用户无法扫视定位。"
+            },
+            {
+              "level": "P1",
+              "title": "小字对比度 2.31:1 + 横向溢出",
+              "detail": "低于 WCAG 4.5:1，800px 视口核心图表被裁出。"
+            },
+            {
+              "level": "P2",
+              "title": "12 处 Emoji 充当 UI 图标",
+              "detail": "跨平台割裂并引入杂色，建议换线性 SVG 图标族。"
+            }
+          ],
+          "summary": "完整 13 条真实评审与改造闭环见「④ 实战表现」标签页。"
+        }
+      },
+      {
+        "id": "quick-fix",
+        "title": "精确小修 (quick-fix)",
+        "action_tag": "精确小修快通道",
+        "outcome": "hit",
+        "prompt": "把设置页顶部保存按钮间距从 8px 改成 12px，文案改为「保存更改」",
+        "context_files": [
+          "billing-settings.tsx"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_route",
+            "edge": null,
+            "action": "识别精确小修 → 启动快通道",
+            "detail": "主动跳过参考研究与 image-first，绝不把精确小修做成需求工作坊。"
+          },
+          {
+            "node": "n_guard",
+            "edge": "e_route_guard",
+            "action": "锁定最小改动范围",
+            "detail": "仅修改目标按钮组的 gap 与 label，不动周边任何无关布局。"
+          },
+          {
+            "node": "n_exec",
+            "edge": "e_guard_exec",
+            "action": "精准直改 2 行代码",
+            "detail": "gap-2 → gap-3，统一主动作文案为「保存更改」。"
+          },
+          {
+            "node": "n_slop",
+            "edge": "e_exec_slop",
+            "action": "核对同一意图一文案",
+            "detail": "确认全页同保存意图文案保持一致，无多余改动。"
+          },
+          {
+            "node": "n_gate",
+            "edge": "e_slop_gate",
+            "action": "轻量真渲染确认后交付",
+            "detail": "截图确认按钮对齐无错位，输出精简 Diff 与交接说明。"
+          }
+        ],
+        "output": {
+          "kind": "code_diff",
+          "badge": "精准直改 2 行",
+          "diff": "- <div className=\"flex gap-2\">\n+ <div className=\"flex gap-3\">\n-   <Button>保存</Button>\n+   <Button>保存更改</Button>",
+          "summary": "已跳过参考研究与需求工作坊，2 行精准落地并完成截图复核。"
+        }
+      },
+      {
+        "id": "bypass",
+        "title": "纯修后端 (不触发)",
+        "action_tag": "未触发 · 旁路放行",
+        "outcome": "miss",
+        "prompt": "修一下 /api/billing/webhook 的 500 签名校验报错",
+        "context_files": [
+          "webhook.ts"
+        ],
+        "reject_short": "纯后端报错·零介入放行",
+        "reject_reason": "该请求为纯后端 Webhook 签名校验 500 报错，与界面设计或前端交互无关。不加载 ui-taste 任何子规范，直接交由宿主 Agent 原生代码调试能力处理。",
+        "steps": [
+          {
+            "node": "n_route",
+            "edge": null,
+            "action": "入口意图检测",
+            "detail": "检测到请求为纯后端 API 500 签名校验报错，无任何 UI/前端屏幕处理意图。"
+          },
+          {
+            "node": "n_route",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "触发未命中拦截盾牌 → 旁路放行",
+            "detail": "Skill 零介入、零额外 Token 消耗，直接交由 Agent 原生代码能力修复。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "Skill 未触发",
+          "title": "旁路放行 · 0 额外 Token 消耗"
+        }
+      }
+    ]
+  },
+  "overview": {
+    "what_it_does": [
+      {
+        "title": "按动作路由到 7 套配套 Playbook",
+        "body": "新建界面 new-work、产品/仪表盘 operate、打磨 polish、简化 distill、评审 audit（默认只读，修不修你说了算）、iOS 专用流程、/overdrive 高强度交互。"
+      },
+      {
+        "title": "反模板核对（9+5）",
+        "body": "九条「反 slop 法则」+ 五个机械预检计数——一个强调色、一个灰阶、圆角锁、不用 emoji 当图标、同一意图只写一种文案。"
+      },
+      {
+        "title": "image-first 先图后码",
+        "body": "有授权的图像工具时，先生成真实感 UI 图、检视通过再按 1:1 实现，而不是边写代码边猜样子。"
+      },
+      {
+        "title": "新设计或大改前自动做参考研究",
+        "body": "发现并检视相关屏幕与流程，把学到的转成可核对规格；精确的小修不走这套。"
+      },
+      {
+        "title": "收尾强制真渲染检视",
+        "body": "桌面与移动代表性尺寸截图核对、批量修复后再看一遍，输出 visual verification 存证（截图、状态、源码哈希）。"
+      }
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "要处理的屏幕或组件",
+          "short": "目标屏幕+动作",
+          "required": true,
+          "desc": "一个文件路径或一段简述，并说清动作：新建 / 大改 / 打磨 / 简化 / 评审。"
+        },
+        {
+          "name": "现有组件、Design Tokens、视觉语言",
+          "short": "DESIGN.md",
+          "required": false,
+          "desc": "有就给，连同 PRODUCT.md / DESIGN.md；新项目没有也能做，从 brief 立一套小而连贯的系统。"
+        },
+        {
+          "name": "授权的图像生成工具",
+          "short": "图像工具",
+          "required": false,
+          "desc": "有了才走 image-first；没有会如实说明并沿用现有目标或项目惯例。"
+        },
+        {
+          "name": "付费 Uizze MCP",
+          "short": "付费 MCP",
+          "required": false,
+          "desc": "提供真实产品参考、字体与图标；不接也不影响本地设计工作。"
+        }
+      ],
+      "prompts": [
+        "audit 这个页面，只列问题清单，先别改代码",
+        "把这个列表页 polish 一下",
+        "Use Uizze Overdrive on this screen"
+      ],
+      "usage_note": "本体是免费技能，不需要账号、Token、MCP 或安装任何东西；技能自己会避免把一次精确的小修做成需求工作坊。"
+    },
+    "quality_and_output": {
+      "deliverables": [
+        "修改模式：改好的界面/组件代码，加一份简短交接（改了什么、真实测过什么、还剩什么限制）。",
+        "audit 模式：分级问题清单 P0–P3，每条含类别、具体屏幕/状态、可复现证据、用户影响与最小修正。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "有没有真实参考",
+          "impact": "接付费 MCP 有真实产品参考屏；没有就靠场景推理（如实战案例的配色即来自使用场景推导）。"
+        },
+        {
+          "factor": "有没有图像工具",
+          "impact": "决定走不走得了 image-first（先看图检视通过再 1:1 写代码）。"
+        },
+        {
+          "factor": "是否真的在渲染结果上检视",
+          "impact": "只在代码层面改、不看真实渲染，是技能明说要避免的做法。"
+        }
+      ]
+    }
+  },
+  "catalog": [
+    {
+      "group_id": "playbook",
+      "group_title": "7 套 Playbook 路由 + 小修快通道",
+      "short_title": "Playbook",
+      "items": [
+        {
+          "code": "new-work",
+          "title": "新建/大改界面",
+          "severity": "route",
+          "summary": "先做参考研究与规格定义，有图像工具则走 image-first，再按 9+5 核对编码与双端真渲染存证。",
+          "source_ref": {
+            "file": "reference/new-work.md",
+            "lines": [
+              1,
+              51
+            ]
+          }
+        },
+        {
+          "code": "operate",
+          "title": "产品/仪表盘",
+          "severity": "route",
+          "summary": "面向信息密集型后台与运营视图，强调真实数据层级，严禁堆砌凑数 KPI 卡片。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              12,
+              44
+            ]
+          }
+        },
+        {
+          "code": "polish",
+          "title": "视觉打磨",
+          "severity": "route",
+          "summary": "聚焦间距节奏、对齐基线、对比度与空态/加载态细节，不破坏既有业务结构。",
+          "source_ref": {
+            "file": "reference/polish.md",
+            "lines": [
+              1,
+              42
+            ]
+          }
+        },
+        {
+          "code": "distill",
+          "title": "简化去冗余",
+          "severity": "route",
+          "summary": "删减多余装饰层、合并重复入口与冗余文案，提升核心任务路径的信噪比。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              12,
+              44
+            ]
+          }
+        },
+        {
+          "code": "audit",
+          "title": "只读评审 (默认只读)",
+          "severity": "route",
+          "summary": "默认严格只读（修不修你说了算），输出 P0–P3 分级清单，含 5 项必填证据字段。",
+          "source_ref": {
+            "file": "reference/polish.md",
+            "lines": [
+              10,
+              42
+            ]
+          }
+        },
+        {
+          "code": "iOS",
+          "title": "iOS 原生专用",
+          "severity": "route",
+          "summary": "遵循 Apple HIG 安全区、导航栏层级、动态字体与 44pt 触控热区标准。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              12,
+              44
+            ]
+          }
+        },
+        {
+          "code": "/overdrive",
+          "title": "高强度交互",
+          "severity": "route",
+          "summary": "针对复杂画布、拖拽、键盘导航与微交互进行 60fps 动效与状态机精修。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              12,
+              44
+            ]
+          }
+        },
+        {
+          "code": "quick-fix",
+          "title": "精确小修快通道",
+          "severity": "route",
+          "summary": "自动识别精确小修，跳过参考研究与需求工作坊，避免过度工程。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              12,
+              44
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "precheck",
+      "group_title": "5 项机械预检计数",
+      "short_title": "机械预检",
+      "items": [
+        {
+          "code": "预检 01",
+          "title": "一个强调色 (= 1)",
+          "severity": "check",
+          "summary": "全屏锁定唯一强调色，只用于主动作、当前态与核心进度。",
+          "source_ref": {
+            "file": "reference/craft.md",
+            "lines": [
+              1,
+              42
+            ]
+          }
+        },
+        {
+          "code": "预检 02",
+          "title": "一个灰阶",
+          "severity": "check",
+          "summary": "统一单一色温灰阶体系，禁止冷灰、蓝灰、纯黑随意混搭。",
+          "source_ref": {
+            "file": "reference/craft.md",
+            "lines": [
+              1,
+              42
+            ]
+          }
+        },
+        {
+          "code": "预检 03",
+          "title": "圆角锁 (Scale Lock)",
+          "severity": "check",
+          "summary": "明确声明圆角比例规则（如卡片 16 / 控件 8 / 标签胶囊）并严格遵守。",
+          "source_ref": {
+            "file": "reference/craft.md",
+            "lines": [
+              1,
+              42
+            ]
+          }
+        },
+        {
+          "code": "预检 04",
+          "title": "0 Chrome Emoji (= 0)",
+          "severity": "check",
+          "summary": "严禁在导航、按钮、标题中用 Emoji 充当图标，统一使用线性 SVG 图标库。",
+          "source_ref": {
+            "file": "reference/craft.md",
+            "lines": [
+              1,
+              42
+            ]
+          }
+        },
+        {
+          "code": "预检 05",
+          "title": "同一意图一文案 (= 0 重复)",
+          "severity": "check",
+          "summary": "同一动作全站只用一种说法，禁止「开始睡眠/现在开始/开始」混用。",
+          "source_ref": {
+            "file": "reference/craft.md",
+            "lines": [
+              1,
+              42
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "law",
+      "group_title": "9 条反 Slop 法则",
+      "short_title": "反Slop法则",
+      "items": [
+        {
+          "code": "法则 01",
+          "title": "拒绝 AI 默认样式",
+          "severity": "rule",
+          "summary": "禁止紫蓝渐变 CTA、发光阴影与全屏玻璃拟态堆叠。",
+          "source_ref": {
+            "file": "reference/craft.md",
+            "lines": [
+              1,
+              42
+            ]
+          }
+        },
+        {
+          "code": "法则 02",
+          "title": "强调色严格锁定",
+          "severity": "rule",
+          "summary": "把强调色花在刀刃上，让用户靠扫视而非读字找到主动作。",
+          "source_ref": {
+            "file": "reference/craft.md",
+            "lines": [
+              1,
+              42
+            ]
+          }
+        },
+        {
+          "code": "法则 03",
+          "title": "拒绝无脑卡片网格",
+          "severity": "rule",
+          "summary": "内容无需分隔时不强行装进等宽阴影方块，减少视觉噪音。",
+          "source_ref": {
+            "file": "reference/craft.md",
+            "lines": [
+              1,
+              42
+            ]
+          }
+        },
+        {
+          "code": "法则 04",
+          "title": "形状与圆角锁定",
+          "severity": "rule",
+          "summary": "同层级容器与按钮圆角必须完全一致，写出令牌规则。",
+          "source_ref": {
+            "file": "reference/craft.md",
+            "lines": [
+              1,
+              42
+            ]
+          }
+        },
+        {
+          "code": "法则 05",
+          "title": "不用 Emoji 当图标",
+          "severity": "rule",
+          "summary": "避免跨平台渲染割裂及 Emoji 自带颜色破坏单强调色秩序。",
+          "source_ref": {
+            "file": "reference/craft.md",
+            "lines": [
+              1,
+              42
+            ]
+          }
+        },
+        {
+          "code": "法则 06",
+          "title": "一意图一文案",
+          "severity": "rule",
+          "summary": "保持交互语义与无障碍读屏一致，杜绝同义词分叉。",
+          "source_ref": {
+            "file": "reference/craft.md",
+            "lines": [
+              1,
+              42
+            ]
+          }
+        },
+        {
+          "code": "法则 07",
+          "title": "强调留在同字体族内",
+          "severity": "rule",
+          "summary": "用同族字重或斜体强调，禁止在黑体标题里硬插衬线斜体词。",
+          "source_ref": {
+            "file": "reference/craft.md",
+            "lines": [
+              1,
+              42
+            ]
+          }
+        },
+        {
+          "code": "法则 08",
+          "title": "交付完整状态周期",
+          "severity": "rule",
+          "summary": "必须覆盖加载、空态、错误、禁用/权限态，骨架与最终布局同形。",
+          "source_ref": {
+            "file": "reference/craft.md",
+            "lines": [
+              1,
+              42
+            ]
+          }
+        },
+        {
+          "code": "法则 09",
+          "title": "5 项机械预检计数",
+          "severity": "rule",
+          "summary": "交付前逐项实数强调色、圆角、Emoji、渐变与重复文案。",
+          "source_ref": {
+            "file": "reference/craft.md",
+            "lines": [
+              1,
+              42
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "verify",
+      "group_title": "真渲染存证规范",
+      "short_title": "收尾存证",
+      "items": [
+        {
+          "code": "存证规范",
+          "title": "visual_verification 存证清单",
+          "severity": "gate",
+          "summary": "强制桌面 + 移动代表性尺寸真渲染截图核对，批量修复后再看一遍，并输出 screenshots、states_checked 与 source_hash。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              110,
+              138
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "付费 Uizze MCP",
+        "note": "演示画布通过顶部开关模拟接入前后差异，未发真实网络请求；真实使用时需宿主环境配置 MCP。"
+      },
+      {
+        "item": "授权图像工具 (image-first)",
+        "note": "演示画布通过顶部开关模拟是否走先图后码流程；未配置时自动如实降级。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "operate / distill / iOS / /overdrive 支路",
+        "where_documented": "标签页 ③ 全量规则"
+      }
+    ],
+    "live_case_status": "optional_attached"
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "SKILL.md",
+        "role": "主控入口",
+        "bytes": 7800,
+        "tokens": 2600
+      },
+      {
+        "path": "reference/craft.md",
+        "role": "9+5 反Slop核心",
+        "bytes": 10200,
+        "tokens": 3400
+      },
+      {
+        "path": "reference/audit.md",
+        "role": "只读评审规范",
+        "bytes": 5700,
+        "tokens": 1900
+      },
+      {
+        "path": "reference/new-work.md",
+        "role": "新建与image-first",
+        "bytes": 4950,
+        "tokens": 1650
+      },
+      {
+        "path": "reference/polish.md + distill.md",
+        "role": "打磨与简化剧本",
+        "bytes": 4050,
+        "tokens": 1350
+      },
+      {
+        "path": "reference/ios.md + overdrive.md",
+        "role": "原生端与高阶交互",
+        "bytes": 2850,
+        "tokens": 950
+      }
+    ],
+    "risks": [
+      {
+        "level": "low",
+        "type": "exec_browser",
+        "detail": "收尾阶段建议通过无头浏览器在桌面与移动视口真渲染截图核对"
+      }
+    ]
+  }
+}

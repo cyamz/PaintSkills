@@ -1,0 +1,286 @@
+import { readFile } from "node:fs/promises";
+
+const ENUMS = {
+  theme_default: new Set(["archify", "paper", "blueprint", "swiss"]),
+  topology: new Set(["pipeline", "router", "filter", "loop"]),
+  mascot: new Set(["cat", "pulse", "none"]),
+  stage: new Set(["input", "process", "output"]),
+  nodeKind: new Set(["llm", "script", "ref", "gate", "human", "filter", "ext"]),
+  outcome: new Set(["hit", "miss"]),
+  outputKind: new Set(["ui_preview", "report", "code_diff", "bypass"]),
+  severity: new Set(["rule", "route", "check", "gate"]),
+  liveCaseStatus: new Set(["disabled_to_save_tokens", "optional_attached"]),
+};
+
+function weightedLen(str) {
+  let w = 0;
+  for (const ch of String(str || "")) {
+    w += ch.charCodeAt(0) > 255 ? 2 : 1;
+  }
+  return w;
+}
+
+export function validateSkillIr(ir, { manifest = null, liveCase = null } = {}) {
+  const errors = [];
+  const warnings = [];
+
+  const fail = (gate, path, message) => errors.push({ gate, path, message });
+  const warn = (gate, path, message) => warnings.push({ gate, path, message });
+
+  if (!ir || typeof ir !== "object") {
+    fail("G1", "$", "IR root must be a JSON object.");
+    return { ok: false, errors, warnings };
+  }
+
+  // ---- G1: Schema, Enums & Metadata Integrity ----
+  if (ir.schema_version !== "1.0") fail("G1", "$.schema_version", `Expected "1.0", got ${JSON.stringify(ir.schema_version)}`);
+  if (!ENUMS.theme_default.has(ir.theme_default)) fail("G1", "$.theme_default", `Invalid theme_default: ${ir.theme_default}`);
+
+  for (const reqKey of ["meta", "env_toggles", "flow", "overview", "catalog", "disclosure", "audit"]) {
+    if (ir[reqKey] === undefined || ir[reqKey] === null) {
+      fail("G1", `$.${reqKey}`, `Missing required top-level field "${reqKey}"`);
+    }
+  }
+
+  if (ir.meta) {
+    if (!ir.meta.id || typeof ir.meta.id !== "string") fail("G1", "$.meta.id", "meta.id must be a non-empty string");
+    if (!ir.meta.name || typeof ir.meta.name !== "string") fail("G1", "$.meta.name", "meta.name must be a non-empty string");
+    if (!ir.meta.token_budget || typeof ir.meta.token_budget.entry !== "number" || typeof ir.meta.token_budget.full !== "number") {
+      fail("G1", "$.meta.token_budget", "meta.token_budget must include numeric entry and full");
+    }
+    if (manifest && ir.meta.token_budget) {
+      if (ir.meta.token_budget.entry !== manifest.token_budget.entry || ir.meta.token_budget.full !== manifest.token_budget.full) {
+        fail(
+          "G1",
+          "$.meta.token_budget",
+          `Token budget mismatch with scan-manifest.json (IR: ${ir.meta.token_budget.entry}/${ir.meta.token_budget.full}, manifest: ${manifest.token_budget.entry}/${manifest.token_budget.full})`
+        );
+      }
+    }
+  }
+
+  if (ir.disclosure && !ENUMS.liveCaseStatus.has(ir.disclosure.live_case_status)) {
+    fail("G1", "$.disclosure.live_case_status", `Invalid live_case_status: ${ir.disclosure.live_case_status}`);
+  }
+
+  const flow = ir.flow || {};
+  if (!ENUMS.topology.has(flow.topology)) fail("G1", "$.flow.topology", `Invalid topology: ${flow.topology}`);
+  if (!ENUMS.mascot.has(flow.mascot)) fail("G1", "$.flow.mascot", `Invalid mascot: ${flow.mascot}`);
+
+  const nodes = Array.isArray(flow.nodes) ? flow.nodes : [];
+  const edges = Array.isArray(flow.edges) ? flow.edges : [];
+  const scenarios = Array.isArray(flow.scenarios) ? flow.scenarios : [];
+  const envToggles = Array.isArray(ir.env_toggles) ? ir.env_toggles : [];
+
+  const envIds = new Set(envToggles.map((t) => t.id));
+  const nodeIds = new Set();
+  const edgeIds = new Set();
+
+  // ---- G4: Visual & Word-Count Budget + Node Validation ----
+  if (nodes.length < 3 || nodes.length > 9) {
+    fail("G4", "$.flow.nodes", `Node count must be between 3 and 9, got ${nodes.length}`);
+  }
+
+  nodes.forEach((n, idx) => {
+    const p = `$.flow.nodes[${idx}]`;
+    if (!n.id) fail("G1", `${p}.id`, "Missing node id");
+    else if (nodeIds.has(n.id)) fail("G1", `${p}.id`, `Duplicate node id "${n.id}"`);
+    else nodeIds.add(n.id);
+
+    if (!ENUMS.stage.has(n.stage)) fail("G1", `${p}.stage`, `Invalid stage "${n.stage}"`);
+    if (!ENUMS.nodeKind.has(n.kind)) fail("G1", `${p}.kind`, `Invalid kind "${n.kind}"`);
+
+    if (!n.label) {
+      fail("G4", `${p}.label`, "Node label is required");
+    } else if (weightedLen(n.label) > 28) {
+      fail("G4", `${p}.label`, `Node label "${n.label}" exceeds budget (<=12 CJK or 28 ASCII chars)`);
+    }
+
+    if (Array.isArray(n.rules_preview)) {
+      if (n.rules_preview.length > 3) {
+        fail("G4", `${p}.rules_preview`, `Max 3 rules_preview items per node, got ${n.rules_preview.length}`);
+      }
+      n.rules_preview.forEach((r, rIdx) => {
+        if (weightedLen(r) > 48) {
+          fail("G4", `${p}.rules_preview[${rIdx}]`, `Rule preview "${r}" exceeds 22 CJK char budget`);
+        }
+      });
+    }
+
+    if (n.requires_env && !envIds.has(n.requires_env)) {
+      fail("G5", `${p}.requires_env`, `Undeclared env toggle "${n.requires_env}"`);
+    }
+  });
+
+  // ---- G5: Edges & Scenarios Connectivity ----
+  edges.forEach((e, idx) => {
+    const p = `$.flow.edges[${idx}]`;
+    if (!e.id) fail("G1", `${p}.id`, "Missing edge id");
+    else if (edgeIds.has(e.id)) fail("G1", `${p}.id`, `Duplicate edge id "${e.id}"`);
+    else edgeIds.add(e.id);
+
+    if (!nodeIds.has(e.from)) fail("G5", `${p}.from`, `Unknown source node "${e.from}"`);
+    if (!nodeIds.has(e.to)) fail("G5", `${p}.to`, `Unknown target node "${e.to}"`);
+    if (e.when_env && typeof e.when_env === "object") {
+      for (const ek of Object.keys(e.when_env)) {
+        if (!envIds.has(ek)) fail("G5", `${p}.when_env.${ek}`, `Undeclared env toggle "${ek}"`);
+      }
+    }
+  });
+
+  let hitCount = 0;
+  let missCount = 0;
+  scenarios.forEach((sc, sIdx) => {
+    const p = `$.flow.scenarios[${sIdx}]`;
+    if (!ENUMS.outcome.has(sc.outcome)) {
+      fail("G1", `${p}.outcome`, `Invalid scenario outcome "${sc.outcome}"`);
+    } else if (sc.outcome === "hit") {
+      hitCount++;
+    } else {
+      missCount++;
+      if (!sc.reject_reason || !String(sc.reject_reason).trim()) {
+        fail("G5", `${p}.reject_reason`, "miss scenario must provide non-empty reject_reason");
+      }
+    }
+
+    if (sc.output && !ENUMS.outputKind.has(sc.output.kind)) {
+      fail("G1", `${p}.output.kind`, `Invalid output kind "${sc.output.kind}"`);
+    }
+
+    const steps = Array.isArray(sc.steps) ? sc.steps : [];
+    if (!steps.length) fail("G5", `${p}.steps`, "Scenario must have at least 1 step");
+    steps.forEach((st, stIdx) => {
+      const sp = `${p}.steps[${stIdx}]`;
+      if (!nodeIds.has(st.node)) fail("G5", `${sp}.node`, `Unknown node "${st.node}"`);
+      if (st.edge && st.edge !== "__reject__" && !edgeIds.has(st.edge)) {
+        fail("G5", `${sp}.edge`, `Unknown edge "${st.edge}"`);
+      }
+      if (Array.isArray(st.edge_by_env)) {
+        st.edge_by_env.forEach((rule, rIdx) => {
+          const eid = rule.edge ?? rule.default;
+          if (eid && eid !== "__reject__" && !edgeIds.has(eid)) {
+            fail("G5", `${sp}.edge_by_env[${rIdx}]`, `Unknown conditional edge "${eid}"`);
+          }
+          if (rule.when) {
+            for (const ek of Object.keys(rule.when)) {
+              if (!envIds.has(ek)) fail("G5", `${sp}.edge_by_env[${rIdx}].when.${ek}`, `Undeclared env toggle "${ek}"`);
+            }
+          }
+        });
+      }
+      if (st.when_env) {
+        for (const ek of Object.keys(st.when_env)) {
+          if (!envIds.has(ek)) fail("G5", `${sp}.when_env.${ek}`, `Undeclared env toggle "${ek}"`);
+        }
+      }
+    });
+  });
+
+  if (hitCount < 1) fail("G5", "$.flow.scenarios", "Must include at least 1 outcome=\"hit\" scenario");
+  if (missCount < 1) fail("G5", "$.flow.scenarios", "Must include at least 1 outcome=\"miss\" boundary scenario");
+
+  // ---- G2 & G3: Anti-Hallucination & Zero-Omission Coverage against scan-manifest ----
+  const referencedFiles = new Set();
+  const manifestMap = manifest ? new Map((manifest.files || []).map((f) => [f.path, f])) : null;
+
+  function checkRef(filePath, lines, jsonPath) {
+    if (!filePath) return;
+    referencedFiles.add(filePath);
+    if (!manifestMap) return;
+    const entry = manifestMap.get(filePath);
+    if (!entry) {
+      fail("G2", jsonPath, `Hallucinated file reference "${filePath}" not found in scan-manifest.json`);
+      return;
+    }
+    if (Array.isArray(lines) && lines.length === 2) {
+      const [start, end] = lines;
+      if (start < 1 || end < start || (entry.line_count > 0 && end > entry.line_count)) {
+        fail("G2", `${jsonPath}.lines`, `Line range [${start}, ${end}] out of bounds for "${filePath}" (total ${entry.line_count} lines)`);
+      }
+    }
+  }
+
+  nodes.forEach((n, idx) => {
+    (n.assets || []).forEach((a, aIdx) => checkRef(a, null, `$.flow.nodes[${idx}].assets[${aIdx}]`));
+    if (n.source_ref) checkRef(n.source_ref.file, n.source_ref.lines, `$.flow.nodes[${idx}].source_ref`);
+  });
+
+  (ir.catalog || []).forEach((g, gIdx) => {
+    (g.items || []).forEach((it, iIdx) => {
+      if (it.severity && !ENUMS.severity.has(it.severity)) {
+        fail("G1", `$.catalog[${gIdx}].items[${iIdx}].severity`, `Invalid severity "${it.severity}"`);
+      }
+      if (it.source_ref) {
+        checkRef(it.source_ref.file, it.source_ref.lines, `$.catalog[${gIdx}].items[${iIdx}].source_ref`);
+      }
+    });
+  });
+
+  if (manifestMap) {
+    const disclosureBlob = JSON.stringify(ir.disclosure || {}).toLowerCase();
+    const catalogBlob = JSON.stringify(ir.catalog || {}).toLowerCase();
+    for (const f of manifest.files || []) {
+      if (f.role !== "reference" && f.role !== "script") continue;
+      const base = f.path.split("/").pop().toLowerCase();
+      const covered =
+        referencedFiles.has(f.path) ||
+        disclosureBlob.includes(f.path.toLowerCase()) ||
+        disclosureBlob.includes(base) ||
+        catalogBlob.includes(f.path.toLowerCase()) ||
+        catalogBlob.includes(base);
+      if (!covered) {
+        fail("G3", `$.catalog / $.disclosure`, `Uncovered ${f.role} file "${f.path}": must appear in flow.nodes, catalog, or disclosure.omitted_interactive_demos`);
+      }
+    }
+  } else {
+    warn("G2", "$", "No --manifest provided: skipped G2 anti-hallucination & G3 coverage verification.");
+  }
+
+  // ---- G6: Offline & Sandbox Safety for Live Case ----
+  if (liveCase) {
+    if (liveCase.schema_version !== "1.0") {
+      fail("G6", "liveCase.schema_version", `Expected "1.0", got ${liveCase.schema_version}`);
+    }
+    const sub = liveCase.subtabs || {};
+    for (const key of ["before", "findings", "after", "handoff"]) {
+      if (!sub[key]) fail("G6", `liveCase.subtabs.${key}`, `Missing liveCase.subtabs.${key}`);
+    }
+    for (const side of ["before", "after"]) {
+      const html = String(sub[side]?.isolated_html || "");
+      const css = String(sub[side]?.isolated_css || "");
+      if (/<script\b/i.test(html)) {
+        fail("G6", `liveCase.subtabs.${side}.isolated_html`, "Inline <script> tag is forbidden inside live-case sandbox HTML");
+      }
+      if (/\son[a-z]+\s*=/i.test(html) || /javascript:/i.test(html)) {
+        fail("G6", `liveCase.subtabs.${side}.isolated_html`, "Inline event handler or javascript: URI is forbidden inside live-case HTML");
+      }
+      if (/https?:\/\//i.test(html) && /<(script|link|iframe)\b/i.test(html)) {
+        fail("G6", `liveCase.subtabs.${side}.isolated_html`, "External <script>/<link>/<iframe> breaks pure offline guarantee");
+      }
+      if (/@import\s+url\s*\(\s*['"]?https?:/i.test(css)) {
+        fail("G6", `liveCase.subtabs.${side}.isolated_css`, "External @import URL breaks pure offline guarantee");
+      }
+    }
+  }
+
+  return {
+    ok: errors.length === 0,
+    errors,
+    warnings,
+    stats: {
+      nodes: nodes.length,
+      edges: edges.length,
+      scenarios: scenarios.length,
+      hitScenarios: hitCount,
+      missScenarios: missCount,
+      catalogItems: (ir.catalog || []).reduce((acc, g) => acc + (g.items?.length || 0), 0),
+    },
+  };
+}
+
+export async function validateFiles({ irPath, manifestPath = null, casePath = null }) {
+  const ir = JSON.parse(await readFile(irPath, "utf-8"));
+  const manifest = manifestPath ? JSON.parse(await readFile(manifestPath, "utf-8")) : null;
+  const liveCase = casePath ? JSON.parse(await readFile(casePath, "utf-8")) : null;
+  return validateSkillIr(ir, { manifest, liveCase });
+}

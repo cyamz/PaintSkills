@@ -1,0 +1,26 @@
+{
+  "SKILL.md": {
+    "file": "skill/SKILL.md",
+    "title": "PaintSkills 自举入口规范",
+    "note": "编排 scan -> 提取 IR -> validate -> build 的渐进式流程。",
+    "code": "1 | # PaintSkills — Deterministic Skill-to-Web Visualizer\n2 | 1. Run: npx paintskills scan <target> -o ./.paintskills\n3 | 2. Draft .paintskills/skill-ir.json (token-saving default)\n4 | 3. Run: npx paintskills validate ... until 0 errors\n5 | 4. Run: npx paintskills build ... --card ..."
+  },
+  "references/ir-extraction.md": {
+    "file": "skill/references/ir-extraction.md",
+    "title": "5 标签页字段提取与零删减红线",
+    "note": "硬约束画布节点 3-9 个，同时保证全量规则零删减。",
+    "code": "1 | # IR Extraction Guide\n2 | - flow.nodes: 3..9 nodes, label <= 12 CJK chars\n3 | - At least 1 hit + 1 miss scenario\n4 | - Every reference & script file must be covered (Gate G3)"
+  },
+  "references/topology-selection.md": {
+    "file": "skill/references/topology-selection.md",
+    "title": "4 种中间拓扑判定指南",
+    "note": "根据底层机制选择 pipeline / router / filter / loop。",
+    "code": "1 | # Topology Selection\n2 | - pipeline: sequential phases & retry gates\n3 | - router  : multi-playbook & optional env switches\n4 | - filter  : style/persona constraints + before/after\n5 | - loop    : human-in-the-loop ping-pong cycles"
+  },
+  "references/live-case-guide.md": {
+    "file": "skill/references/live-case-guide.md",
+    "title": "按需加载的实战采集规范",
+    "note": "仅当用户显式开启 --with-case 时加载，默认跳过省 Token。",
+    "code": "1 | # Live Case Execution Guide (--with-case ONLY)\n2 | - Mount before/after HTML+CSS in Shadow DOM\n3 | - Forbidden: <script>, inline handlers, external CDNs (G6)"
+  }
+}
