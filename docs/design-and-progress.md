@@ -1,0 +1,193 @@
+# 设计与进度
+
+本文件记录 PaintSkills 的设计取舍、当前进度、已知边界与下一步计划。
+面向两类读者：接手这个仓库的人，以及要给新技能写 `skill-ir.json` 的 AI。
+
+最后更新：2026-12-11 · 对应提交 `251cb18`
+
+---
+
+## 1. 定位
+
+把任意 Agent Skill 目录（`SKILL.md` + `references/` + `scripts/`）编译成一个**离线单文件网页**和一张**静态能力卡片**。
+网页要回答四个问题：这个技能是干什么的、怎么用、内部怎么运转、哪些话有据可查。
+
+它不是"把 Markdown 排版好看"，也不是"自动生成架构图"。它的产出是一份**给非专家看的说明书**。
+
+## 2. 三条不变量
+
+改动这个项目时，以下三条优先于任何局部便利。
+
+1. **数据源是 skill 目录本身**，不是旧 design 站点。旧成果只能作为补充材料并入，不能成为主数据。
+2. **AI 负责语义，脚本只做取证、校验、渲染。** 脚本读不懂含义，让它"自动生成流程"只能产出似是而非的东西；AI 读得懂含义，但会写出技能里没有的内容。两者互为约束。
+3. **让人简单看懂，专业词必须能被解释。** 术语不能靠读者自备背景知识；解释不是善意，是硬规则加校验。
+
+## 3. 架构
+
+```
+skill 目录
+   │  scan（脚本：只取证）
+   ▼
+scan-manifest.json + snippets.json
+   │  AI：读技能，写语义拆解
+   ▼
+skill-ir.json  ──live-case.json（可选实战样本）
+   │  validate（脚本：G1–G6 + 术语门）
+   ▼
+build（脚本：布局 + 模板 + 主题）
+   ▼
+dist/<id>.html + dist/<id>-card.svg
+   │  gallery（可选）
+   ▼
+site/index.html
+```
+
+| 目录 | 职责 |
+| --- | --- |
+| `bin/paintskills.mjs` | CLI 入口：`scan` / `validate` / `build` / `gallery` / `import-design` |
+| `src/scanner.mjs` | 目录扫描：文件清单、角色判定、Token 估算、权限与拓扑信号 |
+| `src/validator.mjs` | G1–G6 校验 + 术语门（glossary 结构、缺导语、未解释术语） |
+| `src/builder.mjs` | 组装单文件页面，注入 IR、布局、切片、案例与内建术语表 |
+| `src/design-import.mjs` | 把旧 design 数据合并进 IR 与 live-case（补充材料，不覆盖手写内容） |
+| `src/layout/` `src/card-svg.mjs` `src/gallery.mjs` | 拓扑坐标计算、README 卡片、静态画廊 |
+| `renderer/` | 页面骨架、运行时渲染、主题、内建术语表 `builtin-glossary.json` |
+| `schemas/skill-ir.schema.json` | IR 字段契约 |
+| `skill/` | 本工具自身的 Agent Skill 说明与参考文档 |
+| `examples/` | 两个样例：`ui-taste`（完整）与 `paintskills`（自举，旧文风待重写） |
+| `test/` | 原生单测，7 项 |
+
+## 4. 已完成（M1）
+
+### 4.1 说人话层
+
+- 五个标签页改为**怎么运转 / 一眼看懂 / 规则清单 / 实际效果 / 哪些没验证**，技术原名放进 tooltip。
+- 流程图节点类型改为**判断 / AI 思考 / 脚本 / 查资料 / 人来定 / 筛选 / 可选**，每个类型带解释。
+- 正文去掉 `INPUT/OUTPUT`、`Audit`、`Shadow DOM` 一类生硬说法。
+
+### 4.2 术语表
+
+- IR 新增 `glossary: [{ term, plain }]`；页面右上角"术语表"抽屉汇总全部术语。
+- 正文中出现的术语自动加虚线下划线，悬停出解释（ui-taste 实测 66 处）。
+- 内建 22 条常用词（Token、Agent、MCP、iframe、sandbox 等），IR 可补充技能专属词，同名时以 IR 为准。
+
+### 4.3 design 旧成果吸收（打样）
+
+`import-design` 把旧 design 的安装命令、来源链接、中文导读、执行顺序、何时用/别用、完整原文 HTML、真实案例合并进现有 IR 与 live-case，**不覆盖手写的 flow 与 catalog**。
+页面因此多了：来源与安装区、导读与执行顺序、真实案例（内嵌 / 新窗口 / 查看代码）、完整原文折叠区、数据来源声明、页脚。
+
+### 4.4 内建术语表单一来源
+
+内建术语表原本在 `renderer/app.js` 里硬编码，校验器另有一份手抄列表，两边已经不一致。
+现在唯一来源是 `renderer/builtin-glossary.json`：builder 读它注入页面数据，`app.js` 通过 `DATA.builtinGlossary` 读取，validator 读同一个文件。
+
+### 4.5 术语检查修复
+
+原检查的判定词表与内建集合完全相同，导致"用了术语但没解释"的警告**永远不会触发**。现改为：
+
+- 只检查内建表之外、需要各技能自己解释的词（`EXTRA_JARGON`，当前为 `IR`、`manifest`）；
+- 按词边界匹配（`manifests` 不再误报）；
+- 只扫描给人看的文字，跳过 `code` / `id` / `ref` / `file` 等标识符字段；
+- 术语表为空时同样执行，不再因"没有术语表"而跳过。
+
+## 5. 当前状态
+
+| 项目 | 状态 | 核对方式 |
+| --- | --- | --- |
+| 分支 | `main`，与 `origin/main` 一致 | `git ls-remote origin -h refs/heads/main` |
+| 测试 | 7 项通过 | `npm test` |
+| `ui-taste` 校验 | 0 errors，1 warning（未传 manifest，预期） | `npm run validate:ui-taste` |
+| `paintskills` 校验 | 0 errors，2 warnings（缺人话导语、未传 manifest） | `npm run validate:self` |
+| 产物 | `dist/ui-taste-full.html` 244KB，零外链 | `npm run build:ui-taste` |
+| 页面实测 | 66 处术语悬停，术语抽屉正常，无脚本报错 | 无头 Chrome 检查 DOM |
+
+## 6. 已知边界与风险
+
+1. **`dist/` 被 git 忽略**，页面只存在于本机，线上要另建发布流程。
+2. **"返回首页"默认指向 `../index.html`**，单独打开 `dist/` 里的页面会失效；需要 `--home` 指定或用 `gallery` 生成首页。
+3. **只有 HTML 案例是真嵌入的**，6 个图片案例的资源复制还没做。
+4. **完整原文区没有行级溯源**：来自旧 design 的 HTML 缓存，页面已明确标注这一点。
+5. **`examples/paintskills/skill-ir.json` 仍是旧文风**，缺人话导语，需整体重写；它是自举样例，也是活文档。
+6. **`examples/ui-taste/skill-ir.json` 被脚本整体重格式化过**，内容正确但 diff 偏大。
+7. **本机 `bun` 不在 PATH**，项目脚本一律用 `node`；不要在 shell 里内联带反斜杠或反引号的脚本，改 JSON 请用独立 `.mjs` 文件（历史上曾因此写坏数据并引入语法错误）。
+
+## 7. 进度
+
+| 里程碑 | 内容 | 状态 |
+| --- | --- | --- |
+| M1 | 说人话层、术语表、design 导入、内建术语单一来源 | 完成 |
+| M2 | 见下节五项 | 未开始 |
+
+M2 候选与依赖：
+
+| 项 | 内容 | 依赖 |
+| --- | --- | --- |
+| 1 | Scanner 证据包 | 无（是第 2 项的输入） |
+| 2 | AI 逐技能写 IR | 1 |
+| 3 | `build-all` 批量构建 + 分组索引 | 2 |
+| 4 | 资源复制（图片/文件随页面产出） | 无 |
+| 5 | 统一输出 ID 与路径，替换旧 design 详情页 | 3 |
+
+## 8. 下一项设计草案：Scanner 证据包
+
+### 8.1 要解决的问题
+
+现有 `scan` 产出够写清单，不够写引用：
+
+- `snippets.json` 每个文件只给**前 48 行**，后面的内容无从引用；
+- 没有标题大纲，AI 写 `source_ref` 的行号只能估；
+- 没有"必须覆盖哪些文件与章节"的清单，G3 只能按文件算覆盖率，`references/` 里一整节没提也查不出来。
+
+### 8.2 产物结构
+
+```
+<outDir>/
+  scan-manifest.json     文件清单、角色、行数、Token、权限与风险（保持不变）
+  snippets.json          前 48 行摘录（保留，供轻量预览）
+  outline.json           标题大纲：文件 → 标题层级、文本、起止行号
+  fulltext/<file>.txt    逐行编号全文（仅在开启时产出）
+  coverage.json          必覆盖清单：文件与标题，初始全部标记未引用
+```
+
+`outline.json` 形态（示意）：
+
+```json
+{
+  "files": [
+    { "path": "SKILL.md", "lines": 118,
+      "headings": [
+        { "level": 2, "text": "什么时候用", "start": 12, "end": 25 },
+        { "level": 2, "text": "怎么运转", "start": 26, "end": 61 }
+      ] }
+  ],
+  "unsupported": ["references/appendix.txt"]
+}
+```
+
+### 8.3 命令与开关
+
+- `scan <dir> -o <out>`：默认产出 manifest、snippets、outline、coverage（体积小）；
+- 追加 `--full-text`：再产出 `fulltext/`，供 AI 引用任意行；
+- `unsupported` 记录无法解析标题的文件（非 Markdown），避免静默漏掉。
+
+### 8.4 校验器如何使用
+
+- `validate <ir> --evidence <outDir>`：
+  - **G2 升级**：引用的行号区间必须落在该文件真实行数内；若同时声明了标题，该标题区间必须包含引用区间。
+  - **G3 升级**：`coverage.json` 中既未被节点、规则引用、也未在"哪些没验证"里交代的标题 → 先记为**警告**，稳定后再考虑升为错误。
+- 不传 `--evidence` 时保持现有行为，向后兼容。
+
+### 8.5 待定问题
+
+1. 覆盖粒度按标题还是按段落——按标题成本低，但可能放过"一节里漏了三条规则"。
+2. 标题解析只支持 Markdown 与 `#` 开头；代码块内的 `#` 需要排除。
+3. 全文本会让扫描产物接近原文件体积，收益是 AI 不必再逐个读原文件，总量大致持平；轻量模式必须保留。
+
+## 9. 决策记录
+
+| 决策 | 理由 |
+| --- | --- |
+| 文件被脚本写坏时选择"重新导入"而非 `git checkout` | 恢复命令会丢掉当前工作区里更好的版本；先核实再动手 |
+| M1 成果按层拆两个提交 | 功能改动交织在同一文件内，按功能拆需要切 hunk，风险高于收益 |
+| 内建术语表放独立 JSON，不放代码里 | 渲染层与校验层是两份消费者，任何一份手抄都会漂移 |
+| 术语检查只覆盖内建表之外的词 | 内建词渲染层一定会解释，重复检查只会产生噪音 |
+| design 只做补充材料 | 旧 design 回答"是什么、怎么装"，本工具回答"怎么运转"，问题不同 |
