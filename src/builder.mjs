@@ -39,19 +39,22 @@ export async function buildSkillHtml({
   const layout = computeLayout(ir.flow);
   const theme = themeOverride || ir.theme_default || "paper";
 
-  const [shellHtml, themesCss, sandboxJs, animatorJs, appJs] = await Promise.all([
+  const [shellHtml, themesCss, sandboxJs, animatorJs, appJs, builtinGlossaryJson] = await Promise.all([
     readFile(resolve(RENDERER_DIR, "shell.html"), "utf-8"),
     readFile(resolve(RENDERER_DIR, "themes.css"), "utf-8"),
     readFile(resolve(RENDERER_DIR, "sandbox.js"), "utf-8"),
     readFile(resolve(RENDERER_DIR, "animator.js"), "utf-8"),
     readFile(resolve(RENDERER_DIR, "app.js"), "utf-8"),
+    readFile(resolve(RENDERER_DIR, "builtin-glossary.json"), "utf-8"),
   ]);
+  const builtinGlossary = JSON.parse(builtinGlossaryJson).terms;
 
   const payload = {
     ir,
     layout,
     snippets,
     liveCase,
+    builtinGlossary,
     buildMeta: {
       compiler: "PaintSkills v1.0.0",
       hasLiveCase: Boolean(liveCase),

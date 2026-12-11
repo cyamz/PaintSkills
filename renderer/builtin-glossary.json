@@ -1,0 +1,27 @@
+{
+  "_comment": "Built-in glossary shared by the renderer (tooltips + glossary drawer) and the validator (jargon check). Single source of truth: edit here only. IR glossary entries with the same term override these.",
+  "terms": [
+    { "term": "Agent Skills", "plain": "给 AI 助手看的多套操作说明书。" },
+    { "term": "Agent Skill", "plain": "给 AI 助手看的一套操作说明书，告诉它遇到某类任务该怎么做。" },
+    { "term": "Agent", "plain": "能自己调用工具、按步骤完成任务的 AI 助手。" },
+    { "term": "Skills", "plain": "给 AI 助手看的操作说明书。" },
+    { "term": "Skill", "plain": "给 AI 助手看的一套操作说明书。" },
+    { "term": "SKILL.md", "plain": "Skill 的说明书主文件，AI 会先读它。" },
+    { "term": "Tokens", "plain": "Token 的复数，AI 阅读文字的计量单位。" },
+    { "term": "Token", "plain": "AI 阅读文字的计量单位，约等于一个词或半个汉字；越多越费额度和时间。" },
+    { "term": "MCP", "plain": "让 AI 连接外部工具或数据的一种接口。" },
+    { "term": "Playbook", "plain": "针对某类任务的固定做法清单。" },
+    { "term": "Shadow DOM", "plain": "浏览器里的一块隔离区域，里面的样式不会影响外面的页面。" },
+    { "term": "iframe", "plain": "页面里嵌着的另一个独立小页面。" },
+    { "term": "sandbox", "plain": "给嵌入内容加的隔离限制，防止它乱动外面的页面。" },
+    { "term": "fail-closed", "plain": "检查不通过就停止生成，宁可不出页面，也不输出可能错的内容。" },
+    { "term": "router", "plain": "先判断情况，再选择不同处理路线的流程。" },
+    { "term": "pipeline", "plain": "按固定顺序一步步执行的流程。" },
+    { "term": "filter", "plain": "一层层筛选或过滤内容的流程。" },
+    { "term": "loop", "plain": "会来回反复执行的流程。" },
+    { "term": "audit", "plain": "只检查、列出问题，不直接改代码。" },
+    { "term": "polish", "plain": "在原有界面上做打磨和修改。" },
+    { "term": "WCAG", "plain": "网页无障碍标准，包含颜色对比度等要求。" },
+    { "term": "Design Tokens", "plain": "把颜色、圆角、字号等统一命名，方便整站复用。" }
+  ]
+}

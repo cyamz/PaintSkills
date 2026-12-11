@@ -76,7 +76,10 @@ Produce `.paintskills/skill-ir.json` strictly following `references/ir-extractio
   declare them in `env_toggles` and bind conditional edges/steps so users can
   toggle them interactively.
 - Write `overview.lead` as one plain sentence a non-expert can understand.
-- Add 5–15 `glossary` entries for every technical term used on the page.
+- Add 5–15 `glossary` entries for every technical term used on the page. Terms in the
+  built-in list (`renderer/builtin-glossary.json`: Token, Agent, MCP, iframe, sandbox,
+  ...) are already explained on every page; do not repeat them unless this skill needs a
+  different explanation.
 - Write scenario titles, step titles, and rule summaries in user language;
   keep internal code names only in `short_title` or `code`.
 - Set `disclosure.live_case_status` to `"disabled_to_save_tokens"` unless

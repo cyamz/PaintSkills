@@ -1,4 +1,43 @@
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Single source of truth, shared with the renderer (injected into the page by the builder).
+const BUILTIN_GLOSSARY_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../renderer/builtin-glossary.json");
+const BUILTIN_GLOSSARY = JSON.parse(readFileSync(BUILTIN_GLOSSARY_PATH, "utf-8")).terms;
+
+// Technical terms the built-in glossary deliberately does not explain. If one shows up in
+// reader-facing text, the skill's own `glossary` must explain it.
+const EXTRA_JARGON = ["IR", "manifest"];
+
+// Keys whose values are identifiers or code, not prose: never scanned for jargon.
+const NON_PROSE_KEYS = new Set(["code", "id", "ref", "file", "source", "lines", "href", "url", "snippet", "example"]);
+
+function collectProse(value, out = []) {
+  if (typeof value === "string") {
+    out.push(value);
+  } else if (Array.isArray(value)) {
+    value.forEach((item) => collectProse(item, out));
+  } else if (value && typeof value === "object") {
+    for (const [key, child] of Object.entries(value)) {
+      if (!NON_PROSE_KEYS.has(key)) collectProse(child, out);
+    }
+  }
+  return out;
+}
+
+function termUsedIn(text, term) {
+  const haystack = text.toLowerCase();
+  const needle = String(term).toLowerCase();
+  const isWordChar = (ch) => ch !== undefined && /[a-z0-9]/.test(ch);
+  let idx = 0;
+  while ((idx = haystack.indexOf(needle, idx)) !== -1) {
+    if (!isWordChar(haystack[idx - 1]) && !isWordChar(haystack[idx + needle.length])) return true;
+    idx += needle.length;
+  }
+  return false;
+}
 
 const ENUMS = {
   theme_default: new Set(["archify", "paper", "blueprint", "swiss"]),
@@ -78,15 +117,14 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null } = {}) {
   });
   if (!glossary.length) {
     warn("G1", "$.glossary", "No glossary: technical terms will be shown without plain-language tooltips.");
-  } else {
-    const jargon = ["Token", "Shadow DOM", "MCP", "Playbook", "router", "pipeline", "filter", "loop", "audit", "polish", "fail-closed", "iframe", "sandbox"];
-    const builtIn = new Set(["token", "tokens", "shadow dom", "mcp", "playbook", "router", "pipeline", "filter", "loop", "audit", "polish", "fail-closed", "iframe", "sandbox"]);
-    const textBlob = JSON.stringify({ overview: ir.overview, catalog: ir.catalog, disclosure: ir.disclosure }).toLowerCase();
-    const explained = new Set(glossary.map((g) => String(g.term || "").toLowerCase()));
-    for (const term of jargon) {
-      if (textBlob.includes(term.toLowerCase()) && !explained.has(term.toLowerCase()) && !builtIn.has(term.toLowerCase())) {
-        warn("G1", "$.glossary", `Jargon "${term}" is used but not explained in glossary`);
-      }
+  }
+  // Runs with or without a glossary: an empty glossary must not hide unexplained jargon.
+  const prose = collectProse({ overview: ir.overview, catalog: ir.catalog, disclosure: ir.disclosure }).join("\n");
+  const explained = new Set(glossary.map((g) => String(g.term || "").toLowerCase()));
+  const builtin = new Set(BUILTIN_GLOSSARY.map((g) => String(g.term || "").toLowerCase()));
+  for (const term of EXTRA_JARGON) {
+    if (termUsedIn(prose, term) && !explained.has(term.toLowerCase()) && !builtin.has(term.toLowerCase())) {
+      warn("G1", "$.glossary", `Jargon "${term}" is used but not explained in glossary`);
     }
   }
   if (ir.overview && !String(ir.overview.lead || "").trim()) {

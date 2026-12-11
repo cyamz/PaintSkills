@@ -61,6 +61,68 @@ test("Validator passes ui-taste IR + live-case and catches G1-G6 violations", as
   assert.ok(resG6.errors.some((e) => e.gate === "G6"));
 });
 
+test("Validator jargon check warns on unexplained extra jargon, not on built-in terms", async () => {
+  const ir = JSON.parse(await readFile(join(REPO_ROOT, "examples/ui-taste/skill-ir.json"), "utf-8"));
+  const jargonWarnings = (candidate) =>
+    validateSkillIr(candidate).warnings.filter((w) => w.message.startsWith("Jargon")).map((w) => w.message);
+
+  // "manifest" is not covered by the built-in glossary: must be explained by the IR itself.
+  const unexplained = structuredClone(ir);
+  unexplained.overview.lead = "校验时会读取 manifest 文件来核对。";
+  assert.deepEqual(jargonWarnings(unexplained), ['Jargon "manifest" is used but not explained in glossary']);
+
+  const explained = structuredClone(unexplained);
+  explained.glossary.push({ term: "manifest", plain: "扫描后自动生成的文件清单。" });
+  assert.deepEqual(jargonWarnings(explained), []);
+
+  // An empty glossary must not hide unexplained jargon.
+  const noGlossary = structuredClone(unexplained);
+  noGlossary.glossary = [];
+  assert.deepEqual(jargonWarnings(noGlossary), ['Jargon "manifest" is used but not explained in glossary']);
+
+  // Built-in terms are explained by the renderer, so they never need an IR glossary entry.
+  const builtinOnly = structuredClone(ir);
+  builtinOnly.overview.lead = "页面用 Shadow DOM 隔离，并且会检查 Token 用量。";
+  assert.deepEqual(jargonWarnings(builtinOnly), []);
+
+  // Word boundary: "manifests" is not the term "manifest"; identifiers in code fields are not prose.
+  const boundary = structuredClone(ir);
+  boundary.overview.lead = "The tool reads manifests, not a single one.";
+  boundary.catalog[0].items[0].code = "manifest";
+  assert.deepEqual(jargonWarnings(boundary), []);
+});
+
+test("Built-in glossary is one shared source for renderer and validator", async () => {
+  const shared = JSON.parse(await readFile(join(REPO_ROOT, "renderer/builtin-glossary.json"), "utf-8")).terms;
+  assert.ok(shared.length >= 20);
+  for (const g of shared) {
+    assert.ok(typeof g.term === "string" && g.term.trim(), `bad term: ${JSON.stringify(g)}`);
+    assert.ok(typeof g.plain === "string" && g.plain.trim(), `bad plain: ${JSON.stringify(g)}`);
+  }
+  assert.equal(new Set(shared.map((g) => g.term.toLowerCase())).size, shared.length, "duplicate built-in terms");
+
+  // The renderer must not keep a private hard-coded copy.
+  const appJs = await readFile(join(REPO_ROOT, "renderer/app.js"), "utf-8");
+  assert.ok(appJs.includes("DATA.builtinGlossary"), "app.js should read the built-in glossary from the build payload");
+  assert.ok(!appJs.includes('plain: "给 AI 助手看的操作说明书。"'), "app.js still hard-codes built-in glossary entries");
+
+  // The builder injects the shared list into the page payload.
+  const tmp = await mkdtemp(join(tmpdir(), "ps-glossary-"));
+  try {
+    const built = await buildSkillHtml({
+      irPath: join(REPO_ROOT, "examples/ui-taste/skill-ir.json"),
+      outPath: join(tmp, "ui-taste.html"),
+    });
+    const html = await readFile(built.outPath, "utf-8");
+    assert.ok(html.includes('"builtinGlossary":[{"term":'));
+    for (const g of shared) {
+      assert.ok(html.includes(`"term":"${g.term}","plain":"${g.plain}"`), `built page is missing built-in term: ${g.term}`);
+    }
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
 test("All 4 layout topologies compute valid non-empty coordinates", () => {
   const sampleNodes = [
     { id: "a", stage: "process", kind: "gate", label: "入口", lane: 0, order: 0 },
