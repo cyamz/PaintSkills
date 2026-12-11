@@ -83,6 +83,51 @@
           "items": {
             "type": "string"
           }
+        },
+        "summary": {
+          "type": "string"
+        },
+        "install": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "gh": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "string"
+        },
+        "installs": {
+          "type": "integer"
+        },
+        "installs_text": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "source": {
+          "type": "string"
+        },
+        "snapshot_date": {
+          "type": "string"
         }
       }
     },
@@ -350,6 +395,61 @@
         "files",
         "risks"
       ]
+    },
+    "doc": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "fetched_at": {
+          "type": "string"
+        },
+        "html": {
+          "type": "string"
+        }
+      }
+    },
+    "related": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "forks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "glossary": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "required": [
+          "term",
+          "plain"
+        ],
+        "properties": {
+          "term": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "plain": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
     }
   }
 }

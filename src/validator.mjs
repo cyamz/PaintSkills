@@ -63,6 +63,36 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null } = {}) {
     fail("G1", "$.disclosure.live_case_status", `Invalid live_case_status: ${ir.disclosure.live_case_status}`);
   }
 
+  // ---- Plain-language gate: glossary shape + unexplained jargon ----
+  const glossary = Array.isArray(ir.glossary) ? ir.glossary : [];
+  if (ir.glossary !== undefined && !Array.isArray(ir.glossary)) {
+    fail("G1", "$.glossary", "glossary must be an array of {term, plain} objects");
+  }
+  glossary.forEach((g, idx) => {
+    if (!g || typeof g !== "object") {
+      fail("G1", `$.glossary[${idx}]`, "Glossary entry must be an object");
+      return;
+    }
+    if (!String(g.term || "").trim()) fail("G1", `$.glossary[${idx}].term`, "Glossary term must be a non-empty string");
+    if (!String(g.plain || "").trim()) fail("G1", `$.glossary[${idx}].plain`, "Glossary plain explanation must be a non-empty string");
+  });
+  if (!glossary.length) {
+    warn("G1", "$.glossary", "No glossary: technical terms will be shown without plain-language tooltips.");
+  } else {
+    const jargon = ["Token", "Shadow DOM", "MCP", "Playbook", "router", "pipeline", "filter", "loop", "audit", "polish", "fail-closed", "iframe", "sandbox"];
+    const builtIn = new Set(["token", "tokens", "shadow dom", "mcp", "playbook", "router", "pipeline", "filter", "loop", "audit", "polish", "fail-closed", "iframe", "sandbox"]);
+    const textBlob = JSON.stringify({ overview: ir.overview, catalog: ir.catalog, disclosure: ir.disclosure }).toLowerCase();
+    const explained = new Set(glossary.map((g) => String(g.term || "").toLowerCase()));
+    for (const term of jargon) {
+      if (textBlob.includes(term.toLowerCase()) && !explained.has(term.toLowerCase()) && !builtIn.has(term.toLowerCase())) {
+        warn("G1", "$.glossary", `Jargon "${term}" is used but not explained in glossary`);
+      }
+    }
+  }
+  if (ir.overview && !String(ir.overview.lead || "").trim()) {
+    warn("G1", "$.overview.lead", "No plain-language lead sentence; add a one-sentence summary a non-expert can understand.");
+  }
+
   const flow = ir.flow || {};
   if (!ENUMS.topology.has(flow.topology)) fail("G1", "$.flow.topology", `Invalid topology: ${flow.topology}`);
   if (!ENUMS.mascot.has(flow.mascot)) fail("G1", "$.flow.mascot", `Invalid mascot: ${flow.mascot}`);
@@ -242,23 +272,42 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null } = {}) {
       fail("G6", "liveCase.schema_version", `Expected "1.0", got ${liveCase.schema_version}`);
     }
     const sub = liveCase.subtabs || {};
-    for (const key of ["before", "findings", "after", "handoff"]) {
-      if (!sub[key]) fail("G6", `liveCase.subtabs.${key}`, `Missing liveCase.subtabs.${key}`);
+    const hasAudit = ["before", "findings", "after", "handoff"].every((k) => Boolean(sub[k]));
+    const real = liveCase.real || null;
+    if (!hasAudit && !real) {
+      fail("G6", "liveCase", "Live case must provide either subtabs.{before,findings,after,handoff} or a real case block");
     }
-    for (const side of ["before", "after"]) {
-      const html = String(sub[side]?.isolated_html || "");
-      const css = String(sub[side]?.isolated_css || "");
-      if (/<script\b/i.test(html)) {
-        fail("G6", `liveCase.subtabs.${side}.isolated_html`, "Inline <script> tag is forbidden inside live-case sandbox HTML");
+    if (hasAudit) {
+      for (const side of ["before", "after"]) {
+        const html = String(sub[side]?.isolated_html || "");
+        const css = String(sub[side]?.isolated_css || "");
+        if (/<script\b/i.test(html)) {
+          fail("G6", `liveCase.subtabs.${side}.isolated_html`, "Inline <script> tag is forbidden inside live-case sandbox HTML");
+        }
+        if (/\son[a-z]+\s*=/i.test(html) || /javascript:/i.test(html)) {
+          fail("G6", `liveCase.subtabs.${side}.isolated_html`, "Inline event handler or javascript: URI is forbidden inside live-case HTML");
+        }
+        if (/https?:\/\//i.test(html) && /<(script|link|iframe)\b/i.test(html)) {
+          fail("G6", `liveCase.subtabs.${side}.isolated_html`, "External <script>/<link>/<iframe> breaks pure offline guarantee");
+        }
+        if (/@import\s+url\s*\(\s*['"]?https?:/i.test(css)) {
+          fail("G6", `liveCase.subtabs.${side}.isolated_css`, "External @import URL breaks pure offline guarantee");
+        }
       }
-      if (/\son[a-z]+\s*=/i.test(html) || /javascript:/i.test(html)) {
-        fail("G6", `liveCase.subtabs.${side}.isolated_html`, "Inline event handler or javascript: URI is forbidden inside live-case HTML");
+    }
+    if (real) {
+      if (!["html", "image"].includes(real.medium)) {
+        fail("G6", "liveCase.real.medium", `real.medium must be "html" or "image", got ${JSON.stringify(real.medium)}`);
       }
-      if (/https?:\/\//i.test(html) && /<(script|link|iframe)\b/i.test(html)) {
-        fail("G6", `liveCase.subtabs.${side}.isolated_html`, "External <script>/<link>/<iframe> breaks pure offline guarantee");
+      if (real.medium === "html" && !String(real.html || "").trim()) {
+        fail("G6", "liveCase.real.html", "real.medium=\"html\" requires non-empty real.html");
       }
-      if (/@import\s+url\s*\(\s*['"]?https?:/i.test(css)) {
-        fail("G6", `liveCase.subtabs.${side}.isolated_css`, "External @import URL breaks pure offline guarantee");
+      if (real.medium === "image" && !Array.isArray(real.images)) {
+        fail("G6", "liveCase.real.images", "real.medium=\"image\" requires an images array");
+      }
+      const html = String(real.html || "");
+      if (/https?:\/\//i.test(html) && /<(script|link|iframe)\b[^>]+src\s*=\s*["']https?:/i.test(html)) {
+        warn("G6", "liveCase.real.html", "Real case references external script/link/iframe; offline rendering may be incomplete");
       }
     }
   }

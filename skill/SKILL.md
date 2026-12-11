@@ -1,14 +1,16 @@
 ---
 name: paintskills
 description: >-
-  Compile any Agent Skill directory (SKILL.md + references/ + scripts/) into a
-  single-file offline interactive HTML visual guide and a static README SVG
-  capability card. Use when the user asks to visualize, explain, diagram, or
-  create a showcase page for an Agent Skill. Default mode is token-saving
-  (no live-case execution); only run a live case when the user explicitly
-  requests "--with-case" or "附带实战表现". Do NOT use for general codebase
-  architecture diagrams (use archify), plain text summaries, or editing a
-  skill's logic.
+  Turn any Agent Skill directory (SKILL.md + references/ + scripts/) into a
+  plain-language, single-file offline interactive HTML guide and a static README
+  SVG card. The AI reads the Skill and explains in everyday words what it is
+  for, how to use it, how it works, and what it produces; local scripts only
+  scan, validate, and render. Use when the user asks to visualize, explain,
+  diagram, or create a showcase page for an Agent Skill. Default mode is
+  token-saving (no live-case execution); only run a live case when the user
+  explicitly requests "--with-case" or "附带实战表现". Do NOT use for general
+  codebase architecture diagrams (use archify), plain text summaries, or editing
+  a skill's logic.
 ---
 
 # PaintSkills — Deterministic Skill-to-Web Visualizer
@@ -34,6 +36,11 @@ You turn any plain-text Agent Skill directory into a deterministic, 5-tab,
 4. **Token-Saving Default.** Do NOT execute a live case by default. Only load
    `references/live-case-guide.md` and generate `live-case.json` when the user
    explicitly asks for `--with-case` / "实战表现" / "跑一个实际案例".
+5. **Plain Language First.** Write for a non-expert. Use everyday words and
+   concrete examples instead of internal codenames. Every unavoidable technical
+   term MUST have a `glossary` entry with a plain explanation; the renderer turns
+   those terms into dotted-underlined tooltips. If a term is not in the
+   glossary, rewrite the sentence instead of leaving jargon unexplained.
 
 ## Step-by-Step Workflow
 
@@ -54,6 +61,10 @@ Load only the references needed for this run:
 - Read the target Skill's `SKILL.md` and inspect all files listed under
   `references/` and `scripts/` in `scan-manifest.json`.
 
+You are the analyst here: understand what the Skill is for, who uses it, and
+why each step exists before writing any JSON. The scanner only supplies facts
+and line numbers; it cannot explain the Skill.
+
 ### Step 3 — Draft `.paintskills/skill-ir.json`
 Produce `.paintskills/skill-ir.json` strictly following `references/ir-extraction.md`:
 - Copy `meta.token_budget` and `audit.files` directly from `scan-manifest.json`.
@@ -64,6 +75,10 @@ Produce `.paintskills/skill-ir.json` strictly following `references/ir-extractio
 - If the Skill has optional external dependencies (e.g., paid MCP, image tool),
   declare them in `env_toggles` and bind conditional edges/steps so users can
   toggle them interactively.
+- Write `overview.lead` as one plain sentence a non-expert can understand.
+- Add 5–15 `glossary` entries for every technical term used on the page.
+- Write scenario titles, step titles, and rule summaries in user language;
+  keep internal code names only in `short_title` or `code`.
 - Set `disclosure.live_case_status` to `"disabled_to_save_tokens"` unless
   running Step 5.
 
@@ -76,7 +91,8 @@ npx paintskills validate ./.paintskills/skill-ir.json \
 ```
 
 If any error is reported, fix the exact JSON path and re-run `validate` until
-exit code is `0`. Never skip validation.
+exit code is `0`. Never skip validation. Also fix any warning about jargon that
+is used but not explained in `glossary`.
 
 ### Step 5 — Optional Live Case (`--with-case` ONLY)
 Skip this step in default mode. If and only if the user explicitly requested a
@@ -101,4 +117,5 @@ npx paintskills build ./.paintskills/skill-ir.json \
 (Add `--case ./.paintskills/live-case.json` only if Step 5 was executed.)
 
 Deliver the generated file paths and briefly report: chosen topology, total
-rules cataloged, validation status, and whether live-case mode was enabled.
+rules cataloged, validation status, glossary size, and whether live-case mode
+was enabled.
