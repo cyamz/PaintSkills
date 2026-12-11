@@ -59,6 +59,27 @@ bash ./scripts/init-github.sh PaintSkills public
 .\scripts\init-github.ps1 -RepoName PaintSkills -Visibility public
 ```
 
+## 吸收 design 站点数据（详情页迁移）
+
+PaintSkills 可以把 `design` 站点已经整理好的技能数据合并进现有 IR，用生成的独立页替换 design 的 skill 详情页。合并内容包括：安装命令与来源链接、中文导读、何时用/别用、依赖、原文、相关技能，以及最直接的 **真实案例**（直接进入 ④ 实战表现，作为「真实案例」视图与原有前后对比并存）。
+
+```bash
+# 把 design 的 uizze-sh-ui-taste 数据合并进现有 IR 与 live-case
+node ./bin/paintskills.mjs import-design ./examples/ui-taste/skill-ir.json \
+  --design ../design --id uizze-sh-ui-taste \
+  --case ./examples/ui-taste/live-case.json
+
+# 再按原流程编译独立页
+npm run build:ui-taste
+
+# 若页面放在 design/skills/<id>/ 下，可把“返回首页”指回 design 首页
+node ./bin/paintskills.mjs build ./examples/ui-taste/skill-ir.json \
+  --snippets ./examples/ui-taste/snippets.json --case ./examples/ui-taste/live-case.json \
+  --out ../design/skills/ui-taste/index.html --home ../../index.html
+```
+
+`import-design` 只补充导入字段，不覆盖手写的 `flow` / `catalog`；原文来自 design 的 skills.sh 缓存（HTML），页面 ⑤ 透明交代会注明“非行级溯源”。真实案例为 HTML 时直接内嵌并自动测高，为图片时按 prompts 渲染图集。
+
 ## 向官方画廊提交你的 Skill（PR 指南）
 
 只需在 `examples/<your-skill>/` 下提交轻量 `skill-ir.json`（及可选的 `snippets.json`、`live-case.json`），GitHub Actions 会自动执行全量 `validate` 并实时编译发布到 GitHub Pages 画廊。

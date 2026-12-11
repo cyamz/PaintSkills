@@ -60,7 +60,8 @@ export async function buildSkillHtml({
     },
   };
 
-  const title = `PaintSkills — ${ir.meta?.slug || ir.meta?.name || "Skill Guide"} 交互式可视化说明书`;
+  const displayName = ir.meta?.name || ir.meta?.slug || "Skill Guide";
+  const title = `${displayName} · PaintSkills 交互式说明书`;
   const finalHtml = shellHtml
     .replace("{{THEME}}", escapeHtml(theme))
     .replace("{{HOME_HREF}}", escapeHtml(homeHref))

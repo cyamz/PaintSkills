@@ -24,6 +24,7 @@
       </div>
 
       <div class="header-actions">
+        <button class="btn" id="glossaryBtn" hidden aria-haspopup="dialog">术语表 <span class="tag" id="glossaryCount">0</span></button>
         <a class="btn home-btn" id="homeBtn" href="{{HOME_HREF}}">← 返回首页</a>
 
         <div class="theme-switcher" role="group" aria-label="视觉风格切换">
@@ -37,11 +38,11 @@
 
     <div class="tab-bar-wrap">
       <nav class="tab-bar" role="tablist" aria-label="主功能标签页">
-        <button class="main-tab active" data-tab="tab-flow" role="tab" aria-selected="true">① 交互流转</button>
-        <button class="main-tab" data-tab="tab-overview" role="tab" aria-selected="false">② 全景速读</button>
-        <button class="main-tab" data-tab="tab-rules" role="tab" aria-selected="false">③ 全量规则</button>
-        <button class="main-tab" data-tab="tab-case" role="tab" aria-selected="false">④ 实战表现 <span class="tab-pill" id="tabCasePill">可选 · 省Token</span></button>
-        <button class="main-tab" data-tab="tab-disclosure" role="tab" aria-selected="false">⑤ 透明交代</button>
+        <button class="main-tab active" data-tab="tab-flow" role="tab" aria-selected="true" title="交互流转：一步步看它如何处理你的请求">① 怎么运转</button>
+        <button class="main-tab" data-tab="tab-overview" role="tab" aria-selected="false" title="全景速读：它是什么、怎么用、产出什么">② 一眼看懂</button>
+        <button class="main-tab" data-tab="tab-rules" role="tab" aria-selected="false" title="全量规则：它遵守的所有规则，可搜索">③ 规则清单</button>
+        <button class="main-tab" data-tab="tab-case" role="tab" aria-selected="false" title="实战表现：真实跑一次的例子和前后对比">④ 实际效果 <span class="tab-pill" id="tabCasePill">可选 · 省流量</span></button>
+        <button class="main-tab" data-tab="tab-disclosure" role="tab" aria-selected="false" title="透明交代：哪些是模拟的、哪些省略了、文件和阅读量构成">⑤ 哪些没验证</button>
       </nav>
     </div>
   </header>
@@ -58,11 +59,11 @@
         <div class="ipo-stage">
           <div class="ipo-col ipo-col-left">
             <div class="col-kicker">
-              <span>01 / INPUT 输入</span>
+              <span>01 / 你要提供什么</span>
               <span class="tag tag-accent" id="inActionTag"></span>
             </div>
             <div class="chat-bubble" id="inPromptBubble"></div>
-            <div style="font-size:11.5px;color:var(--ink-3);margin-top:2px;">附带上下文文件（点击查看源码切片）：</div>
+            <div style="font-size:11.5px;color:var(--ink-3);margin-top:2px;">附带的文件（点击可看原文片段）：</div>
             <div id="inFilesList" style="display:flex;flex-direction:column;gap:6px;"></div>
             <div id="inRequirementsTags" style="margin-top:auto;padding-top:10px;border-top:1px dashed var(--border);display:flex;flex-wrap:wrap;gap:5px;"></div>
           </div>
@@ -84,7 +85,7 @@
               <span class="tag mono" id="stepCounter">1 / 1</span>
             </div>
             <div class="ctrl-cluster">
-              <span style="font-size:11.5px;color:var(--ink-3);">速度:</span>
+              <span style="font-size:11.5px;color:var(--ink-3);">播放速度:</span>
               <button class="speed-btn" data-speed="3000">0.5x</button>
               <button class="speed-btn active" data-speed="1600">1x</button>
               <button class="speed-btn" data-speed="800">2x</button>
@@ -100,7 +101,7 @@
               </div>
               <p id="curStepDesc" style="font-size:12.5px;color:var(--ink-2);"></p>
             </div>
-            <span class="tag" style="cursor:pointer;" id="btnInspectCurNode">查看当前节点源码 ›</span>
+            <span class="tag" style="cursor:pointer;" id="btnInspectCurNode">查看这一步的原文 ›</span>
           </div>
 
           <div class="timeline-drawer" id="timelineDrawer"></div>
@@ -110,16 +111,27 @@
 
     <!-- TAB 2: Panoramic Overview -->
     <section class="tab-panel" id="tab-overview" role="tabpanel">
+      <div class="source-strip" id="sourceStrip"></div>
       <div class="overview-grid">
         <article class="card ov-card">
           <div class="ov-head"><span class="ov-num">1</span><h2 style="font-size:15px;">它是干嘛的</h2></div>
+          <p class="ov-lead" id="ovLead"></p>
           <ul class="ov-list" id="ovWhatList"></ul>
+          <div class="ov-sub" id="ovHowWrap" hidden>
+            <span class="tag tag-accent">执行顺序</span>
+            <ol class="how-list" id="ovHowList"></ol>
+          </div>
         </article>
         <article class="card ov-card">
           <div class="ov-head"><span class="ov-num">2</span><h2 style="font-size:15px;">怎么用才对</h2></div>
+          <div class="ov-sub" id="ovWhenWrap" hidden>
+            <span class="tag tag-ok">什么时候用</span>
+            <ul class="when-list" id="ovWhenList"></ul>
+          </div>
           <div id="ovInputsList" style="display:flex;flex-direction:column;gap:10px;"></div>
+          <p class="deps-line" id="ovDeps" hidden></p>
           <div style="padding-top:8px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
-            <strong style="font-size:12px;">给 Agent 的说法（点击复制）：</strong>
+            <strong style="font-size:12px;">可以直接对 AI 说的话（点击复制）：</strong>
             <div id="ovPromptsList" style="display:flex;flex-direction:column;gap:6px;"></div>
             <p id="ovUsageNote" style="font-size:11.5px;color:var(--ink-3);"></p>
           </div>
@@ -132,10 +144,15 @@
               <div id="ovDeliverables"></div>
             </div>
             <div style="padding-top:10px;border-top:1px solid var(--border);">
-              <span class="tag tag-accent" style="margin-bottom:8px;">决定产出质量的关键杠杆</span>
+              <span class="tag tag-accent" style="margin-bottom:8px;">什么决定效果好坏</span>
               <ul class="ov-list" id="ovLevers"></ul>
             </div>
+            <div class="ov-sub" id="ovNotForWrap" hidden>
+              <span class="tag tag-danger">什么时候别用</span>
+              <ul class="when-list not" id="ovNotForList"></ul>
+            </div>
           </div>
+          <blockquote class="quote" id="ovQuotes" hidden></blockquote>
         </article>
       </div>
     </section>
@@ -154,22 +171,22 @@
       <div class="card case-mode-banner">
         <div>
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;">
-            <strong style="font-size:14px;">实战表现模块 · 可选生成机制</strong>
-            <span class="tag tag-accent">默认关闭以省 Token</span>
+            <strong style="font-size:14px;">实际效果 · 可选</strong>
+            <span class="tag tag-accent">默认关闭，节省 AI 阅读量</span>
           </div>
-          <p style="font-size:12.5px;color:var(--ink-2);">真实跑通一次完整改造与渲染核对会消耗较多 Token，PaintSkills 默认不生成本页；可通过 <code>--case</code> 挂载独立实战包。</p>
+          <p style="font-size:12.5px;color:var(--ink-2);">真实跑一次完整改造并核对渲染，会消耗较多 AI 阅读量（Token），所以默认不生成这一页；需要时可以用 <code>--case</code> 附上实际案例。</p>
         </div>
         <div class="sc-pills" id="caseModeSwitchWrap">
-          <button class="sc-pill active" id="btnCaseOn">已开启实战案例 (--case)</button>
-          <button class="sc-pill" id="btnCaseOff">预览默认省 Token 态</button>
+          <button class="sc-pill active" id="btnCaseOn">显示实际案例</button>
+          <button class="sc-pill" id="btnCaseOff">预览默认节省状态</button>
         </div>
       </div>
 
       <div class="card" id="caseOffPanel" style="display:none;padding:28px;text-align:center;">
         <div style="max-width:560px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:12px;">
-          <span class="tag tag-ok">已节省约 15,000 – 30,000 Tokens 及真渲染采集开销</span>
-          <h3 style="font-size:17px;">当前处于默认省 Token 模式</h3>
-          <p style="font-size:13px;color:var(--ink-2);">前 3 个标签页已完整涵盖输入、流转、全景速读与全量规则。如需附带真实执行前后对比案例，可按需运行：</p>
+          <span class="tag tag-ok">已节省约 15,000–30,000 Token（AI 阅读量）及截图采集开销</span>
+          <h3 style="font-size:17px;">当前是默认的节省模式</h3>
+          <p style="font-size:13px;color:var(--ink-2);">前 3 个标签页已经讲清楚了怎么运转、怎么用、有哪些规则。如果想看真实跑一次的前后对比，可以运行：</p>
           <button class="copy-prompt-btn" id="btnCopyCaseCmd" style="max-width:520px;" data-copy="">
             <span id="caseCmdText"></span>
             <span class="tag tag-accent">复制命令</span>
@@ -184,11 +201,15 @@
         </div>
         <div class="case-meta-grid" id="caseMetaGrid"></div>
 
+        <div class="sc-pills case-view-switch" id="caseViewSwitch" hidden></div>
+        <div id="realCasePanel"></div>
+
+        <div id="auditCasePanel">
         <div class="subtab-bar" role="tablist">
-          <button class="subtab-btn active" data-subtab="st-slop">① 改造前样稿 (Shadow DOM 隔离)</button>
-          <button class="subtab-btn" data-subtab="st-audit">② Audit 问题清单</button>
-          <button class="subtab-btn" data-subtab="st-polish">③ 修改后版本 + 量化对比表</button>
-          <button class="subtab-btn" data-subtab="st-handoff">④ Finish 交接说明</button>
+          <button class="subtab-btn active" data-subtab="st-slop">① 改造前（独立预览）</button>
+          <button class="subtab-btn" data-subtab="st-audit">② 问题清单</button>
+          <button class="subtab-btn" data-subtab="st-polish">③ 修改后 + 对比表</button>
+          <button class="subtab-btn" data-subtab="st-handoff">④ 交接说明</button>
         </div>
 
         <div class="subtab-panel active" id="st-slop">
@@ -209,7 +230,7 @@
           <p id="afterCaption" style="font-size:12.5px;color:var(--ink-2);margin-bottom:10px;"></p>
           <div class="sandbox-host" id="afterSandbox"></div>
           <div class="card" style="margin-top:16px;padding:16px;overflow-x:auto;">
-            <h3 style="font-size:14px;margin-bottom:10px;">改造前后机械预检量化对比</h3>
+            <h3 style="font-size:14px;margin-bottom:10px;">改造前后：几个关键数字的对比</h3>
             <table class="data-table">
               <thead><tr><th>计数项</th><th>要求</th><th>样稿</th><th>修改后</th><th>达成方式</th></tr></thead>
               <tbody id="metricsTableBody"></tbody>
@@ -233,6 +254,7 @@
             </div>
           </div>
         </div>
+        </div>
       </div>
     </section>
 
@@ -240,17 +262,24 @@
     <section class="tab-panel" id="tab-disclosure" role="tabpanel">
       <div class="two-col">
         <div class="card ov-card">
-          <div class="ov-head"><span class="ov-num">1</span><h2 style="font-size:15px;">诚实模拟与省略交代</h2></div>
+          <div class="ov-head"><span class="ov-num">1</span><h2 style="font-size:15px;">哪些是模拟的、哪些没展示</h2></div>
           <ul class="ov-list" id="disclosureList"></ul>
         </div>
         <div class="card ov-card">
-          <div class="ov-head"><span class="ov-num">2</span><h2 style="font-size:15px;">静态文件解剖与 Token 预算</h2></div>
+          <div class="ov-head"><span class="ov-num">2</span><h2 style="font-size:15px;">文件构成与 AI 阅读量</h2></div>
+          <div style="font-size:12px;color:var(--ink-2);">需要的权限：</div>
           <div id="permTags" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
           <div id="anatomyList" style="display:flex;flex-direction:column;gap:10px;margin-top:4px;"></div>
         </div>
       </div>
+      <details class="doc-box" id="docBox" hidden>
+        <summary id="docSummary"></summary>
+        <div class="doc-html" id="docHtml"></div>
+      </details>
     </section>
   </main>
+
+  <footer class="page-foot" id="pageFoot"></footer>
 
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <aside class="source-drawer" id="sourceDrawer" aria-label="源码检查器">
@@ -264,6 +293,20 @@
     <div class="drawer-body">
       <p id="drawerNote" style="font-size:12.5px;color:var(--ink-2);"></p>
       <pre class="code-excerpt" id="drawerCode"></pre>
+    </div>
+  </aside>
+
+  <aside class="source-drawer glossary-drawer" id="glossaryDrawer" aria-label="术语表">
+    <div class="drawer-head">
+      <div>
+        <div class="mono" style="font-size:11px;color:var(--accent);">看不懂的词</div>
+        <strong style="font-size:14px;">术语表</strong>
+      </div>
+      <button class="btn" id="glossaryClose">✕ 关闭</button>
+    </div>
+    <div class="drawer-body">
+      <p class="glossary-hint">带虚线下划线的词，鼠标放上去就能看到解释。</p>
+      <dl class="glossary-list" id="glossaryList"></dl>
     </div>
   </aside>
 

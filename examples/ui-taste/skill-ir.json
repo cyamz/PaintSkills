@@ -21,7 +21,24 @@
       "读本地文件",
       "写界面代码",
       "可选: 无头截图 / 付费 MCP"
-    ]
+    ],
+    "summary": "UI 品味判断：动手前先把方向、比例和克制程度定下来。",
+    "install": "npx skills add uizze.sh@ui-taste -a pi --copy -y",
+    "url": "https://skills.sh/site/uizze.sh/ui-taste",
+    "gh": "",
+    "owner": "uizze.sh",
+    "group": "taste",
+    "tier": "core",
+    "installs": 1200000,
+    "installs_text": "1.2M",
+    "tags": [
+      "审美判断",
+      "通用",
+      "方向"
+    ],
+    "labels": [],
+    "source": "01-taste.json",
+    "snapshot_date": "2026-12-08"
   },
   "env_toggles": [
     {
@@ -597,15 +614,15 @@
   "overview": {
     "what_it_does": [
       {
-        "title": "按动作路由到 7 套配套 Playbook",
+        "title": "按你要做的事，选一套现成做法",
         "body": "新建界面 new-work、产品/仪表盘 operate、打磨 polish、简化 distill、评审 audit（默认只读，修不修你说了算）、iOS 专用流程、/overdrive 高强度交互。"
       },
       {
-        "title": "反模板核对（9+5）",
+        "title": "检查模板感（9 条法则 + 5 项计数）",
         "body": "九条「反 slop 法则」+ 五个机械预检计数——一个强调色、一个灰阶、圆角锁、不用 emoji 当图标、同一意图只写一种文案。"
       },
       {
-        "title": "image-first 先图后码",
+        "title": "先看效果图，再写代码",
         "body": "有授权的图像工具时，先生成真实感 UI 图、检视通过再按 1:1 实现，而不是边写代码边猜样子。"
       },
       {
@@ -626,7 +643,7 @@
           "desc": "一个文件路径或一段简述，并说清动作：新建 / 大改 / 打磨 / 简化 / 评审。"
         },
         {
-          "name": "现有组件、Design Tokens、视觉语言",
+          "name": "现有的组件、设计规范、视觉风格",
           "short": "DESIGN.md",
           "required": false,
           "desc": "有就给，连同 PRODUCT.md / DESIGN.md；新项目没有也能做，从 brief 立一套小而连贯的系统。"
@@ -670,13 +687,34 @@
           "impact": "只在代码层面改、不看真实渲染，是技能明说要避免的做法。"
         }
       ]
-    }
+    },
+    "lead": "把「做得更好看」拆成四步：先读懂产品，再选一套做法，然后检查模板感，最后真的渲染出来核对。",
+    "how_it_works": [
+      "Work from the product：先读 brief、现有 UI、tokens、PRODUCT.md / DESIGN.md，确认受众、主任务、重要状态；精确的小修不做需求工作坊。",
+      "新设计或大幅改进先走 research playbook：自动发现并检视相关屏幕与流程，把经验转成可核对的规格；小修不需要。",
+      "Image first：有授权图像工具时先生成真实感 UI 图并检视，再按 1:1 实现；没有工具就说明并沿用现有目标或项目惯例，不假装生成或验证过。",
+      "按动作选 playbook：new-work / operate / polish / distill / audit / iOS / overdrive，实现用 craft；audit 默认只读，修不修由用户决定。",
+      "Finish：在代表性桌面与移动尺寸渲染并检视真实结果，批量修复后再看一次；用 visual verification 保存截图、状态与源码哈希，交接只写改了什么、测了什么、还剩什么限制。"
+    ],
+    "deps": "依赖：无硬依赖（SKILL.md 声明免费技能不需要账户、token、MCP、脚本或可执行文件）；可选：付费 Uizze MCP 提供真实产品参考、字体与图标；可选：授权的图像生成工具用于 image-first。",
+    "when_to_use": [
+      "不确定视觉方向，想先问一句「这样做对不对」",
+      "评审一版界面「好不好看」，要能说出理由"
+    ],
+    "not_for": [
+      "没有界面可做、可改或可评的后端或纯逻辑任务",
+      "希望一键自动「变好看」、不愿在真实渲染结果上做检视的请求"
+    ],
+    "quotes": [
+      "“Make it look better” gets old after the tenth prompt. Give your agent a workflow for choosing layouts, fixing visual hierarchy, and polishing the details you notice when you use the app.",
+      "Never claim it is connected without an actual host result."
+    ]
   },
   "catalog": [
     {
       "group_id": "playbook",
-      "group_title": "7 套 Playbook 路由 + 小修快通道",
-      "short_title": "Playbook",
+      "group_title": "7 套现成做法 + 小修快速通道",
+      "short_title": "做法选择",
       "items": [
         {
           "code": "new-work",
@@ -786,8 +824,8 @@
     },
     {
       "group_id": "precheck",
-      "group_title": "5 项机械预检计数",
-      "short_title": "机械预检",
+      "group_title": "5 项自动计数检查",
+      "short_title": "自动计数",
       "items": [
         {
           "code": "预检 01",
@@ -858,8 +896,8 @@
     },
     {
       "group_id": "law",
-      "group_title": "9 条反 Slop 法则",
-      "short_title": "反Slop法则",
+      "group_title": "9 条检查模板感的法则",
+      "short_title": "检查模板感",
       "items": [
         {
           "code": "法则 01",
@@ -982,8 +1020,8 @@
     },
     {
       "group_id": "verify",
-      "group_title": "真渲染存证规范",
-      "short_title": "收尾存证",
+      "group_title": "真的渲染出来检查",
+      "short_title": "渲染检查",
       "items": [
         {
           "code": "存证规范",
@@ -1018,7 +1056,13 @@
         "where_documented": "标签页 ③ 全量规则"
       }
     ],
-    "live_case_status": "optional_attached"
+    "live_case_status": "optional_attached",
+    "imported_from": {
+      "source": "design",
+      "skill_id": "uizze-sh-ui-taste",
+      "group": "taste",
+      "note": "本页原文来自 design 的 skills.sh 缓存（HTML），用于展示而非行级溯源；flow/catalog 由人工或 AI 依据原文整理。"
+    }
   },
   "audit": {
     "files": [
@@ -1066,5 +1110,43 @@
         "detail": "收尾阶段建议通过无头浏览器在桌面与移动视口真渲染截图核对"
       }
     ]
-  }
+  },
+  "doc": {
+    "title": "UI Taste by Uizze",
+    "description": "Install the ui-taste skill for your AI agent. Published on uizze.sh.",
+    "fetched_at": "2026-12-08T04:08:04.085Z",
+    "html": "<p><span class=\"doc-img\">[图：Stop Making UI Slop with UIZZE]</span></p>\n<h1>UI Taste by Uizze</h1>\n<p><strong>Stop shipping the same AI slop.</strong></p>\n<p>“Make it look better” gets old after the tenth prompt. Give your agent a workflow for choosing layouts, fixing visual hierarchy, and polishing the details you notice when you use the app.</p>\n<p>Built on <a href=\"https://uizze.com\" target=\"_blank\" rel=\"ugc nofollow noopener\">Uizze's</a> anti-ui-slop workflow. Focused design playbooks for web and iOS, including native audits, with optional real-product references, fonts and icons through Uizze MCP.</p>\n<p><strong>Free skill. No account required.</strong> Agent-connected references and materials use the optional paid MCP.</p>\n<h2>Prerequisites</h2>\n<ul>\n<li>A screen or component to build, redesign, or review — a file path or a short description.</li>\n<li>Existing components, design tokens, and visual language, when available. For a new project, establish a small coherent system from the brief rather than requiring an existing one.</li>\n<li>Optional access to the paid Uizze MCP for focused references and hosted materials.</li>\n</ul>\n<h2>Authentication</h2><ul>\n<li>The free skill and public catalogue work without an account, token, MCP connection, dependency, script, or executable.</li>\n<li>The optional full UIZZE MCP may use the host's normal connection and authentication flow. Never claim it is connected without an actual host result.</li>\n</ul>\n<h2>Work from the product</h2>\n<p>Read the brief, existing UI, components, tokens, assets, and any PRODUCT.md or DESIGN.md before designing. The user's request and project constraints outrank this skill. Preserve an established visual system for extensions and polish; replace it only for an approved redesign. A new project does not require those files.</p>\n<p>Identify the audience, primary task, important states, and intended result. Ask only about missing choices that would materially change the work. A precise request is enough to proceed; do not turn a small fix into a discovery workshop.</p>\n<h2>Research before choosing the target</h2>\n<p>For a new design, an approved redesign or a substantive improvement, use <a href=\"https://uizze.sh/.well-known/agent-skills/ui-taste/reference/research.md\" target=\"_blank\" rel=\"ugc nofollow noopener\">the research playbook</a>: the agent discovers and inspects relevant screens and flow steps, selects useful examples, and turns their lessons into a checkable specification. Do this automatically before generating a new target; do not require manual browsing, a saved collection or shortlist approval. Supplied references and existing product constraints retain authority when present; small technical fixes need no research ceremony.</p>\n<p>Apply <a href=\"https://uizze.sh/.well-known/agent-skills/ui-taste/reference/anti-slop-craft.md\" target=\"_blank\" rel=\"ugc nofollow noopener\">anti-slop craft</a> for visual consistency and, when relevant, navigation and motion. Preserve deliberate brand exceptions and native platform behavior.</p>\n<p>Load these supporting playbooks only when the task needs them:</p>\n<ul>\n<li>Native inputs, sheets and menus: <a href=\"https://uizze.sh/.well-known/agent-skills/ui-taste/reference/mobile-controls.md\" target=\"_blank\" rel=\"ugc nofollow noopener\">mobile controls</a>.</li>\n<li>Data-backed flows, recovery, typing or measured latency: <a href=\"https://uizze.sh/.well-known/agent-skills/ui-taste/reference/mobile-state-performance.md\" target=\"_blank\" rel=\"ugc nofollow noopener\">state and performance</a>.</li>\n<li>New or revised illustrations and imagery: <a href=\"https://uizze.sh/.well-known/agent-skills/ui-taste/reference/image-assets.md\" target=\"_blank\" rel=\"ugc nofollow noopener\">image assets</a>.</li>\n<li>Native screen, gesture and full-flow checks: <a href=\"https://uizze.sh/.well-known/agent-skills/ui-taste/reference/native-verification.md\" target=\"_blank\" rel=\"ugc nofollow noopener\">native verification</a>.</li>\n</ul>\n<h2>Image first, then implement</h2>\n<p>Follow <a href=\"https://uizze.sh/.well-known/agent-skills/ui-taste/references/uizze-image-to-ui.md\" target=\"_blank\" rel=\"ugc nofollow noopener\">Uizze's image-to-UI workflow</a> before visual implementation. When an authorized image-generation tool is available, new visual work and approved redesigns start with a realistic UI image, inspected before code. An approved supplied image takes precedence. Save its actual dimensions and build the target 1:1 with semantic components and real controls, not a screenshot background.</p>\n<p>Render at that viewport once assets and fonts load, compare with the stable target, correct visible mismatches and inspect again. Preserve the approved identity at other sizes. A small technical fix or read-only audit does not need a new image; if image tools are unavailable, explain that and use an existing target or the project's conventions without pretending generation or visual verification succeeded.</p>\n<h2>Select the workflow</h2>\n<p>Load the playbook for the requested action, plus the platform and craft guidance needed to execute it:</p>\n<ul>\n<li>New interface or major redesign: <a href=\"https://uizze.sh/.well-known/agent-skills/ui-taste/reference/new-work.md\" target=\"_blank\" rel=\"ugc nofollow noopener\">new-work</a></li>\n<li>Product or dashboard work: <a href=\"https://uizze.sh/.well-known/agent-skills/ui-taste/reference/operate.md\" target=\"_blank\" rel=\"ugc nofollow noopener\">operate</a></li>\n<li>Refinement and polish: <a href=\"https://uizze.sh/.well-known/agent-skills/ui-taste/reference/polish.md\" target=\"_blank\" rel=\"ugc nofollow noopener\">polish</a></li>\n<li>Simplification: <a href=\"https://uizze.sh/.well-known/agent-skills/ui-taste/reference/distill.md\" target=\"_blank\" rel=\"ugc nofollow noopener\">distill</a></li>\n<li>Explicit web audit: <a href=\"https://uizze.sh/.well-known/agent-skills/ui-taste/reference/audit.md\" target=\"_blank\" rel=\"ugc nofollow noopener\">audit</a>, read-only unless fixes were requested</li>\n<li>Native iOS: <a href=\"https://uizze.sh/.well-known/agent-skills/ui-taste/reference/ios.md\" target=\"_blank\" rel=\"ugc nofollow noopener\">iOS</a>, alongside the action's playbook; for an audit, use <a href=\"https://uizze.sh/.well-known/agent-skills/ui-taste/reference/audit.native.md\" target=\"_blank\" rel=\"ugc nofollow noopener\">native audit</a> instead of a DOM scan</li>\n<li>Explicit <code>/overdrive</code>, “Uizze Overdrive”, or a request for exceptional interaction work: <a href=\"https://uizze.sh/.well-known/agent-skills/ui-taste/reference/overdrive.md\" target=\"_blank\" rel=\"ugc nofollow noopener\">Overdrive</a></li>\n</ul>\n<p>For implementation, use <a href=\"https://uizze.sh/.well-known/agent-skills/ui-taste/reference/craft.md\" target=\"_blank\" rel=\"ugc nofollow noopener\">craft</a> after the direction is settled. Load only relevant files; multiple complementary playbooks are allowed. Overdrive is opt-in, not the default for ordinary UI work. It requires a chosen direction before implementation.</p>\n<p>“Use Uizze Overdrive on this screen” works through this router; a native slash command depends on the host. These are self-contained Markdown playbooks, not an installer, background service, or executable engine.</p>\n<h2>Optional Uizze evidence</h2>\n<p>Read <a href=\"https://uizze.sh/.well-known/agent-skills/ui-taste/references/uizze-reference-policy.md\" target=\"_blank\" rel=\"ugc nofollow noopener\">the reference policy</a> before using <code>find_ui_references</code> or <code>find_ui_materials</code>. Inspect relevant visual evidence when it can inform the layout, state, interaction, or assets. Use the host's available tools, not invented calls or connections. Paid retrieval is optional; missing access does not block local design work.</p>\n<p>Distinguish an exact reference, a related example, no match, and a service error. Briefly disclose a limitation that affected the result. Never claim an image was inspected or a state was found without evidence.</p>\n<h2>Finish</h2>\n<p>Build the requested scope and exercise its important states. Render and inspect the real result at representative desktop/mobile sizes or native device classes, including the user's reported failing size. Compare it with the chosen direction or supplied reference, not just with the absence of runtime errors.</p>\n<p>Fix material problems in a batch, then render and inspect again. Stop once the requested result is verified; do not keep inventing work. If a bounded pass cannot resolve an issue, report it instead of claiming a pass. When rendering is unavailable, distinguish code checks from visual verification.</p>\n<p>Save the actual captures, tested states and source hashes using <a href=\"https://uizze.sh/.well-known/agent-skills/ui-taste/references/uizze-visual-verification.md\" target=\"_blank\" rel=\"ugc nofollow noopener\">visual verification</a>. Its optional local integrity check rejects missing or stale evidence; it does not judge aesthetics or replace inspection. Link the receipt in the handoff and keep blocked checks explicit.</p>\n<p>Keep the handoff concise: what changed, what was actually tested, and any remaining limitation. A skill does not authorize publishing, purchases, new dependencies, account changes, or destructive actions.</p>"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "Slop",
+      "plain": "AI 生成界面时常见的模板感：渐变、发光、堆卡片、用 emoji 当图标等。"
+    },
+    {
+      "term": "image-first",
+      "plain": "先用图像工具画出界面效果图，确认后再写代码。"
+    },
+    {
+      "term": "visual verification",
+      "plain": "真的把页面渲染出来并截图检查，而不是只看代码。"
+    },
+    {
+      "term": "new-work",
+      "plain": "从零开始做一个新界面。"
+    },
+    {
+      "term": "operate",
+      "plain": "在现有产品里操作或调整界面。"
+    },
+    {
+      "term": "distill",
+      "plain": "做减法：删掉多余元素，让界面更简单。"
+    },
+    {
+      "term": "overdrive",
+      "plain": "一种高强度交互模式，适合需要反复打磨的界面。"
+    }
+  ]
 }

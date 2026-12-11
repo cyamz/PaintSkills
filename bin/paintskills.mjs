@@ -4,6 +4,7 @@ import { scanSkillDir } from "../src/scanner.mjs";
 import { validateFiles } from "../src/validator.mjs";
 import { buildSkillHtml } from "../src/builder.mjs";
 import { buildGallery } from "../src/gallery.mjs";
+import { importDesignSkill } from "../src/design-import.mjs";
 
 function printHelp() {
   console.log(`
@@ -25,10 +26,20 @@ Commands:
         --case <path>       Optional live-case.json for Tab 4 (off by default)
         --theme <name>      paper | archify | blueprint | swiss (default: paper)
         --out <path>        Output HTML path (default: ./dist/<id>.html)
+        --home <href>       "返回首页" target (default: ../index.html)
         --card <path>       Optional static README card SVG path
 
   paintskills gallery <examples-dir> [--out <site-dir>]
       Validate and compile all examples into a static GitHub Pages gallery.
+
+  paintskills import-design <skill-ir.json> [options]
+      Merge design-site data (install/links, guide, SKILL.md HTML, real case)
+      into an existing IR and live-case. Keeps hand-authored flow/catalog.
+      Options:
+        --design <dir>      design repo root (default: ../design)
+        --id <id>           skill id or slug (default: IR meta.id)
+        --case <path>       existing live-case.json to merge the real case into
+        --out <dir>         output directory (default: directory of the IR)
 `);
 }
 
@@ -122,6 +133,7 @@ async function main() {
       themeOverride: typeof flags.theme === "string" ? flags.theme : null,
       outPath: flags.out ? resolve(flags.out) : null,
       cardPath: flags.card ? resolve(flags.card) : null,
+      homeHref: typeof flags.home === "string" ? flags.home : "../index.html",
     });
     console.log(`[PaintSkills] Built offline guide -> ${result.outPath}`);
     if (result.cardOutPath) console.log(`[PaintSkills] Built README card  -> ${result.cardOutPath}`);
@@ -129,6 +141,26 @@ async function main() {
     console.log(`  Theme    : ${result.theme}`);
     console.log(`  LiveCase : ${result.hasLiveCase ? "attached (--case)" : "disabled (token-saving default)"}`);
     console.log(`  Size     : ${(result.bytes / 1024).toFixed(1)} KB`);
+    return;
+  }
+
+  if (cmd === "import-design") {
+    const irPath = positionals[1];
+    if (!irPath) {
+      console.error("[PaintSkills] Error: missing <skill-ir.json>.");
+      process.exit(1);
+    }
+    const result = await importDesignSkill({
+      irPath: resolve(irPath),
+      casePath: flags.case ? resolve(flags.case) : null,
+      designRoot: resolve(typeof flags.design === "string" ? flags.design : "../design"),
+      id: typeof flags.id === "string" ? flags.id : null,
+      outDir: flags.out ? resolve(flags.out) : null,
+    });
+    console.log(`[PaintSkills] Imported design data for ${result.skill.id} (${result.skill.tier})`);
+    console.log(`  IR       : ${result.irPath}`);
+    if (result.casePath) console.log(`  LiveCase : ${result.casePath}${result.hasRealCase ? " (real case attached)" : ""}`);
+    console.log(`  Doc      : ${result.docBytes ? `${(result.docBytes / 1024).toFixed(1)} KB SKILL.md HTML` : "none"}`);
     return;
   }
 

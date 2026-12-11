@@ -9,14 +9,75 @@
   const LIVE_CASE = DATA.liveCase || null;
 
   const KIND_META = {
-    gate: { badge: "GATE", color: "var(--accent)" },
-    llm: { badge: "LLM", color: "var(--accent)" },
-    script: { badge: "SCRIPT", color: "var(--ok)" },
-    ref: { badge: "REF", color: "var(--accent)" },
-    human: { badge: "HUMAN", color: "var(--accent-2)" },
-    filter: { badge: "FILTER", color: "var(--accent)" },
-    ext: { badge: "OPTIONAL", color: "var(--accent-2)" },
+    gate: { badge: "判断", title: "判断节点：在这里决定走哪条路", color: "var(--accent)" },
+    llm: { badge: "AI 思考", title: "由 AI 完成的步骤", color: "var(--accent)" },
+    script: { badge: "脚本", title: "由脚本自动完成", color: "var(--ok)" },
+    ref: { badge: "查资料", title: "查阅参考文件", color: "var(--accent)" },
+    human: { badge: "人来定", title: "需要人来确认", color: "var(--accent-2)" },
+    filter: { badge: "筛选", title: "过滤或筛选内容", color: "var(--accent)" },
+    ext: { badge: "可选", title: "可选的外部能力", color: "var(--accent-2)" },
   };
+
+  const BUILTIN_GLOSSARY = [
+    { term: "Agent Skills", plain: "给 AI 助手看的多套操作说明书。" },
+    { term: "Agent Skill", plain: "给 AI 助手看的一套操作说明书，告诉它遇到某类任务该怎么做。" },
+    { term: "Agent", plain: "能自己调用工具、按步骤完成任务的 AI 助手。" },
+    { term: "Skills", plain: "给 AI 助手看的操作说明书。" },
+    { term: "Skill", plain: "给 AI 助手看的一套操作说明书。" },
+    { term: "SKILL.md", plain: "Skill 的说明书主文件，AI 会先读它。" },
+    { term: "Tokens", plain: "Token 的复数，AI 阅读文字的计量单位。" },
+    { term: "Token", plain: "AI 阅读文字的计量单位，约等于一个词或半个汉字；越多越费额度和时间。" },
+    { term: "MCP", plain: "让 AI 连接外部工具或数据的一种接口。" },
+    { term: "Playbook", plain: "针对某类任务的固定做法清单。" },
+    { term: "Shadow DOM", plain: "浏览器里的一块隔离区域，里面的样式不会影响外面的页面。" },
+    { term: "iframe", plain: "页面里嵌着的另一个独立小页面。" },
+    { term: "sandbox", plain: "给嵌入内容加的隔离限制，防止它乱动外面的页面。" },
+    { term: "fail-closed", plain: "检查不通过就停止生成，宁可不出页面，也不输出可能错的内容。" },
+    { term: "router", plain: "先判断情况，再选择不同处理路线的流程。" },
+    { term: "pipeline", plain: "按固定顺序一步步执行的流程。" },
+    { term: "filter", plain: "一层层筛选或过滤内容的流程。" },
+    { term: "loop", plain: "会来回反复执行的流程。" },
+    { term: "audit", plain: "只检查、列出问题，不直接改代码。" },
+    { term: "polish", plain: "在原有界面上做打磨和修改。" },
+    { term: "WCAG", plain: "网页无障碍标准，包含颜色对比度等要求。" },
+    { term: "Design Tokens", plain: "把颜色、圆角、字号等统一命名，方便整站复用。" },
+  ];
+  let GLOSSARY = [];
+
+  function escapeRegExp(str) {
+    return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function termPattern(term) {
+    const escaped = escapeRegExp(term);
+    return /^[a-z0-9][a-z0-9 .+/#_-]*$/i.test(term)
+      ? `(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`
+      : escaped;
+  }
+
+  function buildGlossary() {
+    const map = new Map();
+    BUILTIN_GLOSSARY.forEach((g) => map.set(g.term.toLowerCase(), g));
+    (IR.glossary || []).forEach((g) => {
+      if (g && g.term && g.plain) map.set(String(g.term).toLowerCase(), { term: String(g.term), plain: String(g.plain) });
+    });
+    GLOSSARY = [...map.values()].sort((a, b) => b.term.length - a.term.length);
+  }
+
+  function annotate(text) {
+    const raw = String(text ?? "");
+    if (!raw || !GLOSSARY.length) return esc(raw);
+    const re = new RegExp(`(${GLOSSARY.map((g) => termPattern(g.term)).join("|")})`, "gi");
+    const plainByLower = new Map(GLOSSARY.map((g) => [g.term.toLowerCase(), g.plain]));
+    return raw
+      .split(re)
+      .map((part, idx) => {
+        if (idx % 2 === 0) return esc(part);
+        const plain = plainByLower.get(part.toLowerCase()) || "";
+        return `<abbr class="term" title="${esc(plain)}">${esc(part)}</abbr>`;
+      })
+      .join("");
+  }
 
   function esc(str) {
     return String(str ?? "")
@@ -41,6 +102,7 @@
     timerId: null,
     previewCmp: "after",
     previewStateIdx: 0,
+    caseView: "",
     ruleGroup: "all",
     ruleQuery: "",
     auditPri: "all",
@@ -79,6 +141,7 @@
   }
 
   function openDrawer(keyOrRef) {
+    closeDrawer();
     let info = null;
     if (typeof keyOrRef === "string") {
       info = SNIPPETS[keyOrRef];
@@ -95,7 +158,7 @@
       info = {
         file: String(typeof keyOrRef === "string" ? keyOrRef : keyOrRef?.file || "SKILL.md"),
         title: "源码切片",
-        note: "未附带该条目的独立源码切片（可在编译时传入 --snippets 补全）。",
+        note: "这一步没有单独保存原文片段（编译时可以加 --snippets 补上）。",
         code: "// No snippet attached for this reference.",
       };
     }
@@ -110,6 +173,7 @@
   function closeDrawer() {
     document.getElementById("drawerBackdrop").classList.remove("open");
     document.getElementById("sourceDrawer").classList.remove("open");
+    document.getElementById("glossaryDrawer").classList.remove("open");
   }
 
   const animator = createFlowAnimator({
@@ -200,7 +264,7 @@
 
     const casePill = document.getElementById("tabCasePill");
     if (casePill) {
-      casePill.textContent = LIVE_CASE ? "已挂载实战" : "可选 · 省Token";
+      casePill.textContent = LIVE_CASE ? "已附实际案例" : "可选 · 省流量";
     }
   }
 
@@ -237,6 +301,7 @@
         const numPrefix = n.requires_env ? `可选 · ${n.requires_env.toUpperCase()}` : `${String(idx + 1).padStart(2, "0")} · ${km.badge}`;
         return `
           <g class="svg-node" id="node_${esc(n.id)}" data-node="${esc(n.id)}" transform="translate(${n.x}, ${n.y})">
+            <title>${esc(n.label)}：${esc(km.title)}</title>
             <rect class="node-box" width="${n.w}" height="${n.h}" />
             <text x="10" y="20" class="mono" font-size="9.5" font-weight="700" fill="${km.color}">${esc(numPrefix)}</text>
             <text id="ntitle_${esc(n.id)}" x="10" y="40" font-size="12" font-weight="700" fill="var(--ink-1)">${esc(n.label)}</text>
@@ -349,7 +414,7 @@
       const states = out.preview_states;
       const activeSt = states[state.previewStateIdx] || states[0];
       col.innerHTML = `
-        <div class="col-kicker"><span>03 / OUTPUT 产物</span><span class="tag tag-ok">${esc(out.badge || "代码 + 存证")}</span></div>
+        <div class="col-kicker"><span>03 / 你会得到什么</span><span class="tag tag-ok">${esc(out.badge || "代码 + 存证")}</span></div>
         <div style="display:flex;gap:4px;">
           <button class="sc-pill ${state.previewCmp === "after" ? "active" : ""}" style="flex:1;padding:4px 6px;font-size:11px;" data-cmp="after">${esc(out.after_label || "启用后")}</button>
           <button class="sc-pill ${state.previewCmp === "before" ? "active" : ""}" style="flex:1;padding:4px 6px;font-size:11px;" data-cmp="before">${esc(out.before_label || "启用前")}</button>
@@ -370,7 +435,7 @@
           </div>
         `}
         ${(out.highlights && out.highlights.length) ? `<div style="display:flex;flex-wrap:wrap;gap:5px;">${out.highlights.map((h) => `<span class="tag tag-ok">✓ ${esc(h)}</span>`).join("")}</div>` : ""}
-        ${envBadges ? `<div style="font-size:11.5px;color:var(--ink-2);margin-top:auto;padding-top:8px;border-top:1px dashed var(--border);">环境状态：${envBadges}</div>` : ""}
+        ${envBadges ? `<div style="font-size:11.5px;color:var(--ink-2);margin-top:auto;padding-top:8px;border-top:1px dashed var(--border);">当前开关状态：${envBadges}</div>` : ""}
       `;
       col.querySelectorAll("[data-cmp]").forEach((b) => b.addEventListener("click", () => { state.previewCmp = b.dataset.cmp; renderOutputColumn(sc); }));
       col.querySelectorAll("[data-st]").forEach((b) => b.addEventListener("click", () => { state.previewStateIdx = Number(b.dataset.st); renderOutputColumn(sc); }));
@@ -379,7 +444,7 @@
 
     if (kind === "report") {
       col.innerHTML = `
-        <div class="col-kicker"><span>03 / OUTPUT 产物</span><span class="tag tag-accent">${esc(out.badge || "只读报告")}</span></div>
+        <div class="col-kicker"><span>03 / 你会得到什么</span><span class="tag tag-accent">${esc(out.badge || "只读报告")}</span></div>
         <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;display:flex;flex-direction:column;gap:8px;font-size:12px;">
           ${(out.items || []).map((it) => `
             <div>
@@ -396,7 +461,7 @@
 
     if (kind === "code_diff") {
       col.innerHTML = `
-        <div class="col-kicker"><span>03 / OUTPUT 产物</span><span class="tag tag-ok">${esc(out.badge || "精准直改")}</span></div>
+        <div class="col-kicker"><span>03 / 你会得到什么</span><span class="tag tag-ok">${esc(out.badge || "精准直改")}</span></div>
         <pre class="code-excerpt" style="font-size:11px;padding:10px;">${esc(out.diff || "")}</pre>
         <p style="font-size:12px;color:var(--ink-2);">${esc(out.summary || "")}</p>
       `;
@@ -405,7 +470,7 @@
 
     // bypass / miss
     col.innerHTML = `
-      <div class="col-kicker"><span>03 / OUTPUT 产物</span><span class="tag tag-danger">${esc(out.badge || "Skill 未触发")}</span></div>
+      <div class="col-kicker"><span>03 / 你会得到什么</span><span class="tag tag-danger">${esc(out.badge || "Skill 未触发")}</span></div>
       <div style="background:var(--danger-soft);border:1px solid var(--danger);border-radius:var(--radius-sm);padding:12px;font-size:12.5px;">
         <strong style="color:var(--danger);">⊘ ${esc(out.title || "旁路放行 · 0 额外 Token 消耗")}</strong>
         <p style="color:var(--ink-2);margin-top:5px;">${esc(sc.reject_reason || out.summary || "")}</p>
@@ -480,9 +545,9 @@
     document.getElementById("btnPrev").disabled = state.stepIdx === 0;
     document.getElementById("btnNext").disabled = state.stepIdx === steps.length - 1;
     document.getElementById("btnPlay").textContent = state.isPlaying ? "⏸ 暂停" : "▶ 播放";
-    document.getElementById("curStepTag").textContent = `STEP ${state.stepIdx + 1}`;
-    document.getElementById("curStepTitle").textContent = cur.title;
-    document.getElementById("curStepDesc").textContent = cur.detail;
+    document.getElementById("curStepTag").textContent = `第 ${state.stepIdx + 1} 步`;
+    document.getElementById("curStepTitle").innerHTML = annotate(cur.title);
+    document.getElementById("curStepDesc").innerHTML = annotate(cur.detail);
 
     // Expandable timeline
     const tl = document.getElementById("timelineDrawer");
@@ -491,8 +556,8 @@
     tl.innerHTML = steps
       .map((s, idx) => `
         <button class="tl-item ${idx === state.stepIdx ? "active" : ""}" data-jump="${idx}">
-          <strong style="font-size:12px;">${idx + 1}. ${esc(s.title)}</strong>
-          <span style="font-size:11.5px;color:var(--ink-2);">${esc(s.detail)}</span>
+          <strong style="font-size:12px;">${idx + 1}. ${annotate(s.title)}</strong>
+          <span style="font-size:11.5px;color:var(--ink-2);">${annotate(s.detail)}</span>
         </button>
       `)
       .join("");
@@ -551,12 +616,76 @@
     }, state.speedMs);
   }
 
+  function renderGlossary() {
+    buildGlossary();
+    const btn = document.getElementById("glossaryBtn");
+    const count = document.getElementById("glossaryCount");
+    if (!GLOSSARY.length) {
+      btn.hidden = true;
+      return;
+    }
+    btn.hidden = false;
+    count.textContent = String(GLOSSARY.length);
+    document.getElementById("glossaryList").innerHTML = GLOSSARY
+      .map((g) => `<div class="glossary-item"><dt>${esc(g.term)}</dt><dd>${esc(g.plain)}</dd></div>`)
+      .join("");
+  }
+
+  function openGlossary() {
+    closeDrawer();
+    document.getElementById("glossaryDrawer").classList.add("open");
+    document.getElementById("drawerBackdrop").classList.add("open");
+  }
+
   // ---- Tab 2: Overview ----
+  function toggleHidden(id, hidden) {
+    const el = document.getElementById(id);
+    if (el) el.hidden = hidden;
+  }
+
+  function renderSourceStrip() {
+    const m = IR.meta || {};
+    const host = document.getElementById("sourceStrip");
+    const install = m.install || "";
+    const links = [];
+    if (m.url) links.push(`<a class="source-link" href="${esc(m.url)}" target="_blank" rel="noopener">skills.sh 页面 ↗</a>`);
+    if (m.gh) links.push(`<a class="source-link" href="${esc(m.gh)}" target="_blank" rel="noopener">GitHub 仓库 ↗</a>`);
+    const badges = [];
+    if (m.tier) badges.push(`<span class="tag tag-accent">${esc(m.tier)}</span>`);
+    if (m.installs_text) badges.push(`<span class="tag">${esc(m.installs_text)} 次安装</span>`);
+    (m.tags || []).forEach((t) => badges.push(`<span class="tag">${esc(t)}</span>`));
+    (m.labels || []).forEach((t) => badges.push(`<span class="tag">${esc(t)}</span>`));
+
+    if (!install && !links.length && !badges.length) {
+      host.hidden = true;
+      return;
+    }
+    host.hidden = false;
+    host.innerHTML = `
+      <div class="source-main">
+        ${install ? `<div class="install-line"><span class="install-code">${esc(install)}</span><button class="btn" data-copy="${esc(install)}">复制安装命令</button></div>` : ""}
+        ${links.length ? `<div class="source-links">${links.join("")}</div>` : ""}
+      </div>
+      ${badges.length ? `<div class="source-badges">${badges.join("")}</div>` : ""}
+    `;
+  }
+
   function renderOverview() {
     const ov = IR.overview || {};
+
+    document.getElementById("ovLead").innerHTML = annotate(ov.lead || "");
+
     document.getElementById("ovWhatList").innerHTML = (ov.what_it_does || [])
-      .map((item) => `<li><strong>${esc(item.title)}：</strong>${esc(item.body)}</li>`)
+      .map((item) => `<li><strong>${annotate(item.title)}：</strong>${annotate(item.body)}</li>`)
       .join("");
+
+    const howList = ov.how_it_works || [];
+    toggleHidden("ovHowWrap", !howList.length);
+    document.getElementById("ovHowList").innerHTML = howList.map((h) => `<li>${annotate(h)}</li>`).join("");
+
+    const whenList = ov.when_to_use || [];
+    toggleHidden("ovWhenWrap", !whenList.length);
+    document.getElementById("ovWhenList").innerHTML = whenList.map((w) => `<li>${annotate(w)}</li>`).join("");
 
     const how = ov.how_to_use || {};
     document.getElementById("ovInputsList").innerHTML = (how.inputs || [])
@@ -570,6 +699,11 @@
         </div>
       `)
       .join("");
+
+    const deps = ov.deps || "";
+    const depsEl = document.getElementById("ovDeps");
+    depsEl.hidden = !deps;
+    depsEl.innerHTML = annotate(deps);
 
     document.getElementById("ovPromptsList").innerHTML = (how.prompts || [])
       .map((p) => `
@@ -585,11 +719,23 @@
 
     const q = ov.quality_and_output || {};
     document.getElementById("ovDeliverables").innerHTML = (q.deliverables || [])
-      .map((d) => `<p style="font-size:13px;color:var(--ink-2);margin-top:5px;">${esc(d)}</p>`)
+      .map((d) => `<p style="font-size:13px;color:var(--ink-2);margin-top:5px;">${annotate(d)}</p>`)
       .join("");
+
     document.getElementById("ovLevers").innerHTML = (q.quality_levers || [])
-      .map((lv) => `<li><strong>${esc(lv.factor)}：</strong>${esc(lv.impact)}</li>`)
+      .map((lv) => `<li><strong>${annotate(lv.factor)}：</strong>${annotate(lv.impact)}</li>`)
       .join("");
+
+    const notFor = ov.not_for || [];
+    toggleHidden("ovNotForWrap", !notFor.length);
+    document.getElementById("ovNotForList").innerHTML = notFor.map((w) => `<li>${annotate(w)}</li>`).join("");
+
+    const quotes = ov.quotes || [];
+    const quoteEl = document.getElementById("ovQuotes");
+    quoteEl.hidden = !quotes.length;
+    quoteEl.innerHTML = quotes.map((qt) => `<p>${annotate(qt)}</p>`).join("");
+
+    renderSourceStrip();
   }
 
   // ---- Tab 3: Complete Rulebook ----
@@ -628,10 +774,10 @@
         <div class="card rule-card ${r.source_ref ? "clickable" : ""}" data-rule-idx="${idx}">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
             <span class="tag tag-accent mono">${esc(r.code)}</span>
-            <span class="tag">${esc(r.groupTitle)}</span>
+            <span class="tag">${annotate(r.groupTitle)}</span>
           </div>
-          <strong style="font-size:13.5px;">${esc(r.title)}</strong>
-          <p style="font-size:12.5px;color:var(--ink-2);">${esc(r.summary)}</p>
+          <strong style="font-size:13.5px;">${annotate(r.title)}</strong>
+          <p style="font-size:12.5px;color:var(--ink-2);">${annotate(r.summary)}</p>
         </div>
       `)
       .join("") || `<p style="color:var(--ink-3);">未找到匹配的规则条目。</p>`;
@@ -642,6 +788,143 @@
         if (item && item.source_ref) openDrawer(item.source_ref);
       });
     });
+  }
+
+  // ---- Tab 4: Real Case (imported from design examples) ----
+  function injectCaseHeight(html, id) {
+    const agent = `<script>(function(){function r(){try{parent.postMessage({__paintCaseHeight:Math.ceil(document.documentElement.scrollHeight),id:${JSON.stringify(id)}},"*")}catch(e){}}addEventListener("load",r);setTimeout(r,300);setTimeout(r,1200);try{new ResizeObserver(r).observe(document.body)}catch(e){}})()<\/script>`;
+    return /<\/body>/i.test(html) ? html.replace(/<\/body>/i, agent + "</body>") : html + agent;
+  }
+
+  function renderRealCase(real) {
+    const host = document.getElementById("realCasePanel");
+    if (!real) {
+      host.hidden = true;
+      host.innerHTML = "";
+      return;
+    }
+    host.hidden = false;
+
+    const prompts = real.prompts || [];
+    const images = real.images || [];
+    const files = real.files || [];
+    const medium = real.medium || (real.html ? "html" : "image");
+
+    let media = "";
+    if (medium === "html" && real.html) {
+      const srcdoc = injectCaseHeight(String(real.html), "real");
+      media = `<iframe class="real-frame" id="realCaseFrame" title="${esc(real.title || "真实案例")}" sandbox="allow-scripts allow-same-origin allow-popups allow-forms" srcdoc="${esc(srcdoc)}"></iframe>`;
+    } else if (images.length) {
+      media = `
+        <div class="ex-gallery ${images.length === 1 ? "single" : ""}">
+          ${images.map((src, i) => `
+            <figure class="ex-figure">
+              ${src
+                ? `<a href="${esc(src)}" target="_blank" rel="noopener"><img class="ex-img" src="${esc(src)}" alt="案例图片 ${i + 1}" loading="lazy" /></a>`
+                : `<div class="ex-img ph">第 ${i + 1} 张 · 图片待生成</div>`}
+              ${prompts[i] ? `<details class="prompt"><summary>第 ${i + 1} 张的提示词原文</summary><pre class="code-excerpt">${esc(prompts[i])}</pre></details>` : ""}
+            </figure>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    const tools = [];
+    if (medium === "html" && real.html) {
+      tools.push(`<button class="btn" id="btnRealOpen">↗ 新窗口打开</button>`);
+      tools.push(`<button class="btn" id="btnRealCode">查看页面代码</button>`);
+    }
+    files.forEach((f) => tools.push(`<a class="btn" href="${esc(f.href)}" download>${esc(f.label)} 下载</a>`));
+
+    host.innerHTML = `
+      <div class="real-case">
+        ${real.limits ? `<div class="real-notice"><strong>限制与偏差：</strong>${annotate(real.limits)}</div>` : ""}
+        <div class="real-meta">
+          <div class="real-col real-brief"><h3>给技能的需求</h3><p>${annotate(real.brief || "")}</p></div>
+          <div class="real-col"><h3>为什么这样做（依据）</h3><ol class="real-basis">${(real.basis || []).map((b) => `<li>${annotate(b)}</li>`).join("") || "<li>无</li>"}</ol></div>
+          <div class="real-col"><h3>实际怎么做、有哪些偏差</h3><p class="real-notes">${annotate(real.notes || "无")}</p></div>
+        </div>
+        ${prompts.length && medium !== "image" ? `<details class="prompt"><summary>提示词原文</summary><pre class="code-excerpt">${prompts.map(esc).join("\n\n")}</pre></details>` : ""}
+        ${tools.length ? `<div class="real-tools">${tools.join("")}</div>` : ""}
+        ${media}
+        ${real.html ? `<pre class="code-excerpt real-code" id="realCaseCode" hidden>${esc(real.html)}</pre>` : ""}
+      </div>
+    `;
+
+    if (medium === "html" && real.html) {
+      document.getElementById("btnRealOpen")?.addEventListener("click", () => {
+        const blob = new Blob([real.html], { type: "text/html" });
+        const url = URL.createObjectURL(blob);
+        window.open(url, "_blank");
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      });
+      document.getElementById("btnRealCode")?.addEventListener("click", (e) => {
+        const pre = document.getElementById("realCaseCode");
+        if (!pre) return;
+        pre.hidden = !pre.hidden;
+        e.currentTarget.textContent = pre.hidden ? "查看代码" : "收起代码";
+      });
+    }
+  }
+
+  function applyCaseView() {
+    const realHost = document.getElementById("realCasePanel");
+    const auditHost = document.getElementById("auditCasePanel");
+    if (!realHost || !auditHost) return;
+    const hasReal = Boolean(LIVE_CASE?.real);
+    const hasAudit = Boolean(LIVE_CASE?.subtabs?.before && LIVE_CASE?.subtabs?.after);
+    realHost.hidden = !hasReal || state.caseView !== "real";
+    auditHost.hidden = !hasAudit || state.caseView !== "audit";
+    document.querySelectorAll("[data-case-view]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.caseView === state.caseView);
+    });
+  }
+
+  function renderCaseViewSwitch(views) {
+    const wrap = document.getElementById("caseViewSwitch");
+    if (views.length <= 1) {
+      wrap.hidden = true;
+      wrap.innerHTML = "";
+      return;
+    }
+    wrap.hidden = false;
+    wrap.innerHTML = views
+      .map((v) => `<button class="sc-pill ${v.id === state.caseView ? "active" : ""}" data-case-view="${v.id}">${esc(v.label)}</button>`)
+      .join("");
+    wrap.querySelectorAll("[data-case-view]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.caseView = b.dataset.caseView;
+        applyCaseView();
+      });
+    });
+  }
+
+  // ---- Tab 5: Imported SKILL.md original text ----
+  function renderDocBox() {
+    const box = document.getElementById("docBox");
+    const doc = IR.doc;
+    if (!doc || !doc.html) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    const meta = [doc.title, doc.fetched_at ? `抓取于 ${String(doc.fetched_at).slice(0, 10)}` : ""]
+      .filter(Boolean)
+      .join(" · ");
+    document.getElementById("docSummary").innerHTML = `SKILL.md 原文（给 AI 看的说明书） <span>${esc(meta)}</span>`;
+    document.getElementById("docHtml").innerHTML = doc.html;
+  }
+
+  function renderFooter() {
+    const m = IR.meta || {};
+    const b = DATA.buildMeta || {};
+    const bits = [];
+    bits.push(`${m.name || "Skill"}${m.slug ? ` · ${m.slug}` : ""}`);
+    const THEME_NAMES = { paper: "暖纸期刊", archify: "深空夜航", blueprint: "工程蓝图", swiss: "瑞士极简" };
+    bits.push(`由 PaintSkills 生成 · ${THEME_NAMES[b.theme] || b.theme || ""} 主题`);
+    if (m.source) bits.push("数据来自技能目录");
+    if (m.snapshot_date) bits.push(`内容更新于 ${m.snapshot_date}`);
+    document.getElementById("pageFoot").innerHTML = bits.map((x) => `<span>${esc(x)}</span>`).join("");
   }
 
   // ---- Tab 4: Live Case Study (Optional / Token-Saving) ----
@@ -659,12 +942,12 @@
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span class="tag mono">#${esc(f.no)}</span>
             <span class="tag ${f.priority === "P1" || f.priority === "P0" ? "tag-danger" : f.priority === "P2" ? "tag-accent" : ""}">${esc(f.priority)}</span>
-            <strong style="font-size:14px;">${esc(f.title)}</strong>
+            <strong style="font-size:14px;">${annotate(f.title)}</strong>
             <span style="font-size:11.5px;color:var(--ink-3);margin-left:auto;">位置：${esc(f.location)}</span>
           </div>
           <div class="finding-grid">
-            <div><strong>证据：</strong>${esc(f.evidence)}<br/><strong>影响：</strong>${esc(f.impact)}</div>
-            <div><strong>依据：</strong>${esc(f.basis)}<br/><strong>最小修正：</strong>${esc(f.fix)}</div>
+            <div><strong>证据：</strong>${annotate(f.evidence)}<br/><strong>影响：</strong>${annotate(f.impact)}</div>
+            <div><strong>依据：</strong>${annotate(f.basis)}<br/><strong>最小修正：</strong>${annotate(f.fix)}</div>
           </div>
         </article>
       `)
@@ -688,6 +971,9 @@
       onPanel.style.display = "none";
       offPanel.style.display = "block";
       switchWrap.innerHTML = `<span class="tag tag-ok">当前编译未挂载 --case（省 Token 模式）</span>`;
+      document.getElementById("realCasePanel").hidden = true;
+      document.getElementById("caseViewSwitch").hidden = true;
+      document.getElementById("auditCasePanel").hidden = true;
       return;
     }
 
@@ -705,6 +991,16 @@
         </div>
       `)
       .join("");
+
+    const real = LIVE_CASE.real || null;
+    const hasAudit = Boolean(LIVE_CASE.subtabs?.before && LIVE_CASE.subtabs?.after);
+    const views = [];
+    if (real) views.push({ id: "real", label: "真实案例" });
+    if (hasAudit) views.push({ id: "audit", label: "改造前后对比" });
+    state.caseView = views.some((v) => v.id === state.caseView) ? state.caseView : (views[0]?.id || "");
+    renderRealCase(real);
+    renderCaseViewSwitch(views);
+    applyCaseView();
 
     const sub = LIVE_CASE.subtabs || {};
     document.getElementById("beforeCaption").textContent = sub.before?.caption || "";
@@ -798,14 +1094,19 @@
     const disc = IR.disclosure || {};
     const list = [];
     (disc.simulated_capabilities || []).forEach((s) => {
-      list.push(`<li><strong>模拟外部能力 · ${esc(s.item)}：</strong>${esc(s.note)}</li>`);
+      list.push(`<li><strong>模拟的外部能力 · ${annotate(s.item)}：</strong>${annotate(s.note)}</li>`);
     });
     (disc.omitted_interactive_demos || []).forEach((o) => {
-      list.push(`<li><strong>未单开动态案例的分支 · ${esc(o.item)}：</strong>完整规范已收录于 ${esc(o.where_documented)}。</li>`);
+      list.push(`<li><strong>没有单独演示的分支 · ${annotate(o.item)}：</strong>完整说明已收录于 ${annotate(o.where_documented)}。</li>`);
     });
     list.push(
-      `<li><strong>实战表现模块状态：</strong>${LIVE_CASE ? "本次编译已显式挂载 live-case.json，展示完整前后对比与 Shadow DOM 隔离渲染。" : "本次为默认省 Token 编译，未挂载实战包；需要时可追加 --case 重新编译。"}</li>`
+      `<li><strong>实际效果模块状态：</strong>${LIVE_CASE ? "本次编译已显式挂载 live-case.json，展示完整前后对比与 Shadow DOM 隔离渲染。" : "本次为默认省 Token 编译，未挂载实战包；需要时可追加 --case 重新编译。"}</li>`
     );
+    if (disc.imported_from) {
+      list.push(
+        `<li><strong>数据来源 · ${annotate(disc.imported_from.source)}：</strong>${annotate(disc.imported_from.note || "")}</li>`
+      );
+    }
     document.getElementById("disclosureList").innerHTML = list.join("");
 
     const perms = IR.meta?.permissions || [];
@@ -911,15 +1212,27 @@
     });
 
     document.getElementById("drawerClose").addEventListener("click", closeDrawer);
+    document.getElementById("glossaryBtn")?.addEventListener("click", openGlossary);
+    document.getElementById("glossaryClose")?.addEventListener("click", closeDrawer);
     document.getElementById("drawerBackdrop").addEventListener("click", closeDrawer);
 
     document.body.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-copy]");
       if (btn && btn.dataset.copy) copyText(btn.dataset.copy);
     });
+
+    window.addEventListener("message", (e) => {
+      const d = e.data;
+      if (!d || !d.__paintCaseHeight) return;
+      const frame = document.getElementById("realCaseFrame");
+      if (!frame || e.source !== frame.contentWindow) return;
+      const h = Math.max(480, Math.min(12000, Number(d.__paintCaseHeight) || 720));
+      frame.style.height = `${h}px`;
+    });
   }
 
   window.addEventListener("load", () => {
+    renderGlossary();
     hydrateHeader();
     buildSvgCanvas();
     renderFlowStudio();
@@ -928,6 +1241,8 @@
     renderRulesGrid();
     renderLiveCaseTab();
     renderDisclosureAndAnatomy();
+    renderDocBox();
+    renderFooter();
     wireGlobalEvents();
   });
 })();

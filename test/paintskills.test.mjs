@@ -9,6 +9,7 @@ import { computeLayout } from "../src/layout/index.mjs";
 import { generateCardSvg } from "../src/card-svg.mjs";
 import { buildSkillHtml } from "../src/builder.mjs";
 import { buildGallery } from "../src/gallery.mjs";
+import { enrichIr, buildRealCase } from "../src/design-import.mjs";
 
 const REPO_ROOT = resolve(import.meta.dirname, "..");
 
@@ -79,6 +80,59 @@ test("All 4 layout topologies compute valid non-empty coordinates", () => {
     assert.equal(res.nodes.length, 4);
     assert.equal(res.edges.length, 4);
   }
+});
+
+test("Design import enriches IR and builds a real case without touching hand-authored flow", () => {
+  const ir = {
+    meta: { id: "demo", name: "Demo", slug: "owner@demo", tagline: "t", token_budget: { entry: 1, full: 2 } },
+    overview: { what_it_does: [{ title: "A", body: "B" }] },
+    flow: { topology: "pipeline", mascot: "cat", nodes: [], edges: [], scenarios: [] },
+  };
+  const skill = {
+    id: "owner-demo",
+    slug: "owner@demo",
+    name: "demo",
+    owner: "owner",
+    group: "taste",
+    tier: "core",
+    installs: 1200,
+    installsText: "1.2K",
+    tags: ["设计"],
+    labels: [],
+    summary: "一句话摘要",
+    install: "npx skills add owner@demo -a pi --copy -y",
+    url: "https://skills.sh/site/owner/demo",
+    gh: "",
+    source: "01-taste.json",
+    whenToUse: ["想做界面时"],
+    guide: {
+      lead: "先读产品再选剧本",
+      howItWorks: ["读产品", "选剧本"],
+      deps: "无硬依赖",
+      notFor: ["纯后端任务"],
+      quotes: ["原文金句"],
+    },
+    doc: { title: "Demo", description: "d", fetchedAt: "2026-12-08T00:00:00Z", html: "<h2>Step</h2>" },
+    example: { medium: "html", brief: "做一个页面", basis: ["依据一"], notes: "说明", prompts: [], html: "<!doctype html><html><body>demo</body></html>" },
+    related: ["other"],
+    forks: [],
+  };
+
+  const out = enrichIr(ir, skill, { meta: { snapshotDate: "2026-12-08" } });
+  assert.equal(out.meta.install, skill.install);
+  assert.equal(out.meta.installs_text, "1.2K");
+  assert.equal(out.meta.snapshot_date, "2026-12-08");
+  assert.equal(out.overview.lead, "先读产品再选剧本");
+  assert.equal(out.overview.not_for[0], "纯后端任务");
+  assert.equal(out.doc.html, "<h2>Step</h2>");
+  assert.deepEqual(out.flow, ir.flow, "hand-authored flow must be preserved");
+  assert.equal(out.disclosure.imported_from.skill_id, "owner-demo");
+
+  const real = buildRealCase(skill, "2026-12-08");
+  assert.equal(real.medium, "html");
+  assert.equal(real.brief, "做一个页面");
+  assert.ok(real.html.includes("demo"));
+  assert.equal(real.source.snapshot_date, "2026-12-08");
 });
 
 test("Builder + Card SVG + Gallery end-to-end build produces pure offline assets", async () => {
