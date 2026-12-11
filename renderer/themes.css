@@ -176,6 +176,8 @@ code {
   border: 1px solid var(--accent-border); color: var(--accent);
 }
 .header-tagline { font-size: 12px; color: var(--ink-2); }
+.header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.home-btn { text-decoration: none; white-space: nowrap; }
 .theme-switcher {
   display: flex; align-items: center; gap: 4px;
   background: var(--bg-subtle); border: var(--border-w) solid var(--border);

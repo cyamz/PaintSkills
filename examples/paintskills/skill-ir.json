@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "theme_default": "archify",
+  "theme_default": "paper",
   "meta": {
     "id": "paintskills",
     "name": "PaintSkills (自举案例)",

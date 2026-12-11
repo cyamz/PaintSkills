@@ -30,13 +30,14 @@ export async function buildSkillHtml({
   themeOverride = null,
   outPath = null,
   cardPath = null,
+  homeHref = "../index.html",
 }) {
   const ir = JSON.parse(await readFile(irPath, "utf-8"));
   const snippets = snippetsPath ? JSON.parse(await readFile(snippetsPath, "utf-8")) : {};
   const liveCase = casePath ? JSON.parse(await readFile(casePath, "utf-8")) : null;
 
   const layout = computeLayout(ir.flow);
-  const theme = themeOverride || ir.theme_default || "archify";
+  const theme = themeOverride || ir.theme_default || "paper";
 
   const [shellHtml, themesCss, sandboxJs, animatorJs, appJs] = await Promise.all([
     readFile(resolve(RENDERER_DIR, "shell.html"), "utf-8"),
@@ -55,12 +56,14 @@ export async function buildSkillHtml({
       compiler: "PaintSkills v1.0.0",
       hasLiveCase: Boolean(liveCase),
       theme,
+      homeHref,
     },
   };
 
   const title = `PaintSkills — ${ir.meta?.slug || ir.meta?.name || "Skill Guide"} 交互式可视化说明书`;
   const finalHtml = shellHtml
     .replace("{{THEME}}", escapeHtml(theme))
+    .replace("{{HOME_HREF}}", escapeHtml(homeHref))
     .replace("{{TITLE}}", escapeHtml(title))
     .replace("{{CSS}}", () => themesCss)
     .replace("{{DATA_JSON}}", () => safeJsonForScript(payload))

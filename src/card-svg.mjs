@@ -79,8 +79,8 @@ function truncate(str, max) {
 }
 
 export function generateCardSvg(ir, { theme = null } = {}) {
-  const themeKey = theme || ir.theme_default || "archify";
-  const t = CARD_THEMES[themeKey] || CARD_THEMES.archify;
+  const themeKey = theme || ir.theme_default || "paper";
+  const t = CARD_THEMES[themeKey] || CARD_THEMES.paper;
   const layout = computeLayout(ir.flow);
 
   const W = 1200;

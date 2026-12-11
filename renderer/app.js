@@ -189,7 +189,7 @@
   function hydrateHeader() {
     document.getElementById("hdrSkillBadge").textContent = IR.meta?.slug || IR.meta?.name || "Skill";
     document.getElementById("hdrTagline").textContent = IR.meta?.tagline || "";
-    const currentTheme = document.documentElement.getAttribute("data-theme") || "archify";
+    const currentTheme = document.documentElement.getAttribute("data-theme") || "paper";
     document.querySelectorAll("[data-theme-set]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.themeSet === currentTheme);
       btn.addEventListener("click", () => {

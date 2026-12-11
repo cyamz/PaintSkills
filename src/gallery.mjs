@@ -23,7 +23,7 @@ function esc(str) {
 function renderGalleryHtml(entries) {
   const safeEntries = JSON.stringify(entries).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
   return `<!DOCTYPE html>
-<html lang="zh-CN" data-theme="archify">
+<html lang="zh-CN" data-theme="paper">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -111,8 +111,8 @@ function renderGalleryHtml(entries) {
       <span class="mono" style="font-size:12px;color:var(--ink3);">Static Skill Atlas</span>
     </div>
     <div class="themes">
-      <button class="tbtn active" data-t="archify">Archify 暗夜</button>
-      <button class="tbtn" data-t="paper">暖纸期刊</button>
+      <button class="tbtn" data-t="archify">深空夜航</button>
+      <button class="tbtn active" data-t="paper">暖纸期刊</button>
       <button class="tbtn" data-t="blueprint">工程蓝图</button>
       <button class="tbtn" data-t="swiss">瑞士极简</button>
     </div>
@@ -262,6 +262,7 @@ export async function buildGallery(examplesDir, outDir) {
       casePath,
       outPath: join(itemOutDir, "index.html"),
       cardPath: join(itemOutDir, "card.svg"),
+      homeHref: "../index.html",
     });
 
     entries.push({

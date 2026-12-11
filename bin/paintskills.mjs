@@ -23,7 +23,7 @@ Commands:
       Options:
         --snippets <path>   Source snippets JSON for Inspector Drawer
         --case <path>       Optional live-case.json for Tab 4 (off by default)
-        --theme <name>      archify | paper | blueprint | swiss
+        --theme <name>      paper | archify | blueprint | swiss (default: paper)
         --out <path>        Output HTML path (default: ./dist/<id>.html)
         --card <path>       Optional static README card SVG path
 
