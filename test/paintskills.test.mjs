@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { scanSkillDir } from "../src/scanner.mjs";
-import { validateSkillIr } from "../src/validator.mjs";
+import { validateSkillIr, listRealCases } from "../src/validator.mjs";
 import { computeLayout } from "../src/layout/index.mjs";
 import { generateCardSvg } from "../src/card-svg.mjs";
 import { buildSkillHtml } from "../src/builder.mjs";
@@ -197,6 +197,85 @@ test("Design import enriches IR and builds a real case without touching hand-aut
   assert.equal(real.source.snapshot_date, "2026-12-08");
 });
 
+test("Design import never replaces a hand-written plain-language overview with design's technical guide", () => {
+  const ir = {
+    meta: { id: "demo", name: "Demo", slug: "owner@demo", tagline: "t", token_budget: { entry: 1, full: 2 } },
+    overview: { lead: "一句大白话导语", how_it_works: ["第一步用大白话写"], not_for: ["和界面无关的任务"] },
+    flow: { topology: "pipeline", mascot: "cat", nodes: [], edges: [], scenarios: [] },
+  };
+  const skill = {
+    id: "owner-demo", slug: "owner@demo", name: "demo", owner: "o", group: "g", tier: "core", tags: [], labels: [],
+    whenToUse: ["想做界面时"],
+    guide: { lead: "掷骰指派方向", howItWorks: ["第 3 步 draw.mjs 抽三个方向"], deps: "Node 22", notFor: ["仪表盘"], quotes: [] },
+  };
+  const out = enrichIr(ir, skill, { meta: {} });
+  assert.equal(out.overview.lead, "一句大白话导语");
+  assert.deepEqual(out.overview.how_it_works, ["第一步用大白话写"]);
+  assert.deepEqual(out.overview.not_for, ["和界面无关的任务"]);
+  assert.deepEqual(out.overview.when_to_use, ["想做界面时"], "empty fields are still filled from design");
+  assert.equal(out.overview.deps, "Node 22");
+  assert.equal(out.design_guide.lead, "掷骰指派方向", "design's guide stays available for cross-checking");
+});
+
+test("Validator catches the four readability mistakes found in the design-taste-frontend page", async () => {
+  const ir = JSON.parse(await readFile(join(REPO_ROOT, "examples/design-taste-frontend/skill-ir.json"), "utf-8"));
+  assert.equal(validateSkillIr(ir).ok, true, "the corrected example must stay clean");
+
+  // 1. Every node in its own column: the flow chart overflows the canvas and the first/last box is cut off.
+  const overflow = structuredClone(ir);
+  overflow.flow.nodes.forEach((n, idx) => { n.order = idx; n.lane = 0; });
+  const rOverflow = validateSkillIr(overflow);
+  assert.ok(rOverflow.errors.some((e) => e.gate === "G4" && e.path.endsWith(".order") && e.message.includes("outside the canvas")));
+
+  // 2. A step whose edge does not lead from the previous step's node to this step's node: the cat jumps.
+  const wrongTarget = structuredClone(ir);
+  wrongTarget.flow.scenarios[0].steps[3].edge = "e_route_facts"; // ends at n_facts, step is at n_idea
+  const rTarget = validateSkillIr(wrongTarget);
+  assert.ok(rTarget.errors.some((e) => e.gate === "G5" && e.message.includes('ends at node "n_facts"')));
+  const wrongStart = structuredClone(ir);
+  wrongStart.flow.scenarios[0].steps[4].edge = "e_check_build"; // ends at n_build, but starts at n_check, previous step is n_idea
+  const rStart = validateSkillIr(wrongStart);
+  assert.ok(rStart.errors.some((e) => e.gate === "G5" && e.message.includes('starts at node "n_check"')));
+
+  // 3. Untranslated English sentences in reader-facing text.
+  const english = structuredClone(ir);
+  english.overview.lead = "Do these in order and fix every FAIL.";
+  const rEnglish = validateSkillIr(english);
+  assert.ok(rEnglish.errors.some((e) => e.gate === "G1" && e.message.includes("Untranslated English sentence")));
+
+  // 4. Script files listed as if they were rules in Tab 3.
+  const fileTitle = structuredClone(ir);
+  fileTitle.catalog[0].items[0].title = "draw.mjs";
+  const rFileTitle = validateSkillIr(fileTitle);
+  assert.ok(rFileTitle.errors.some((e) => e.gate === "G3" && e.message.includes("is a file name")));
+  const fileInProse = structuredClone(ir);
+  fileInProse.catalog[0].items[0].summary = "运行 draw.mjs 抽取三个方向";
+  assert.ok(validateSkillIr(fileInProse).warnings.some((w) => w.gate === "G1" && w.message.includes('"draw.mjs"')));
+});
+
+test("Live case: several cases are accepted up to 3, direction choice is recorded, oversized pages warn", async () => {
+  const ir = JSON.parse(await readFile(join(REPO_ROOT, "examples/design-taste-frontend/skill-ir.json"), "utf-8"));
+  const live = JSON.parse(await readFile(join(REPO_ROOT, "examples/design-taste-frontend/live-case.json"), "utf-8"));
+  const one = live.real;
+  const cases = (n) => ({ schema_version: "1.0", title: "t", lead: "l", meta_cards: [], direction_choice: "default", cases: Array.from({ length: n }, (_, i) => ({ ...one, title: `案例 ${i + 1}` })) });
+
+  assert.equal(validateSkillIr(ir, { liveCase: cases(2) }).errors.filter((e) => e.gate === "G6").length, 0);
+  assert.ok(validateSkillIr(ir, { liveCase: cases(4) }).errors.some((e) => e.gate === "G6" && e.message.includes("Too many real cases (4)")));
+  const noChoice = cases(1);
+  delete noChoice.direction_choice;
+  assert.ok(validateSkillIr(ir, { liveCase: noChoice }).warnings.some((w) => w.gate === "G6" && w.path === "liveCase.direction_choice"));
+  const big = cases(1);
+  big.cases[0].html = "x".repeat(400_001);
+  assert.ok(validateSkillIr(ir, { liveCase: big }).warnings.some((w) => w.gate === "G6" && w.message.includes("over 400 KB")));
+  assert.equal(listRealCases(cases(2)).length, 2);
+  assert.equal(listRealCases(live).length, 1);
+  assert.equal(listRealCases(null).length, 0);
+  // Reader-facing case text must be plain language too.
+  const english = cases(1);
+  english.cases[0].basis = ["Do these in order and fix every FAIL before moving on"];
+  assert.ok(validateSkillIr(ir, { liveCase: english }).warnings.some((w) => w.gate === "G6" && w.message.includes("untranslated English sentence")));
+});
+
 test("Builder + Card SVG + Gallery end-to-end build produces pure offline assets", async () => {
   const tmp = await mkdtemp(join(tmpdir(), "ps-build-"));
   try {
@@ -212,7 +291,7 @@ test("Builder + Card SVG + Gallery end-to-end build produces pure offline assets
     assert.ok(svgText.includes('viewBox="0 0 1200 520"'));
 
     const gal = await buildGallery(join(REPO_ROOT, "examples"), join(tmp, "site"));
-    assert.equal(gal.count, 2);
+    assert.ok(gal.count >= 2, `gallery should list every example, got ${gal.count}`);
     const indexHtml = await readFile(gal.indexPath, "utf-8");
     assert.ok(indexHtml.includes("ui-taste") && indexHtml.includes("paintskills"));
   } finally {

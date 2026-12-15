@@ -664,7 +664,7 @@
       "prompts": [
         "audit 这个页面，只列问题清单，先别改代码",
         "把这个列表页 polish 一下",
-        "Use Uizze Overdrive on this screen"
+        "对这个屏幕使用 Uizze 的 Overdrive 模式"
       ],
       "usage_note": "本体是免费技能，不需要账号、Token、MCP 或安装任何东西；技能自己会避免把一次精确的小修做成需求工作坊。"
     },
@@ -690,7 +690,7 @@
     },
     "lead": "把「做得更好看」拆成四步：先读懂产品，再选一套做法，然后检查模板感，最后真的渲染出来核对。",
     "how_it_works": [
-      "Work from the product：先读 brief、现有 UI、tokens、PRODUCT.md / DESIGN.md，确认受众、主任务、重要状态；精确的小修不做需求工作坊。",
+      "先从产品出发：读需求、现有界面、设计变量、产品说明和设计规范，确认受众、主任务、重要状态；精确的小修不做需求工作坊。",
       "新设计或大幅改进先走 research playbook：自动发现并检视相关屏幕与流程，把经验转成可核对的规格；小修不需要。",
       "Image first：有授权图像工具时先生成真实感 UI 图并检视，再按 1:1 实现；没有工具就说明并沿用现有目标或项目惯例，不假装生成或验证过。",
       "按动作选 playbook：new-work / operate / polish / distill / audit / iOS / overdrive，实现用 craft；audit 默认只读，修不修由用户决定。",

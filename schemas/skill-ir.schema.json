@@ -230,10 +230,12 @@
                 }
               },
               "lane": {
-                "type": "integer"
+                "type": "integer",
+                "description": "Row inside the order column. Stack related steps in one column on different lanes."
               },
               "order": {
-                "type": "integer"
+                "type": "integer",
+                "description": "Canvas column (0-based). Nodes with distinct order values are drawn side by side; use at most 5 columns or the canvas overflows (G4)."
               },
               "requires_env": {
                 "type": [
@@ -365,7 +367,23 @@
               },
               "steps": {
                 "type": "array",
-                "minItems": 1
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "node": {
+                      "type": "string",
+                      "description": "Node this step lands on."
+                    },
+                    "edge": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Edge the patrol cat animates along INTO this step: must start at the previous step node and end at steps.node. null on the first step; \"__reject__\" only on the final step of a miss scenario (G5)."
+                    }
+                  }
+                }
               },
               "output": {
                 "type": "object"

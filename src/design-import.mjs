@@ -79,12 +79,30 @@ export function enrichIr(ir, skill, data) {
   if (!out.meta.repo_url && skill.gh) out.meta.repo_url = skill.gh;
 
   out.overview = out.overview || {};
-  if (guide.lead) out.overview.lead = guide.lead;
-  if (Array.isArray(guide.howItWorks) && guide.howItWorks.length) out.overview.how_it_works = guide.howItWorks;
-  if (guide.deps) out.overview.deps = guide.deps;
-  if (Array.isArray(skill.whenToUse) && skill.whenToUse.length) out.overview.when_to_use = skill.whenToUse;
-  if (Array.isArray(guide.notFor) && guide.notFor.length) out.overview.not_for = guide.notFor;
-  if (Array.isArray(guide.quotes) && guide.quotes.length) out.overview.quotes = guide.quotes;
+  // design's guide text is technical reference material. It only fills fields the
+  // hand-written IR left empty; it must never replace a plain-language summary that was
+  // already written for readers (Ground Rule: Plain Language First).
+  const fillIfEmpty = (key, value) => {
+    const current = out.overview[key];
+    const isEmpty = current === undefined || current === null || current === "" || (Array.isArray(current) && !current.length);
+    if (isEmpty && value) out.overview[key] = value;
+  };
+  fillIfEmpty("lead", guide.lead);
+  fillIfEmpty("how_it_works", Array.isArray(guide.howItWorks) && guide.howItWorks.length ? guide.howItWorks : null);
+  fillIfEmpty("deps", guide.deps);
+  fillIfEmpty("when_to_use", Array.isArray(skill.whenToUse) && skill.whenToUse.length ? skill.whenToUse : null);
+  fillIfEmpty("not_for", Array.isArray(guide.notFor) && guide.notFor.length ? guide.notFor : null);
+  fillIfEmpty("quotes", Array.isArray(guide.quotes) && guide.quotes.length ? guide.quotes : null);
+  // Keep the full design guide beside the IR for cross-checking against the target
+  // Skill's own SKILL.md (design's notes can be outdated). Not rendered.
+  out.design_guide = {
+    lead: guide.lead || "",
+    how_it_works: guide.howItWorks || [],
+    deps: guide.deps || "",
+    when_to_use: skill.whenToUse || [],
+    not_for: guide.notFor || [],
+    quotes: guide.quotes || [],
+  };
 
   if (skill.doc && skill.doc.html) {
     out.doc = {

@@ -24,13 +24,81 @@
       "type": "array"
     },
     "subtabs": {
+      "type": "object"
+    },
+    "direction_choice": {
+      "type": "string",
+      "description": "Which case direction the user picked before execution (a direction label, or \"default\" for the Skill's main path)."
+    },
+    "real": {
+      "$ref": "#/$defs/realCase",
+      "description": "Single real case."
+    },
+    "cases": {
+      "type": "array",
+      "maxItems": 3,
+      "description": "Several real cases (same brief with different templates/styles). Takes precedence over real.",
+      "items": {
+        "$ref": "#/$defs/realCase"
+      }
+    }
+  },
+  "$defs": {
+    "realCase": {
       "type": "object",
       "required": [
-        "before",
-        "findings",
-        "after",
-        "handoff"
-      ]
+        "medium"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "brief": {
+          "type": "string"
+        },
+        "basis": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "string"
+        },
+        "limits": {
+          "type": "string"
+        },
+        "prompts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "medium": {
+          "enum": [
+            "html",
+            "image"
+          ]
+        },
+        "html": {
+          "type": "string"
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "files": {
+          "type": "array"
+        },
+        "source": {
+          "type": "object"
+        }
+      }
     }
   }
 }

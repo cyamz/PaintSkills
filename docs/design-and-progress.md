@@ -46,9 +46,9 @@ site/index.html
 | --- | --- |
 | `bin/paintskills.mjs` | CLI 入口：`scan` / `validate` / `build` / `gallery` / `import-design` |
 | `src/scanner.mjs` | 目录扫描：文件清单、角色判定、Token 估算、权限与拓扑信号 |
-| `src/validator.mjs` | G1–G6 校验 + 术语门（glossary 结构、缺导语、未解释术语） |
+| `src/validator.mjs` | G1–G6 校验 + 术语门（glossary 结构、缺导语、未解释术语）；G1 另查读者正文中的英文长句与脚本文件名；G3 查规则清单标题是否为文件名；G4 跑真实布局查节点是否超出画布；G5 查步骤连线是否从上一步节点连到本步节点 |
 | `src/builder.mjs` | 组装单文件页面，注入 IR、布局、切片、案例与内建术语表 |
-| `src/design-import.mjs` | 把旧 design 数据合并进 IR 与 live-case（补充材料，不覆盖手写内容） |
+| `src/design-import.mjs` | 把旧 design 数据合并进 IR 与 live-case（只补空的 overview 字段，不覆盖手写内容；design 导读另存 `design_guide` 供核对） |
 | `src/layout/` `src/card-svg.mjs` `src/gallery.mjs` | 拓扑坐标计算、README 卡片、静态画廊 |
 | `renderer/` | 页面骨架、运行时渲染、主题、内建术语表 `builtin-glossary.json` |
 | `schemas/skill-ir.schema.json` | IR 字段契约 |
@@ -61,6 +61,7 @@ site/index.html
 ### 4.1 说人话层
 
 - 五个标签页改为**怎么运转 / 一眼看懂 / 规则清单 / 实际效果 / 哪些没验证**，技术原名放进 tooltip。
+- 「实际效果」里的真实案例拆成子页签：**需求与依据**（依据、限制、版本做成角标，悬浮预览、点击固定）→ **实际页面**（嵌入框限高、打开时才加载、可加高或新窗口打开）→ 可选的附页（执行过程、结果与报告，`real.parts[]`）→ **过程与注意点**。多个案例用按钮切换（`live-case.cases[]`，最多 3 个）。
 - 流程图节点类型改为**判断 / AI 思考 / 脚本 / 查资料 / 人来定 / 筛选 / 可选**，每个类型带解释。
 - 正文去掉 `INPUT/OUTPUT`、`Audit`、`Shadow DOM` 一类生硬说法。
 

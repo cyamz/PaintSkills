@@ -29,6 +29,42 @@ concrete task.
    - `changed[]`, `verified[]`, and honest `limitations[]` (explicitly state
      any disconnected optional tools or unverified dimensions).
 
+## Step 0 — Let the user choose the case direction
+Before executing, show a selection question with 2–4 directions taken from the
+target Skill's own branches (routes, templates, style presets). Each option is
+one line: what will be built + which branch it exercises. Always include
+"按技能主路径（默认）". Do not ask when the user already named the task.
+Write the outcome to `live-case.direction_choice` (chosen label or `"default"`).
+
+## How many cases — token cost rule
+- Cost of the **first** case ≈ one full read of the Skill's references (the
+  scanned `token_budget.full`) + tool output + writing the case block.
+- A **variant** (same brief, different template/style) reuses that read; it
+  only costs generating the new output — a small fraction of the first case.
+- A **different direction** costs another full run. Do not start one unless the
+  user asks.
+- Each embedded page also adds its own byte size to the final HTML, so keep
+  each case page under 400 KB (strip base64 images/fonts) and at most 3 cases
+  (validator error above 3).
+- Default: 1 case. Multi-style Skill: 1 case + up to 2 variants in `cases[]`.
+  Unpicked directions are listed as plain text in `disclosure`, not executed.
+
+## Real-case block (`real` or `cases[]`)
+The page shows one case per button; inside a case, three sub-tabs: 需求与依据 /
+实际页面 / 过程与注意点. Keep each text short — the renderer turns long items
+into hover badges, so write them as self-contained quotes.
+**Write for the reader, not for the auditor.** Every text below (including text
+imported from design) must be plain language: translate the Skill's English
+rule into one Chinese sentence and cite the step number instead of pasting the
+quote; name a script by what it does ("抽方向的脚本"), not by file name; keep
+each `basis` item to 2–3 sentences; put execution trivia (seeds, checksums,
+byte sizes, exit codes) in the embedded process page, not in these texts.
+- `title` (for `cases[]`), `brief` (the request given to the Skill, one paragraph)
+- `basis[]` (each item = one rule or quote the Skill followed, with its source)
+- `notes` (what actually happened, deviations), `limits` (what was not verified)
+- `medium` (`"html"` | `"image"`), `html` or `images[]`, `prompts[]`, `files[]`
+- `source{label, snapshot_date}` (which version of the Skill was run)
+
 ## Security & Offline Rules (Enforced by Gate G6)
 - NEVER include `<script>` tags, inline `on*="..."` handlers, or `javascript:`
   URIs inside `isolated_html`.

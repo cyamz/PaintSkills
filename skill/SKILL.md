@@ -41,6 +41,29 @@ You turn any plain-text Agent Skill directory into a deterministic, 5-tab,
    term MUST have a `glossary` entry with a plain explanation; the renderer turns
    those terms into dotted-underlined tooltips. If a term is not in the
    glossary, rewrite the sentence instead of leaving jargon unexplained.
+   Reader-facing text (`overview`, `catalog`, node labels, step text) contains
+   NO untranslated English sentence; original English wording belongs only in
+   `overview.quotes`. Script or file names stay in `code` / `short_title` /
+   `source_ref`, never in a summary.
+6. **Columns, Not Sequence.** In `flow.nodes`, `order` is the canvas COLUMN and
+   `lane` is the ROW inside that column. Nodes with distinct `order` values are
+   drawn side by side; more than 5 columns overflow the canvas and the first and
+   last box get cut off. Put steps that belong together in ONE column on
+   different `lane` values (e.g. "draw" / "decide", "check" / "deliver").
+7. **Steps Walk Real Edges.** A step's `edge` is the path the patrol cat
+   animates along INTO that step's node. It must start at the previous step's
+   node and end at this step's node. Use `null` on the first step and
+   `"__reject__"` only on the final step of a `miss` scenario. A step whose
+   edge starts elsewhere makes the cat jump.
+8. **Rules Are Rules, Files Are Not.** Tab 3 (`catalog`) lists rules written in
+   the reader's language; never title a catalog item with a file name. Helper
+   scripts and assets are listed in `disclosure.omitted_interactive_demos`. A
+   file counts as covered (G3) only through `flow.nodes[].assets`, a catalog
+   `source_ref`, or the disclosure.
+9. **Look Before Delivering.** Validation cannot see the rendered page. Before
+   delivery, open the built HTML at a narrow width (about 740 px) and play one
+   scenario: every node must be inside the canvas, the cat must follow the
+   arrows step by step, and no tab may open on an untranslated wall of text.
 
 ## Step-by-Step Workflow
 
@@ -82,8 +105,21 @@ Produce `.paintskills/skill-ir.json` strictly following `references/ir-extractio
   different explanation.
 - Write scenario titles, step titles, and rule summaries in user language;
   keep internal code names only in `short_title` or `code`.
+- Lay out nodes by column: `order` = column (max 5), `lane` = row. Every step's
+  `edge` must run from the previous step's node to this step's node.
+- Catalog items are rules, not file listings; helper files go to
+  `disclosure.omitted_interactive_demos`.
 - Set `disclosure.live_case_status` to `"disabled_to_save_tokens"` unless
   running Step 5.
+
+### Step 3b — Importing design data (only when `import-design` is used)
+`import-design` fills meta, the SKILL.md original text, related skills and the
+real case. It only fills `overview` fields that are EMPTY and never replaces a
+plain-language summary you already wrote; design's own guide text is kept in
+`design_guide` for cross-checking. Design notes can be outdated: before adopting
+`when_to_use` / `not_for` from design, verify them against the target SKILL.md
+(a page once said "not for dashboards" while the Skill itself ships an
+app-screen workflow, producing a self-contradicting page).
 
 ### Step 4 — Fail-Closed Validation Gate (Loop Until 0 Errors)
 Run all 6 gates (G1–G6):
@@ -94,18 +130,35 @@ npx paintskills validate ./.paintskills/skill-ir.json \
 ```
 
 If any error is reported, fix the exact JSON path and re-run `validate` until
-exit code is `0`. Never skip validation. Also fix any warning about jargon that
-is used but not explained in `glossary`.
+exit code is `0`. Never skip validation. Gates cover: schema and grounding
+(G1/G2), file coverage and rule-vs-file catalog titles (G3), canvas fit and word
+budgets (G4), edge/scenario connectivity including step-edge continuity (G5),
+live-case sandbox safety (G6). Also fix every warning: unexplained jargon,
+script names in reader-facing text, a missing plain-language lead.
 
 ### Step 5 — Optional Live Case (`--with-case` ONLY)
 Skip this step in default mode. If and only if the user explicitly requested a
 live case:
 1. Read `references/live-case-guide.md`.
-2. Execute a real end-to-end task following the target Skill's instructions.
-3. Package the isolated before/after artifacts, structured findings, pre-check
-   metrics table, and handoff into `.paintskills/live-case.json`.
-4. Update `disclosure.live_case_status` to `"optional_attached"` and re-run
+2. **Let the user pick the direction.** Before executing anything, list 2–4
+   candidate task directions taken from the target Skill's own branches (its
+   routes, templates or style presets), one line each, as a selection question
+   that includes "按技能主路径（默认）". Skip the question only when the user
+   already named the task. Record the pick in `live-case.json` →
+   `direction_choice` (the chosen direction, or `"default"`).
+3. **Decide how many cases.** Default is ONE full case. When the Skill offers
+   several styles/templates, keep that single preparation pass and add up to
+   two more *variants of the same brief* (`live-case.json` → `cases[]`, max 3)
+   only if they exercise different presets; otherwise just list the unpicked
+   directions in `disclosure` as text. Never run two full executions for
+   different directions unless the user asks. Cost rule: see "Token cost of
+   several cases" in the guide.
+4. Execute the real end-to-end task following the target Skill's instructions
+   and package it (see the guide for the `real` / `cases[]` block shape).
+5. Update `disclosure.live_case_status` to `"optional_attached"` and re-run
    `paintskills validate` with `--case ./.paintskills/live-case.json`.
+6. Keep every embedded case page under 400 KB (strip base64 images and fonts);
+   the validator warns above that size.
 
 ### Step 6 — Deterministic Build & Delivery
 Compile the single-file offline HTML and README SVG card:
@@ -118,6 +171,9 @@ npx paintskills build ./.paintskills/skill-ir.json \
 ```
 
 (Add `--case ./.paintskills/live-case.json` only if Step 5 was executed.)
+
+Then perform the visual check from Ground Rule 9 (narrow viewport, one played
+scenario, every tab readable) and rebuild if anything is cut off or jumps.
 
 Deliver the generated file paths and briefly report: chosen topology, total
 rules cataloged, validation status, glossary size, and whether live-case mode

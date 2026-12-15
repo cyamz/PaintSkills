@@ -81,6 +81,8 @@
     previewCmp: "after",
     previewStateIdx: 0,
     caseView: "",
+    realIdx: 0,
+    realTab: "brief",
     ruleGroup: "all",
     ruleQuery: "",
     auditPri: "all",
@@ -774,62 +776,154 @@
     return /<\/body>/i.test(html) ? html.replace(/<\/body>/i, agent + "</body>") : html + agent;
   }
 
-  function renderRealCase(real) {
+  function realCaseList() {
+    if (Array.isArray(LIVE_CASE?.cases) && LIVE_CASE.cases.length) return LIVE_CASE.cases.filter(Boolean);
+    return LIVE_CASE?.real ? [LIVE_CASE.real] : [];
+  }
+
+  function renderRealCase() {
     const host = document.getElementById("realCasePanel");
-    if (!real) {
+    const list = realCaseList();
+    if (!list.length) {
       host.hidden = true;
       host.innerHTML = "";
       return;
     }
     host.hidden = false;
+    if (state.realIdx >= list.length) state.realIdx = 0;
+    const real = list[state.realIdx];
 
     const prompts = real.prompts || [];
     const images = real.images || [];
     const files = real.files || [];
     const medium = real.medium || (real.html ? "html" : "image");
+    const isHtml = medium === "html" && Boolean(real.html);
+    // Optional extra embedded pages (process log, result shots...) split out of the artifact.
+    const parts = Array.isArray(real.parts) ? real.parts.filter((p) => p && p.id && p.html) : [];
 
-    let media = "";
-    if (medium === "html" && real.html) {
-      const srcdoc = injectCaseHeight(String(real.html), "real");
-      media = `<iframe class="real-frame" id="realCaseFrame" title="${esc(real.title || "真实案例")}" sandbox="allow-scripts allow-same-origin allow-popups allow-forms" srcdoc="${esc(srcdoc)}"></iframe>`;
-    } else if (images.length) {
-      media = `
-        <div class="ex-gallery ${images.length === 1 ? "single" : ""}">
-          ${images.map((src, i) => `
-            <figure class="ex-figure">
-              ${src
-                ? `<a href="${esc(src)}" target="_blank" rel="noopener"><img class="ex-img" src="${esc(src)}" alt="案例图片 ${i + 1}" loading="lazy" /></a>`
-                : `<div class="ex-img ph">第 ${i + 1} 张 · 图片待生成</div>`}
-              ${prompts[i] ? `<details class="prompt"><summary>第 ${i + 1} 张的提示词原文</summary><pre class="code-excerpt">${esc(prompts[i])}</pre></details>` : ""}
-            </figure>
-          `).join("")}
-        </div>
-      `;
-    }
+    // Long texts (basis quotes, limits, source) become small badges: hover to preview, click to pin below.
+    const tags = [];
+    (real.basis || []).forEach((b, i) => tags.push({ id: `basis-${i}`, label: `依据 ${i + 1}`, text: b }));
+    if (real.limits) tags.push({ id: "limits", label: "⚠ 限制与偏差", text: real.limits, warn: true });
+    const srcText = [real.source?.label, real.source?.snapshot_date].filter(Boolean).join(" · ");
+    if (srcText) tags.push({ id: "source", label: "版本来源", text: srcText });
 
     const tools = [];
-    if (medium === "html" && real.html) {
+    if (isHtml) {
+      tools.push(`<button class="btn" id="btnRealTall">↕ 加高（按内容撑开）</button>`);
       tools.push(`<button class="btn" id="btnRealOpen">↗ 新窗口打开</button>`);
       tools.push(`<button class="btn" id="btnRealCode">查看页面代码</button>`);
     }
     files.forEach((f) => tools.push(`<a class="btn" href="${esc(f.href)}" download>${esc(f.label)} 下载</a>`));
 
+    const tab = (id, label) => `<button class="subtab-btn ${state.realTab === id ? "active" : ""}" data-rc-tab="${id}">${label}</button>`;
+    const panel = (id, inner) => `<div class="rc-panel ${state.realTab === id ? "active" : ""}" data-rc-panel="${id}">${inner}</div>`;
+
     host.innerHTML = `
       <div class="real-case">
-        ${real.limits ? `<div class="real-notice"><strong>限制与偏差：</strong>${annotate(real.limits)}</div>` : ""}
-        <div class="real-meta">
-          <div class="real-col real-brief"><h3>给技能的需求</h3><p>${annotate(real.brief || "")}</p></div>
-          <div class="real-col"><h3>为什么这样做（依据）</h3><ol class="real-basis">${(real.basis || []).map((b) => `<li>${annotate(b)}</li>`).join("") || "<li>无</li>"}</ol></div>
-          <div class="real-col"><h3>实际怎么做、有哪些偏差</h3><p class="real-notes">${annotate(real.notes || "无")}</p></div>
+        ${list.length > 1 ? `<div class="sc-pills rc-cases" id="rcCases">${list
+          .map((c, i) => `<button class="sc-pill ${i === state.realIdx ? "active" : ""}" data-rc-case="${i}">${esc(c.title || `案例 ${i + 1}`)}</button>`)
+          .join("")}</div>` : ""}
+        <div class="subtab-bar" role="tablist">
+          ${tab("brief", "需求与依据")}
+          ${tab("page", medium === "image" ? "实际图片" : "实际页面")}
+          ${parts.map((p) => tab(`part:${p.id}`, p.label || "附页")).join("")}
+          ${tab("notes", "过程与注意点")}
         </div>
-        ${prompts.length && medium !== "image" ? `<details class="prompt"><summary>提示词原文</summary><pre class="code-excerpt">${prompts.map(esc).join("\n\n")}</pre></details>` : ""}
-        ${tools.length ? `<div class="real-tools">${tools.join("")}</div>` : ""}
-        ${media}
-        ${real.html ? `<pre class="code-excerpt real-code" id="realCaseCode" hidden>${esc(real.html)}</pre>` : ""}
+        ${panel(
+          "brief",
+          `<p class="real-brief-text">${annotate(real.brief || "")}</p>
+           ${tags.length ? `<div class="rc-tags">${tags
+             .map((t) => `<button class="rc-tag ${t.warn ? "warn" : ""}" data-rc-tag="${t.id}" title="${esc(t.text)}">${esc(t.label)}</button>`)
+             .join("")}</div>
+           <div class="rc-detail" id="rcDetail" hidden></div>
+           <p class="rc-hint">角标：鼠标悬浮可预览，点击后固定显示在下方。</p>` : ""}`
+        )}
+        ${panel(
+          "page",
+          `${tools.length ? `<div class="real-tools">${tools.join("")}</div>` : ""}
+           <div id="rcMedia"></div>
+           ${isHtml ? `<pre class="code-excerpt real-code" id="realCaseCode" hidden>${esc(real.html)}</pre>` : ""}`
+        )}
+        ${parts.map((p) => panel(`part:${p.id}`, `<div class="rc-part" id="rcPart-${esc(p.id)}"></div>`)).join("")}
+        ${panel(
+          "notes",
+          `<div class="real-col"><h3>实际怎么做、有哪些偏差</h3><p class="real-notes">${annotate(real.notes || "无")}</p></div>
+           ${real.limits ? `<div class="real-notice"><strong>限制与偏差：</strong>${annotate(real.limits)}</div>` : ""}
+           ${prompts.length ? `<details class="prompt"><summary>提示词原文</summary><pre class="code-excerpt">${prompts.map(esc).join("\n\n")}</pre></details>` : ""}`
+        )}
       </div>
     `;
 
-    if (medium === "html" && real.html) {
+    // The embedded page is mounted on first open only, so the default view stays light.
+    const mountMedia = () => {
+      const box = document.getElementById("rcMedia");
+      if (!box || box.dataset.mounted) return;
+      box.dataset.mounted = "1";
+      if (isHtml) {
+        const srcdoc = injectCaseHeight(String(real.html), "real");
+        box.innerHTML = `<iframe class="real-frame" id="realCaseFrame" title="${esc(real.title || "真实案例")}" sandbox="allow-scripts allow-same-origin allow-popups allow-forms" srcdoc="${esc(srcdoc)}"></iframe>`;
+      } else if (images.length) {
+        box.innerHTML = `
+          <div class="ex-gallery ${images.length === 1 ? "single" : ""}">
+            ${images.map((src, i) => `
+              <figure class="ex-figure">
+                ${src
+                  ? `<a href="${esc(src)}" target="_blank" rel="noopener"><img class="ex-img" src="${esc(src)}" alt="案例图片 ${i + 1}" loading="lazy" /></a>`
+                  : `<div class="ex-img ph">第 ${i + 1} 张 · 图片待生成</div>`}
+                ${prompts[i] ? `<details class="prompt"><summary>第 ${i + 1} 张的提示词原文</summary><pre class="code-excerpt">${esc(prompts[i])}</pre></details>` : ""}
+              </figure>
+            `).join("")}
+          </div>`;
+      }
+    };
+    if (state.realTab === "page") mountMedia();
+    const mountPart = (id) => {
+      const box = document.getElementById(`rcPart-${id}`);
+      const p = parts.find((x) => x.id === id);
+      if (!box || !p || box.dataset.mounted) return;
+      box.dataset.mounted = "1";
+      const srcdoc = injectCaseHeight(String(p.html), `part-${id}`);
+      box.innerHTML = `<iframe class="real-frame" title="${esc(p.label || "附页")}" sandbox="allow-scripts allow-same-origin allow-popups allow-forms" srcdoc="${esc(srcdoc)}"></iframe>`;
+    };
+    if (state.realTab.startsWith("part:")) mountPart(state.realTab.slice(5));
+
+    host.querySelectorAll("[data-rc-tab]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.realTab = b.dataset.rcTab;
+        host.querySelectorAll("[data-rc-tab]").forEach((x) => x.classList.toggle("active", x === b));
+        host.querySelectorAll("[data-rc-panel]").forEach((p) => p.classList.toggle("active", p.dataset.rcPanel === state.realTab));
+        if (state.realTab === "page") mountMedia();
+        if (state.realTab.startsWith("part:")) mountPart(state.realTab.slice(5));
+      });
+    });
+    host.querySelectorAll("[data-rc-tag]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const detail = document.getElementById("rcDetail");
+        const t = tags.find((x) => x.id === b.dataset.rcTag);
+        if (!t || !detail) return;
+        const pin = b.classList.toggle("active");
+        host.querySelectorAll("[data-rc-tag]").forEach((x) => { if (x !== b) x.classList.remove("active"); });
+        detail.hidden = !pin;
+        detail.innerHTML = pin ? `<strong>${esc(t.label)}</strong><br>${annotate(t.text)}` : "";
+      });
+    });
+    host.querySelectorAll("[data-rc-case]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.realIdx = Number(b.dataset.rcCase);
+        state.realTab = "brief";
+        renderRealCase();
+      });
+    });
+
+    if (isHtml) {
+      document.getElementById("btnRealTall")?.addEventListener("click", (e) => {
+        const f = document.getElementById("realCaseFrame");
+        if (!f) return;
+        const tall = f.classList.toggle("tall");
+        if (!tall) f.style.height = "";
+        e.currentTarget.textContent = tall ? "↕ 复原高度" : "↕ 加高（按内容撑开）";
+      });
       document.getElementById("btnRealOpen")?.addEventListener("click", () => {
         const blob = new Blob([real.html], { type: "text/html" });
         const url = URL.createObjectURL(blob);
@@ -840,7 +934,7 @@
         const pre = document.getElementById("realCaseCode");
         if (!pre) return;
         pre.hidden = !pre.hidden;
-        e.currentTarget.textContent = pre.hidden ? "查看代码" : "收起代码";
+        e.currentTarget.textContent = pre.hidden ? "查看页面代码" : "收起代码";
       });
     }
   }
@@ -970,13 +1064,13 @@
       `)
       .join("");
 
-    const real = LIVE_CASE.real || null;
+    const realList = realCaseList();
     const hasAudit = Boolean(LIVE_CASE.subtabs?.before && LIVE_CASE.subtabs?.after);
     const views = [];
-    if (real) views.push({ id: "real", label: "真实案例" });
+    if (realList.length) views.push({ id: "real", label: "真实案例" });
     if (hasAudit) views.push({ id: "audit", label: "改造前后对比" });
     state.caseView = views.some((v) => v.id === state.caseView) ? state.caseView : (views[0]?.id || "");
-    renderRealCase(real);
+    renderRealCase();
     renderCaseViewSwitch(views);
     applyCaseView();
 
@@ -1199,11 +1293,13 @@
       if (btn && btn.dataset.copy) copyText(btn.dataset.copy);
     });
 
+    // Embedded pages report their height; it is applied only in "tall" mode, otherwise the
+    // frame stays at the capped CSS height and scrolls inside.
     window.addEventListener("message", (e) => {
       const d = e.data;
       if (!d || !d.__paintCaseHeight) return;
-      const frame = document.getElementById("realCaseFrame");
-      if (!frame || e.source !== frame.contentWindow) return;
+      const frame = [...document.querySelectorAll("iframe.real-frame")].find((f) => f.contentWindow === e.source);
+      if (!frame || !frame.classList.contains("tall")) return;
       const h = Math.max(480, Math.min(12000, Number(d.__paintCaseHeight) || 720));
       frame.style.height = `${h}px`;
     });

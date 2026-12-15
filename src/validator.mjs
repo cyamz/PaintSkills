@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { computeLayout } from "./layout/index.mjs";
+import { CANVAS_W, CANVAS_H } from "./layout/utils.mjs";
 
 // Single source of truth, shared with the renderer (injected into the page by the builder).
 const BUILTIN_GLOSSARY_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../renderer/builtin-glossary.json");
@@ -13,6 +15,18 @@ const EXTRA_JARGON = ["IR", "manifest"];
 
 // Keys whose values are identifiers or code, not prose: never scanned for jargon.
 const NON_PROSE_KEYS = new Set(["code", "id", "ref", "file", "source", "lines", "href", "url", "snippet", "example"]);
+
+// Text a page visitor reads but that is NOT a summary written for them: original
+// quotations and short labels may keep the Skill's own wording.
+const NOT_READER_SUMMARY_KEYS = new Set([...NON_PROSE_KEYS, "quotes", "short_title", "group_id"]);
+
+// Four or more English words in a row: an untranslated sentence in reader-facing text.
+const ENGLISH_RUN = /[A-Za-z][A-Za-z'’-]*(?:[ \t]+[A-Za-z][A-Za-z'’-]*){3,}/g;
+
+// A script or document file name inside reader-facing text (e.g. draw.mjs, app-screens.md).
+const FILE_TOKEN = /(?<![\w/.-])[\w.-]+\.(?:mjs|cjs|js|ts|tsx|css|md|json|txt|sh|py|html?)(?![\w-])/gi;
+// Product names that merely look like file names.
+const NOT_A_FILE = new Set(["node.js"]);
 
 function collectProse(value, out = []) {
   if (typeof value === "string") {
@@ -39,6 +53,21 @@ function termUsedIn(text, term) {
   return false;
 }
 
+// Collects every string a visitor reads as a summary, together with its JSON path,
+// skipping identifiers, original quotations and short column labels.
+function collectReaderProse(value, path, out, skipKeys = NOT_READER_SUMMARY_KEYS) {
+  if (typeof value === "string") {
+    out.push({ path, text: value });
+  } else if (Array.isArray(value)) {
+    value.forEach((item, idx) => collectReaderProse(item, `${path}[${idx}]`, out, skipKeys));
+  } else if (value && typeof value === "object") {
+    for (const [key, child] of Object.entries(value)) {
+      if (!skipKeys.has(key)) collectReaderProse(child, `${path}.${key}`, out, skipKeys);
+    }
+  }
+  return out;
+}
+
 const ENUMS = {
   theme_default: new Set(["archify", "paper", "blueprint", "swiss"]),
   topology: new Set(["pipeline", "router", "filter", "loop"]),
@@ -57,6 +86,13 @@ function weightedLen(str) {
     w += ch.charCodeAt(0) > 255 ? 2 : 1;
   }
   return w;
+}
+
+// A live case may carry one case (`real`) or several (`cases[]`); normalise to a list.
+export function listRealCases(liveCase) {
+  if (!liveCase) return [];
+  if (Array.isArray(liveCase.cases) && liveCase.cases.length) return liveCase.cases.filter(Boolean);
+  return liveCase.real ? [liveCase.real] : [];
 }
 
 export function validateSkillIr(ir, { manifest = null, liveCase = null } = {}) {
@@ -144,6 +180,32 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null } = {}) {
   const nodeIds = new Set();
   const edgeIds = new Set();
 
+  // ---- Plain-language gate: reader-facing summaries are written for a non-expert ----
+  // No untranslated English sentences; script/file names only with a plain explanation.
+  const flowSkipKeys = new Set([
+    ...NOT_READER_SUMMARY_KEYS,
+    "node", "edge", "edge_by_env", "is_reject", "when_env", "skip_when_env", "env_variant", "context_files", "assets",
+  ]);
+  const readerProse = [
+    ...collectReaderProse(ir.overview, "$.overview", []),
+    ...collectReaderProse(ir.catalog, "$.catalog", []),
+    ...collectReaderProse({ nodes, scenarios }, "$.flow", [], flowSkipKeys),
+  ];
+  const explainedTerms = new Set([
+    ...glossary.map((g) => String(g.term || "").toLowerCase()),
+    ...BUILTIN_GLOSSARY.map((g) => String(g.term || "").toLowerCase()),
+  ]);
+  for (const { path, text } of readerProse) {
+    const run = String(text).match(ENGLISH_RUN);
+    if (run) {
+      fail("G1", path, `Untranslated English sentence "${run[0].slice(0, 60)}": rewrite it in the reader's language (original wording belongs in overview.quotes).`);
+    }
+    const fileHit = (String(text).match(FILE_TOKEN) || []).find((t) => !explainedTerms.has(t.toLowerCase()) && !NOT_A_FILE.has(t.toLowerCase()));
+    if (fileHit) {
+      warn("G1", path, `Script/file name "${fileHit}" in reader-facing text: keep code names in code/short_title/source_ref, or describe what the file does in plain words.`);
+    }
+  }
+
   // ---- G4: Visual & Word-Count Budget + Node Validation ----
   if (nodes.length < 3 || nodes.length > 9) {
     fail("G4", "$.flow.nodes", `Node count must be between 3 and 9, got ${nodes.length}`);
@@ -179,6 +241,28 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null } = {}) {
       fail("G5", `${p}.requires_env`, `Undeclared env toggle "${n.requires_env}"`);
     }
   });
+
+  // ---- G4: Layout fit — run the real layout; every node box must stay inside the canvas ----
+  if (nodeIds.size === nodes.length && nodes.length >= 3) {
+    try {
+      const layout = computeLayout({ ...flow, nodes, edges });
+      layout.nodes.forEach((box) => {
+        const idx = nodes.findIndex((n) => n.id === box.id);
+        const outside = box.x < -0.5 || box.y < -0.5 || box.x + box.w > CANVAS_W + 0.5 || box.y + box.h > CANVAS_H + 0.5;
+        if (!outside) return;
+        const columns = new Set(nodes.map((n) => n.order ?? 0)).size;
+        fail(
+          "G4",
+          `$.flow.nodes[${idx}].order`,
+          `Node "${box.id}" is drawn outside the canvas (x ${Math.round(box.x)}..${Math.round(box.x + box.w)}, canvas width ${CANVAS_W}). ` +
+            `\`order\` is a COLUMN and \`lane\` is a ROW: ${columns} distinct order values put the nodes in ${columns} side-by-side columns. ` +
+            `Use at most 5 columns and stack related steps in one column on different lanes.`
+        );
+      });
+    } catch (err) {
+      warn("G4", "$.flow.nodes", `Layout could not be computed: ${err.message}`);
+    }
+  }
 
   // ---- G5: Edges & Scenarios Connectivity ----
   edges.forEach((e, idx) => {
@@ -223,11 +307,33 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null } = {}) {
       if (st.edge && st.edge !== "__reject__" && !edgeIds.has(st.edge)) {
         fail("G5", `${sp}.edge`, `Unknown edge "${st.edge}"`);
       }
+      // The cat animates ALONG the step's edge INTO the step's node, so that edge must
+      // end at this step's node and start at the previous step's node.
+      const checkEdgePath = (eid, ePath) => {
+        const edge = edges.find((e) => e.id === eid);
+        if (!edge) return;
+        if (edge.to !== st.node) {
+          fail("G5", ePath, `Edge "${eid}" ends at node "${edge.to}" but this step is at node "${st.node}": the cat would animate along the wrong path. Use an edge whose target is "${st.node}".`);
+          return;
+        }
+        const prev = stIdx > 0 ? steps[stIdx - 1] : null;
+        const prevKnown = Boolean(prev) && ![prev, st].some((s) => s.when_env || s.skip_when_env);
+        if (prevKnown && edge.from !== prev.node) {
+          fail("G5", ePath, `Edge "${eid}" starts at node "${edge.from}" but the previous step is at node "${prev.node}": add an edge "${prev.node}" -> "${st.node}", or reorder the steps.`);
+        } else if (!prev) {
+          warn("G5", ePath, `Step 1 carries edge "${eid}" but has no previous step; set "edge": null.`);
+        }
+      };
+      if (st.edge && st.edge !== "__reject__") checkEdgePath(st.edge, `${sp}.edge`);
       if (Array.isArray(st.edge_by_env)) {
         st.edge_by_env.forEach((rule, rIdx) => {
           const eid = rule.edge ?? rule.default;
           if (eid && eid !== "__reject__" && !edgeIds.has(eid)) {
             fail("G5", `${sp}.edge_by_env[${rIdx}]`, `Unknown conditional edge "${eid}"`);
+          }
+          const condEdge = edges.find((e) => e.id === eid);
+          if (condEdge && condEdge.to !== st.node) {
+            fail("G5", `${sp}.edge_by_env[${rIdx}]`, `Conditional edge "${eid}" ends at node "${condEdge.to}" but this step is at node "${st.node}"`);
           }
           if (rule.when) {
             for (const ek of Object.keys(rule.when)) {
@@ -273,6 +379,8 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null } = {}) {
     if (n.source_ref) checkRef(n.source_ref.file, n.source_ref.lines, `$.flow.nodes[${idx}].source_ref`);
   });
 
+  const manifestPaths = new Set(((manifest && manifest.files) || []).map((f) => f.path.toLowerCase()));
+  const manifestBases = new Set(((manifest && manifest.files) || []).map((f) => f.path.split("/").pop().toLowerCase()));
   (ir.catalog || []).forEach((g, gIdx) => {
     (g.items || []).forEach((it, iIdx) => {
       if (it.severity && !ENUMS.severity.has(it.severity)) {
@@ -281,23 +389,29 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null } = {}) {
       if (it.source_ref) {
         checkRef(it.source_ref.file, it.source_ref.lines, `$.catalog[${gIdx}].items[${iIdx}].source_ref`);
       }
+      // Tab 3 is a rulebook for readers: an item titled with a file name is not a rule.
+      const title = String(it.title || "").trim();
+      const lower = title.toLowerCase();
+      const looksLikeFile = manifestPaths.has(lower) || manifestBases.has(lower) || /^[a-z0-9_.-]+\.(mjs|cjs|js|ts|tsx|css|md|json|txt|sh|py|html?)$/i.test(title);
+      if (looksLikeFile) {
+        fail(
+          "G3",
+          `$.catalog[${gIdx}].items[${iIdx}].title`,
+          `Catalog item title "${title}" is a file name. Tab 3 lists rules in the reader's language: put the file name in \`code\` or \`source_ref.file\` and describe the rule; list helper files in disclosure.omitted_interactive_demos.`
+        );
+      }
     });
   });
 
   if (manifestMap) {
+    const manifestFiles = manifest.files || [];
     const disclosureBlob = JSON.stringify(ir.disclosure || {}).toLowerCase();
-    const catalogBlob = JSON.stringify(ir.catalog || {}).toLowerCase();
-    for (const f of manifest.files || []) {
+    for (const f of manifestFiles) {
       if (f.role !== "reference" && f.role !== "script") continue;
       const base = f.path.split("/").pop().toLowerCase();
-      const covered =
-        referencedFiles.has(f.path) ||
-        disclosureBlob.includes(f.path.toLowerCase()) ||
-        disclosureBlob.includes(base) ||
-        catalogBlob.includes(f.path.toLowerCase()) ||
-        catalogBlob.includes(base);
+      const covered = referencedFiles.has(f.path) || disclosureBlob.includes(f.path.toLowerCase()) || disclosureBlob.includes(base);
       if (!covered) {
-        fail("G3", `$.catalog / $.disclosure`, `Uncovered ${f.role} file "${f.path}": must appear in flow.nodes, catalog, or disclosure.omitted_interactive_demos`);
+        fail("G3", `$.catalog / $.disclosure`, `Uncovered ${f.role} file "${f.path}": cite it in flow.nodes[].assets, a catalog item's source_ref, or disclosure.omitted_interactive_demos`);
       }
     }
   } else {
@@ -311,9 +425,15 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null } = {}) {
     }
     const sub = liveCase.subtabs || {};
     const hasAudit = ["before", "findings", "after", "handoff"].every((k) => Boolean(sub[k]));
-    const real = liveCase.real || null;
-    if (!hasAudit && !real) {
-      fail("G6", "liveCase", "Live case must provide either subtabs.{before,findings,after,handoff} or a real case block");
+    const realCases = listRealCases(liveCase);
+    if (!hasAudit && !realCases.length) {
+      fail("G6", "liveCase", "Live case must provide either subtabs.{before,findings,after,handoff} or a real case block (real / cases[])");
+    }
+    if (realCases.length > 3) {
+      fail("G6", "liveCase.cases", `Too many real cases (${realCases.length}); keep at most 3 so the page stays small`);
+    }
+    if (realCases.length && !liveCase.direction_choice) {
+      warn("G6", "liveCase.direction_choice", "No record of how the case direction was chosen; set direction_choice to the user's pick or \"default\"");
     }
     if (hasAudit) {
       for (const side of ["before", "after"]) {
@@ -333,21 +453,37 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null } = {}) {
         }
       }
     }
-    if (real) {
+    realCases.forEach((real, idx) => {
+      const at = (key) => (liveCase.cases?.length ? `liveCase.cases[${idx}].${key}` : `liveCase.real.${key}`);
       if (!["html", "image"].includes(real.medium)) {
-        fail("G6", "liveCase.real.medium", `real.medium must be "html" or "image", got ${JSON.stringify(real.medium)}`);
+        fail("G6", at("medium"), `real.medium must be "html" or "image", got ${JSON.stringify(real.medium)}`);
       }
       if (real.medium === "html" && !String(real.html || "").trim()) {
-        fail("G6", "liveCase.real.html", "real.medium=\"html\" requires non-empty real.html");
+        fail("G6", at("html"), 'real.medium="html" requires non-empty real.html');
       }
       if (real.medium === "image" && !Array.isArray(real.images)) {
-        fail("G6", "liveCase.real.images", "real.medium=\"image\" requires an images array");
+        fail("G6", at("images"), 'real.medium="image" requires an images array');
+      }
+      if (real.medium === "html" && Buffer.byteLength(String(real.html || ""), "utf-8") > 400_000) {
+        warn("G6", at("html"), "Real case HTML is over 400 KB; strip embedded images/fonts before embedding so the page stays light");
       }
       const html = String(real.html || "");
       if (/https?:\/\//i.test(html) && /<(script|link|iframe)\b[^>]+src\s*=\s*["']https?:/i.test(html)) {
-        warn("G6", "liveCase.real.html", "Real case references external script/link/iframe; offline rendering may be incomplete");
+        warn("G6", at("html"), "Real case references external script/link/iframe; offline rendering may be incomplete");
       }
-    }
+      (Array.isArray(real.parts) ? real.parts : []).forEach((p, pi) => {
+        if (!p?.id || !String(p.html || "").trim()) {
+          fail("G6", `${at("parts")}[${pi}]`, 'A case part needs an "id" and non-empty "html"');
+        }
+      });
+      // Reader-facing case text must be plain language, like the rest of the page.
+      const prose = [real.brief, real.notes, real.limits, ...(real.basis || [])].filter((x) => typeof x === "string");
+      prose.forEach((text, ti) => {
+        if (ENGLISH_RUN.test(text)) {
+          warn("G6", at(ti === 0 ? "brief" : "text"), `Case text contains an untranslated English sentence; translate it and cite the step number instead (starts: "${text.slice(0, 40)}…")`);
+        }
+      });
+    });
   }
 
   return {
