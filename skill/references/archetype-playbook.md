@@ -49,15 +49,20 @@ to `meta.secondary_archetypes`.
   `script_checked` / `verified_loop` only when scripts really check something);
   `verdict.read_only` is usually `true`. `verdict.caveat` names the task where
   the full process is overkill (e.g. changing one button on an admin form).
+- **`miss` scenario:** a rulebook rarely refuses outright; its boundary is the
+  task the caveat names — the Skill declines the full process there and points
+  to the light fix.
 - **Rule levels:** `redline` only for the source's own NEVER / MUST NOT /
   严禁 / 底线 lines; `checked` for anything a script measures (contrast,
   overflow, state coverage); `required` for mandatory steps; everything else
   `advice`. Add `do_dont` to every redline — one concrete wrong way, one
   concrete right way.
 - **Live case stage:** `before_after`. The baseline (same brief, no Skill) is
-  mandatory here: it is the whole proof. Tie `baseline.markers` to `findings`
-  and fill `metrics_table` with numbers a reader can verify (colours, contrast
-  ratios, emoji count).
+  mandatory here: it is the whole proof. Produce it by running the same brief
+  without the Skill — never write a baseline by hand. An imported case has none:
+  see `live-case-guide.md` → "Imported cases". Tie `baseline.markers` to
+  `findings` and fill `metrics_table` with numbers a reader can verify (colours,
+  contrast ratios, emoji count).
 - **Pitfall:** labelling every rule `redline`. Redlines that are merely
   preferences destroy the reader's trust in the first screen.
 
@@ -65,7 +70,9 @@ to `meta.secondary_archetypes`.
 
 - **Detect:** a `templates/`, `themes/`, `presets/` or `styles/` folder; four
   or more parallel style or layout sections; an enumeration table of options.
-  `verdict_signals.preset_candidates.count >= 4` confirms it. Not this
+  `verdict_signals.preset_candidates.count >= 4` confirms it — the count only
+  looks at folder and file names, so count the real options in the source.
+  Not this
   archetype when the options are sub-commands that do different jobs rather
   than looks to pick from (that is `skill_suite`), or when the folder offers
   only one way of doing things (plain rules — `taste_filter`).
@@ -150,7 +157,8 @@ to `meta.secondary_archetypes`.
   `env_toggles` entry and a `setup.requires` item on another archetype.
 - **First screen:** a pre-flight environment checklist — what to install, which
   key to set, which MCP to enable, what permissions it asks for. This block
-  sits at the top of "how to use it correctly".
+  sits at the top of "how to use it correctly" and is drawn from
+  `verdict.setup.requires`, `meta.permissions` and `overview.deps`; fill those.
 - **Rule levels:** `required` for setup and auth steps, `checked` for what the
   tool reports back, `redline` for the Skill's own safety bans.
 - **Live case stage:** `terminal_trace` — real commands with real

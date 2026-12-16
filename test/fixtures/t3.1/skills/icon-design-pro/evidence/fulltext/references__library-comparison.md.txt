@@ -1,0 +1,157 @@
+  1 | ---
+  2 | title: Library Comparison
+  3 | description: Detailed comparison of Lucide, Heroicons, and Phosphor icon libraries with installation, usage, and bundle size analysis
+  4 | tags: [lucide, heroicons, phosphor, comparison, bundle-size, tree-shaking]
+  5 | ---
+  6 | 
+  7 | # Library Comparison
+  8 | 
+  9 | Detailed comparison of Lucide, Heroicons, and Phosphor icon libraries.
+ 10 | 
+ 11 | ## Overview
+ 12 | 
+ 13 | | Feature            | Lucide            | Heroicons                       | Phosphor                |
+ 14 | | ------------------ | ----------------- | ------------------------------- | ----------------------- |
+ 15 | | **Icons**          | 1,600+            | 316                             | 7,000+                  |
+ 16 | | **Weights**        | 1                 | 4 (outline, solid, mini, micro) | 6 (thin to fill)        |
+ 17 | | **Package**        | `lucide-react`    | `@heroicons/react`              | `@phosphor-icons/react` |
+ 18 | | **Size (gzip)**    | ~5KB per icon set | ~3KB                            | ~7KB                    |
+ 19 | | **Tree-shakeable** | Yes               | Yes                             | Yes                     |
+ 20 | | **License**        | ISC               | MIT                             | MIT                     |
+ 21 | | **Origin**         | Fork of Feather   | Tailwind Labs                   | Independent             |
+ 22 | 
+ 23 | ## Lucide (Default Recommendation)
+ 24 | 
+ 25 | Best for React/Vue/Svelte projects, general-purpose applications, and teams familiar with Feather Icons.
+ 26 | 
+ 27 | ```bash
+ 28 | npm install lucide-react
+ 29 | ```
+ 30 | 
+ 31 | ```tsx
+ 32 | import { Home, Settings, User } from 'lucide-react'
+ 33 | 
+ 34 | <Home className="w-6 h-6" />
+ 35 | <Settings className="w-6 h-6" strokeWidth={1.5} />
+ 36 | ```
+ 37 | 
+ 38 | Strengths: Large library with frequent updates, excellent React integration, PascalCase component names, customizable stroke width, dynamic loading via `lucide-react/dynamic`.
+ 39 | 
+ 40 | ### Dynamic Icon Loading
+ 41 | 
+ 42 | For icons loaded by name (from database, CMS, etc.), use the `DynamicIcon` component. Not recommended for static usage due to build performance impacts:
+ 43 | 
+ 44 | ```tsx
+ 45 | import { DynamicIcon } from 'lucide-react/dynamic';
+ 46 | 
+ 47 | <DynamicIcon name="camera" color="red" size={48} />;
+ 48 | ```
+ 49 | 
+ 50 | ### Custom Icons from @lucide/lab
+ 51 | 
+ 52 | Use the generic `Icon` component to render experimental icons from `@lucide/lab`:
+ 53 | 
+ 54 | ```tsx
+ 55 | import { Icon } from 'lucide-react';
+ 56 | import { coconut } from '@lucide/lab';
+ 57 | 
+ 58 | <Icon iconNode={coconut} size={24} />;
+ 59 | ```
+ 60 | 
+ 61 | Limitations: No weight variations (outline only), some inconsistency from community contributions.
+ 62 | 
+ 63 | ## Heroicons
+ 64 | 
+ 65 | Best for Tailwind CSS projects, minimal aesthetic, and projects using Tailwind UI components.
+ 66 | 
+ 67 | ```bash
+ 68 | npm install @heroicons/react
+ 69 | ```
+ 70 | 
+ 71 | ```tsx
+ 72 | import { HomeIcon } from '@heroicons/react/24/outline';
+ 73 | import { HomeIcon } from '@heroicons/react/24/solid';
+ 74 | import { HomeIcon } from '@heroicons/react/20/solid';
+ 75 | import { HomeIcon } from '@heroicons/react/16/solid';
+ 76 | 
+ 77 | <HomeIcon className="w-6 h-6" />;
+ 78 | ```
+ 79 | 
+ 80 | Strengths: Official Tailwind integration, consistent design, four styles per icon (outline, solid, mini, micro), three sizes (16, 20, 24px).
+ 81 | 
+ 82 | Limitations: Smaller library (316 icons), verbose import paths.
+ 83 | 
+ 84 | ## Phosphor
+ 85 | 
+ 86 | Best for weight variations (thin, light, regular, bold, fill, duotone), large icon needs, and design-heavy projects.
+ 87 | 
+ 88 | ```bash
+ 89 | npm install @phosphor-icons/react
+ 90 | ```
+ 91 | 
+ 92 | ```tsx
+ 93 | import { House, Gear, User } from '@phosphor-icons/react'
+ 94 | 
+ 95 | <House size={24} />
+ 96 | <House size={24} weight="thin" />
+ 97 | <House size={24} weight="bold" />
+ 98 | <House size={24} weight="fill" />
+ 99 | <House size={24} weight="duotone" />
+100 | ```
+101 | 
+102 | Strengths: Largest library (7,000+ icons), 6 weight variations per icon, consistent design language, unique duotone variant.
+103 | 
+104 | Limitations: Larger bundle if using multiple weights, less React-ecosystem adoption.
+105 | 
+106 | ## Tree-Shaking Patterns
+107 | 
+108 | All three libraries support tree-shaking with specific imports:
+109 | 
+110 | ```tsx
+111 | import { Home, User, Settings } from 'lucide-react';
+112 | import { HomeIcon, UserIcon } from '@heroicons/react/24/outline';
+113 | import { House, User, Gear } from '@phosphor-icons/react';
+114 | ```
+115 | 
+116 | Never use wildcard imports -- they bundle all icons:
+117 | 
+118 | ```tsx
+119 | import * as Icons from 'lucide-react';
+120 | const Icon = Icons[iconName];
+121 | ```
+122 | 
+123 | Use an explicit map instead:
+124 | 
+125 | ```tsx
+126 | import { Home, User, Settings, type LucideIcon } from 'lucide-react';
+127 | 
+128 | const ICON_MAP: Record<string, LucideIcon> = {
+129 |   home: Home,
+130 |   user: User,
+131 |   settings: Settings,
+132 | };
+133 | 
+134 | const Icon = ICON_MAP[iconName];
+135 | ```
+136 | 
+137 | ## Bundle Size (20 Icons)
+138 | 
+139 | | Library                  | Bundle Impact |
+140 | | ------------------------ | ------------- |
+141 | | Lucide                   | ~15KB         |
+142 | | Heroicons                | ~12KB         |
+143 | | Phosphor (single weight) | ~18KB         |
+144 | | Phosphor (6 weights)     | ~100KB        |
+145 | 
+146 | ## Recommendation Matrix
+147 | 
+148 | | Project Type                   | Recommended Library |
+149 | | ------------------------------ | ------------------- |
+150 | | React + Tailwind               | Heroicons or Lucide |
+151 | | React general                  | Lucide              |
+152 | | Vue/Svelte                     | Lucide              |
+153 | | Design-heavy, brand-consistent | Phosphor            |
+154 | | Minimal bundle size            | Heroicons           |
+155 | | Maximum icon variety           | Phosphor            |
+156 | | Legacy Feather migration       | Lucide              |
+157 | 

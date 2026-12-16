@@ -1,0 +1,379 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { validateSkillIr, ENUMS, IR_FIELDS } from "../src/validator.mjs";
+
+// T3.1: the Skill's documentation and the engine must say the same thing. A model that has only
+// read skill/ wrote forty-odd wrong field shapes into every IR while `validate` stayed green,
+// because the shapes lived only in the renderer. These tests pin the field reference
+// (skill/references/ir-fields.md) to the validator both ways, and keep the four bootstrap
+// samples (test/fixtures/t3.1) validating and building exactly as the Skill documents.
+
+const REPO_ROOT = resolve(import.meta.dirname, "..");
+const SKILL_DIR = join(REPO_ROOT, "skill");
+const FIXTURE_DIR = join(REPO_ROOT, "test", "fixtures", "t3.1");
+
+// Line endings differ between a fresh checkout and this working tree (core.autocrlf).
+const readText = (file) => readFileSync(file, "utf-8").replace(/\r\n/g, "\n");
+const FIELDS_MD = readText(join(SKILL_DIR, "references", "ir-fields.md"));
+const LIVE_CASE_MD = readText(join(SKILL_DIR, "references", "live-case-guide.md"));
+const SKILL_MD = readText(join(SKILL_DIR, "SKILL.md"));
+
+// ---- markdown table reader: a table is a `|` line, a `|---|` line, then `|` rows ----
+const cells = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
+function parseTables(text) {
+  const out = [];
+  const lines = text.split("\n");
+  let heading = "";
+  for (let i = 0; i < lines.length; i++) {
+    const h = lines[i].match(/^(#{2,4})\s+(.*)$/);
+    if (h) heading = h[2].trim();
+    if (/^\|/.test(lines[i]) && i + 1 < lines.length && /^\|\s*:?-{2,}/.test(lines[i + 1])) {
+      const header = cells(lines[i]);
+      const rows = [];
+      let j = i + 2;
+      for (; j < lines.length && /^\|/.test(lines[j]); j++) rows.push(cells(lines[j]));
+      out.push({ heading, header, rows });
+      i = j - 1;
+    }
+  }
+  return out;
+}
+// A section is named by its first backticked token (`overview.how_to_use`), or by its title.
+const sectionKey = (heading) => (heading.match(/`([^`]+)`/)?.[1] || heading.replace(/^\d+(\.\d+)*\.?\s+/, "")).trim();
+const ticked = (s) => [...s.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+const sorted = (a) => [...a].sort();
+
+// Objects the validator deliberately does not check for unknown fields; their allowed keys are
+// pinned here instead, so the reference is complete for them too.
+const PINNED_FIELDS = {
+  "Top level": ["schema_version", "theme_default", "meta", "verdict", "overview", "flow", "catalog", "glossary", "env_toggles", "presets", "disclosure", "audit", "related", "forks", "doc", "design_guide"],
+  meta: ["id", "name", "archetype", "secondary_archetypes", "category", "token_budget", "permissions", "tagline", "slug", "install", "url", "gh", "tags", "design_id", "summary", "owner", "group", "tier", "installs", "installs_text", "labels", "source", "snapshot_date", "repo_url"],
+  flow: ["topology", "mascot", "nodes", "edges", "scenarios"],
+  audit: ["files"],
+  "audit.files[]": ["path", "role", "bytes", "tokens", "line_count"],
+  related: ["id", "name", "note", "href"],
+};
+
+// Compares every `| Field | … |` table with the keys allowed for that object. Returns the
+// problems, so the same logic can prove it catches a drift.
+function fieldTableProblems(markdown) {
+  const problems = [];
+  const seen = new Set();
+  for (const t of parseTables(markdown).filter((x) => x.header[0] === "Field")) {
+    const key = sectionKey(t.heading);
+    const allowed = IR_FIELDS[key] ?? PINNED_FIELDS[key];
+    if (!allowed) {
+      problems.push(`${t.heading}: no allowed-key list for "${key}"`);
+      continue;
+    }
+    if (seen.has(key)) problems.push(`${key}: two Field tables`);
+    seen.add(key);
+    const documented = sorted(new Set(t.rows.flatMap((r) => ticked(r[0]))));
+    for (const name of documented.filter((n) => !allowed.includes(n))) problems.push(`${key}: documented "${name}" is not allowed by the validator`);
+    for (const name of allowed.filter((n) => !documented.includes(n))) problems.push(`${key}: allowed "${name}" is not documented`);
+  }
+  for (const key of Object.keys(IR_FIELDS)) if (!seen.has(key)) problems.push(`${key}: no Field table`);
+  return problems;
+}
+
+test("T3.1 docs: every Field table in ir-fields.md matches the validator's allowed keys, both ways", () => {
+  const problems = fieldTableProblems(FIELDS_MD);
+  assert.deepEqual(problems, [], problems.join("\n"));
+  // Sixteen of the tables come straight from the validator; the rest are pinned above.
+  assert.equal(Object.keys(IR_FIELDS).length, 16);
+  assert.equal(parseTables(FIELDS_MD).filter((x) => x.header[0] === "Field").length, Object.keys(IR_FIELDS).length + Object.keys(PINNED_FIELDS).length);
+});
+
+test("T3.1 docs: the Field-table check itself catches a drift (mutation)", () => {
+  const renamed = FIELDS_MD.replace("| `action` |", "| `title` |");
+  assert.notEqual(renamed, FIELDS_MD, "the reference must contain the step `action` row");
+  const p1 = fieldTableProblems(renamed);
+  assert.ok(p1.some((p) => p.includes('documented "title" is not allowed')), p1.join("\n"));
+  assert.ok(p1.some((p) => p.includes('allowed "action" is not documented')), p1.join("\n"));
+  const invented = FIELDS_MD.replace("| `deps` | string |", "| `deps` | string |\n| `preflight` | array |");
+  const p2 = fieldTableProblems(invented);
+  assert.ok(p2.some((p) => p.includes('documented "preflight" is not allowed')), p2.join("\n"));
+
+  const dropped = FIELDS_MD.replace(/\| `quotes` \|[^\n]*\n/, "");
+  const p3 = fieldTableProblems(dropped);
+  assert.ok(p3.some((p) => p.includes('overview: allowed "quotes" is not documented')), p3.join("\n"));
+});
+
+// Which ENUMS set each documented enum path belongs to.
+const ENUM_KEY = {
+  theme_default: "theme_default",
+  "meta.archetype": "archetype",
+  "meta.secondary_archetypes[]": "archetype",
+  "meta.category": "category",
+  "verdict.rigor.tier": "rigorTier",
+  "verdict.token_cost.tier": "tokenTier",
+  "verdict.setup.tier": "setupTier",
+  "flow.topology": "topology",
+  "flow.mascot": "mascot",
+  "flow.nodes[].stage": "stage",
+  "flow.nodes[].kind": "nodeKind",
+  "flow.scenarios[].outcome": "outcome",
+  "flow.scenarios[].output.kind": "outputKind",
+  "catalog[].items[].level": "ruleLevel",
+  "disclosure.live_case_status": "liveCaseStatus",
+  "presets.kind": "presetsKind",
+  "cases[].kind": "caseKind",
+  "artifact.medium": "artifactMedium",
+  "findings[].severity": "findingSeverity",
+  "prompt_breakdown[].kind": "promptPartKind",
+  "dialogue_turns[].role": "dialogueRole",
+};
+
+function enumProblems(...markdowns) {
+  const problems = [];
+  const tables = markdowns.flatMap(parseTables).filter((x) => x.header[0] === "Enum");
+  const covered = new Set();
+  for (const row of tables.flatMap((t) => t.rows)) {
+    const name = ticked(row[0])[0];
+    const key = ENUM_KEY[name];
+    if (!key) {
+      problems.push(`${name}: not a validator enum`);
+      continue;
+    }
+    covered.add(key);
+    const documented = sorted(ticked(row[1])).join("|");
+    const allowed = sorted(ENUMS[key]).join("|");
+    if (documented !== allowed) problems.push(`${name}: documented [${documented}] != validator [${allowed}]`);
+  }
+  // `severity` is the v1.0 rule tag that `level` replaced; it is undocumented on purpose.
+  for (const key of Object.keys(ENUMS)) {
+    if (key !== "severity" && !covered.has(key)) problems.push(`ENUMS.${key} is in no Enum table`);
+  }
+  return problems;
+}
+
+test("T3.1 docs: the Enum tables list exactly the validator's legal values, and every enum is documented", () => {
+  const problems = enumProblems(FIELDS_MD, LIVE_CASE_MD);
+  assert.deepEqual(problems, [], problems.join("\n"));
+});
+
+test("T3.1 docs: the enum check catches a value that drifts (mutation)", () => {
+  const kindRow = "| `flow.nodes[].kind` | `llm` / `script` / `ref` / `gate` / `human` / `filter` / `ext` |";
+  const shortened = FIELDS_MD.replace(kindRow, "| `flow.nodes[].kind` | `llm` / `script` |");
+  assert.notEqual(shortened, FIELDS_MD, "the reference must contain the node kind enum row");
+  const p1 = enumProblems(shortened, LIVE_CASE_MD);
+  assert.ok(p1.some((p) => p.startsWith("flow.nodes[].kind:")), p1.join("\n"));
+
+  const mascotRow = "| `flow.mascot` | `cat` / `pulse` / `none` |\n";
+  const dropped = FIELDS_MD.replace(mascotRow, "");
+  assert.notEqual(dropped, FIELDS_MD);
+  const p2 = enumProblems(dropped, LIVE_CASE_MD);
+  assert.ok(p2.some((p) => p.includes("ENUMS.mascot is in no Enum table")), p2.join("\n"));
+});
+
+test("T3.1 docs: the minimal skeleton in ir-fields.md validates with 0 errors", () => {
+  const blocks = [...FIELDS_MD.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => m[1]);
+  assert.equal(blocks.length, 1, "one skeleton block");
+  const skeleton = JSON.parse(blocks[0]);
+  const res = validateSkillIr(skeleton);
+  assert.deepEqual(res.errors, [], res.errors.map((e) => `${e.path}: ${e.message}`).join("\n"));
+  // Without a manifest the only warning is that G2/G3 were skipped.
+  assert.deepEqual(res.warnings.filter((w) => !w.message.startsWith("No --manifest")), []);
+});
+
+test("T3.1 docs: SKILL.md points at every reference file, and at the field reference from Step 2", () => {
+  for (const file of readdirSync(join(SKILL_DIR, "references")).filter((f) => f.endsWith(".md"))) {
+    assert.ok(SKILL_MD.includes(`references/${file}`), `SKILL.md never mentions references/${file}`);
+  }
+  assert.match(SKILL_MD, /Step 2[\s\S]*?references\/ir-fields\.md/, "Step 2 must load ir-fields.md");
+});
+
+// ---- Part D: the four bootstrap samples (test/fixtures/t3.1/skills) ----
+// Four fresh models wrote these IRs with nothing but the finished Skill documentation, after the
+// field reference and the validator were fixed. They are the baseline for "what the docs produce":
+// each one must keep validating with 0 errors and 0 warnings against its own evidence, build, and
+// sit in one gallery. When a documentation change is meant to change them, regenerate on purpose
+// and update the fixture — never loosen these tests.
+import { existsSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { buildSkillHtml } from "../src/builder.mjs";
+import { buildGallery } from "../src/gallery.mjs";
+import { generateCardSvg } from "../src/card-svg.mjs";
+import { computeLayout } from "../src/layout/index.mjs";
+
+const SKILLS_DIR = join(FIXTURE_DIR, "skills");
+const SAMPLES = {
+  "icon-design-pro": { archetype: "template_pack", topology: "router", liveCase: false, presets: 12 },
+  "high-end-visual-design": { archetype: "taste_filter", topology: "pipeline", liveCase: true, presets: 0 },
+  paintskills: { archetype: "tool_bridge", topology: "pipeline", liveCase: false, presets: 0 },
+  "frontend-design": { archetype: "taste_filter", topology: "pipeline", liveCase: true, presets: 0 },
+};
+const NAMES = Object.keys(SAMPLES);
+const loadJson = (file) => JSON.parse(readText(file));
+const loadSample = (name) => {
+  const dir = join(SKILLS_DIR, name);
+  return {
+    dir,
+    expect: SAMPLES[name],
+    ir: loadJson(join(dir, "skill-ir.json")),
+    manifest: loadJson(join(dir, "evidence", "scan-manifest.json")),
+    liveCase: SAMPLES[name].liveCase ? loadJson(join(dir, "live-case.json")) : null,
+  };
+};
+
+test("T3.1 samples: the fixture holds the four bootstrap samples, nothing else", () => {
+  assert.deepEqual(readdirSync(SKILLS_DIR).sort(), sorted(NAMES));
+  for (const name of NAMES) {
+    for (const file of ["skill-ir.json", "evidence/scan-manifest.json", "evidence/outline.json", "evidence/coverage.json"]) {
+      assert.ok(existsSync(join(SKILLS_DIR, name, file)), `${name}: ${file} missing`);
+    }
+    assert.equal(existsSync(join(SKILLS_DIR, name, "snippets.json")), false, `${name}: snippets are not part of the fixture`);
+  }
+});
+
+test("T3.1 samples: each validates with 0 errors and 0 warnings against its own evidence", () => {
+  for (const name of NAMES) {
+    const s = loadSample(name);
+    const res = validateSkillIr(s.ir, { manifest: s.manifest, liveCase: s.liveCase, evidenceDir: join(s.dir, "evidence") });
+    assert.deepEqual(res.errors, [], `${name}\n${res.errors.map((e) => `[${e.gate}] ${e.path}: ${e.message}`).join("\n")}`);
+    assert.deepEqual(res.warnings, [], `${name}\n${res.warnings.map((w) => `[${w.gate}] ${w.path}: ${w.message}`).join("\n")}`);
+  }
+});
+
+test("T3.1 samples: every v1.1 field the page reads is present with the documented shape", () => {
+  const isStrings = (v) => Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string" && x.trim());
+  for (const name of NAMES) {
+    const { ir, expect } = loadSample(name);
+    assert.equal(ir.schema_version, "1.1", name);
+    assert.equal(ir.meta.archetype, expect.archetype, `${name}: archetype`);
+    assert.equal(ir.flow.topology, expect.topology, `${name}: topology`);
+    assert.ok(ENUMS.category.has(ir.meta.category), `${name}: category`);
+    for (const [tier, key] of [["rigor", "rigorTier"], ["token_cost", "tokenTier"], ["setup", "setupTier"]]) {
+      assert.ok(ENUMS[key].has(ir.verdict?.[tier]?.tier), `${name}: verdict.${tier}.tier`);
+      assert.ok(typeof ir.verdict[tier].label === "string" && ir.verdict[tier].label.trim(), `${name}: verdict.${tier}.label`);
+    }
+    assert.equal(typeof ir.verdict.read_only, "boolean", `${name}: verdict.read_only`);
+    assert.ok(Array.isArray(ir.verdict.setup.requires), `${name}: verdict.setup.requires`);
+    assert.ok(Array.isArray(ir.env_toggles), `${name}: env_toggles is always present`);
+    const o = ir.overview;
+    assert.ok(isStrings([o?.lead]), `${name}: overview.lead`);
+    for (const key of ["how_it_works", "when_to_use", "not_for"]) assert.ok(isStrings(o?.[key]), `${name}: overview.${key}`);
+    assert.ok(Array.isArray(o?.what_it_does) && o.what_it_does.every((x) => typeof x?.title === "string" && typeof x?.body === "string"), `${name}: overview.what_it_does[]`);
+    assert.ok(isStrings(o?.how_to_use?.prompts), `${name}: overview.how_to_use.prompts`);
+    assert.ok(Array.isArray(o?.how_to_use?.inputs) && o.how_to_use.inputs.every((x) => typeof x?.name === "string" && typeof x?.desc === "string"), `${name}: overview.how_to_use.inputs[]`);
+    assert.ok(isStrings(o?.quality_and_output?.deliverables), `${name}: overview.quality_and_output.deliverables`);
+    for (const group of ir.catalog) {
+      for (const item of group.items) {
+        assert.ok(ENUMS.ruleLevel.has(item.level), `${name}: catalog item "${item.title}" has no legal level`);
+        assert.ok(typeof item.summary === "string" && item.summary.trim(), `${name}: catalog item "${item.title}" has no summary`);
+      }
+    }
+    for (const scenario of ir.flow.scenarios) {
+      assert.ok(ENUMS.outcome.has(scenario.outcome), `${name}: ${scenario.id} outcome`);
+      assert.ok(ENUMS.outputKind.has(scenario.output?.kind), `${name}: ${scenario.id} output kind`);
+      for (const step of scenario.steps) {
+        assert.ok(typeof step.action === "string" && step.action.trim(), `${name}: ${scenario.id} step at ${step.node} has no action (the timeline title)`);
+        // `title` on a step is the shape mistake of the first run: the page reads `action`, so a
+        // step carrying it is a sign that someone hand-edited the fixture.
+        assert.ok(!("title" in step), `${name}: ${scenario.id} step at ${step.node} still carries a legacy \`title\``);
+      }
+    }
+    assert.ok(ir.flow.scenarios.some((x) => x.outcome === "hit") && ir.flow.scenarios.some((x) => x.outcome === "miss"), `${name}: needs a hit and a miss scenario`);
+  }
+});
+
+test("T3.1 samples: the archetype-specific blocks are there", () => {
+  const icon = loadSample("icon-design-pro");
+  assert.ok(icon.ir.presets?.items?.length >= 4, "a template_pack ships a preset catalogue");
+  assert.equal(icon.ir.presets.items.length, icon.expect.presets);
+  for (const item of icon.ir.presets.items) {
+    assert.ok(typeof item.id === "string" && typeof item.name === "string" && typeof item.summary === "string", `preset ${item.id}`);
+  }
+  for (const name of ["high-end-visual-design", "frontend-design"]) {
+    const s = loadSample(name);
+    assert.equal(s.ir.disclosure.live_case_status, "optional_attached", `${name}: an attached case says so`);
+    assert.ok(s.ir.disclosure.imported_from?.source, `${name}: a case brought in by import-design names its source`);
+    assert.equal(s.liveCase.assets_mode, "external", `${name}: the case declares external assets`);
+    const assets = new Set();
+    for (const c of s.liveCase.cases) {
+      assert.ok(ENUMS.caseKind.has(c.kind), `${name}: case ${c.id} kind`);
+      assert.ok(ENUMS.artifactMedium.has(c.artifact?.medium), `${name}: case ${c.id} artifact.medium`);
+      for (const v of [c.artifact?.html_src, ...(c.process_parts || []).map((p) => p.html_src)]) if (typeof v === "string") assets.add(v);
+    }
+    if (typeof s.liveCase.hero_preview?.thumb === "string") assets.add(s.liveCase.hero_preview.thumb);
+    assert.ok(assets.size > 0, `${name}: the case must reference its own artifact`);
+    for (const a of assets) assert.ok(existsSync(join(s.dir, a)), `${name}: ${a} is not in the fixture`);
+  }
+  const fe = loadSample("frontend-design");
+  assert.deepEqual(fe.ir.env_toggles.map((t) => t.id), ["browser"], "the optional screenshot step is declared as a toggle");
+  const toggleIds = new Set(fe.ir.env_toggles.map((t) => t.id));
+  for (const node of fe.ir.flow.nodes) if (node.requires_env) assert.ok(toggleIds.has(node.requires_env), `node ${node.id} requires an undeclared toggle`);
+  // A step that depends on a switch names it in `skip_when_env` or in `edge_by_env[].when`.
+  for (const scenario of fe.ir.flow.scenarios) {
+    for (const step of scenario.steps) {
+      for (const cond of [step.skip_when_env, ...(step.edge_by_env || []).map((v) => v.when)]) {
+        if (cond) for (const id of Object.keys(cond)) assert.ok(toggleIds.has(id), `${scenario.id} step at ${step.node} depends on the undeclared toggle "${id}"`);
+      }
+    }
+  }
+  assert.ok(fe.ir.flow.scenarios.some((s) => s.steps.some((st) => st.skip_when_env)), "a step really is skipped when the switch is off");
+});
+
+test("T3.1 samples: the lessons of the regression run stay true (quotes, canvas labels, card header)", () => {
+  for (const name of NAMES) {
+    const { ir } = loadSample(name);
+    // `overview.quotes` is shown as plain text: whole sentences, never Markdown source.
+    for (const q of ir.overview.quotes || []) {
+      assert.ok(!/\*\*|^\s*\d+\.\s|\n/.test(q), `${name}: quote is not a clean sentence: ${q.slice(0, 40)}`);
+    }
+    // Every labelled arrow sits off the node boxes (T3.1-V3).
+    assert.deepEqual(computeLayout(ir.flow).labelCollisions, [], `${name}: an edge label is drawn over a node`);
+    // README card: the id badge starts after the title text, never on top of it (T3.1-V2).
+    const svg = generateCardSvg(ir);
+    const titleX = Number(svg.match(/<text x="([\d.]+)" y="40" [^>]*font-size="20"/)?.[1]);
+    const badgeX = Number(svg.match(/<rect x="([\d.]+)" y="21" width="[\d.]+" height="24"/)?.[1]);
+    const title = ir.meta.name || "Skill";
+    let titleW = 0;
+    for (const ch of title) titleW += ch.codePointAt(0) > 0x2e7f ? 20 : 12;
+    assert.equal(titleX, 76, `${name}: card title x`);
+    assert.ok(badgeX >= 76 + titleW + 10 - 0.01, `${name}: card id badge at ${badgeX} overlaps the title (${titleW}px wide)`);
+  }
+});
+
+test("T3.1 samples: each builds, and the four make one gallery", async () => {
+  const tmp = await mkdtemp(join(tmpdir(), "ps-t31-samples-"));
+  try {
+    for (const name of NAMES) {
+      const s = loadSample(name);
+      const casePath = s.liveCase ? join(s.dir, "live-case.json") : undefined;
+      const built = await buildSkillHtml({
+        irPath: join(s.dir, "skill-ir.json"),
+        ...(casePath ? { casePath } : {}),
+        outPath: join(tmp, `${name}.html`),
+        cardPath: join(tmp, `${name}-card.svg`),
+      });
+      const html = readText(join(tmp, `${name}.html`));
+      assert.ok(html.length > 200_000, `${name}: the page is a self-contained guide`);
+      assert.ok(html.includes(`<title>`) && html.includes("flowSvg"), `${name}: page shell`);
+      assert.ok(existsSync(join(tmp, `${name}-card.svg`)), `${name}: README card`);
+      if (s.liveCase) {
+        assert.equal(built.assetsMode, "external", `${name}: the case's declared mode is followed`);
+        for (const c of s.liveCase.cases) assert.ok(existsSync(join(tmp, c.artifact.html_src)), `${name}: ${c.artifact.html_src} copied next to the page`);
+      }
+    }
+    const site = await buildGallery(SKILLS_DIR, join(tmp, "site"));
+    assert.equal(site.count, NAMES.length);
+    assert.ok(existsSync(join(site.outDir, "index.html")), "gallery home");
+    const index = loadJson(join(site.outDir, "gallery-index.json"));
+    assert.deepEqual(index.map((e) => e.id).sort(), sorted(NAMES));
+    for (const name of NAMES) {
+      assert.ok(existsSync(join(site.outDir, name, "index.html")), `${name}: gallery page`);
+      assert.ok(existsSync(join(site.outDir, name, "card.svg")), `${name}: gallery card`);
+    }
+    for (const name of NAMES) {
+      const entry = site.entries.find((e) => JSON.stringify(e).includes(name));
+      assert.ok(entry, `${name}: has a gallery-index entry`);
+      assert.equal(entry.archetype, SAMPLES[name].archetype, `${name}: gallery entry archetype`);
+    }
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});

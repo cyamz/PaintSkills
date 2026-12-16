@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>晨野 · 手冲豆季订</title>
+<style>
+
+/* ---------- 落地页令牌：色 / 字 / 版式 ---------- */
+:root{
+  --paper:#F3F5F0;        /* 杯白：偏冷的纸面，不是暖米色 */
+  --ink:#1F2A24;          /* 叶墨：正文与冲煮卡底色 */
+  --muted:#5B675C;        /* 梗绿：次级文字 */
+  --rule:#C9D1BE;         /* 生豆青：分隔线、等高线 */
+  --cherry:#B7301C;       /* 樱桃红：唯一强调色 */
+  --cherry-bright:#E8604A;/* 深底上的樱桃红 */
+  --card-text:#E9EDE3;
+  --card-muted:#A9B7A6;
+  --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun","STSong",serif;
+  --sans:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Helvetica Neue",Arial,sans-serif;
+  --mono:"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+.page{max-width:1100px;margin:0 auto;padding:0 32px}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--cherry);outline-offset:3px;border-radius:2px}
+h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:-.01em;margin:0}
+h2{font-size:30px;line-height:1.3;margin:0 0 18px}
+p{margin:0 0 1em;max-width:36em}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- 导航 ---------- */
+.nav{display:flex;justify-content:space-between;align-items:baseline;gap:24px;padding:24px 0 20px;border-bottom:1px solid var(--rule)}
+.brand{font:400 24px/1 var(--serif);letter-spacing:.14em;text-decoration:none}
+.brand small{font:400 13px/1 var(--sans);letter-spacing:0;color:var(--muted);margin-left:14px}
+.nav nav{display:flex;gap:26px;flex-wrap:wrap}
+.nav nav a{font-size:15px;text-decoration:none;color:var(--muted);padding:4px 0}
+.nav nav a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:5px}
+
+/* ---------- 首屏：标题 + 本期冲煮卡 ---------- */
+.hero{display:grid;grid-template-columns:7fr 5fr;gap:56px;align-items:start;padding:48px 0 72px}
+.hero h1{font-size:clamp(40px,5.2vw,56px);line-height:1.16;margin:0 0 24px;max-width:10em;text-wrap:balance}
+.lead{font-size:18px;line-height:1.8;color:var(--ink);margin:0 0 8px}
+.cta{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:30px}
+.btn{display:inline-block;font:500 16px/1 var(--sans);padding:15px 22px;border-radius:4px;border:1.5px solid var(--cherry);background:var(--cherry);color:#fff;text-decoration:none;cursor:pointer;transition:background-color .15s,border-color .15s}
+.btn:hover{background:#962414;border-color:#962414}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--ink)}
+.btn.ghost:hover{background:var(--ink);color:var(--card-text)}
+.link{color:var(--ink);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+.link:hover{color:var(--cherry)}
+
+.brew{background:var(--ink);color:var(--card-text);border-radius:6px;padding:24px 26px 20px}
+.brew-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
+.brew-head h2{font:400 20px/1.3 var(--serif);color:var(--card-text);margin:0}
+.brew-head span{font-size:13px;color:var(--card-muted)}
+.recipe{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;margin:0 0 16px;padding-bottom:14px;border-bottom:1px solid rgba(233,237,227,.18)}
+.recipe div{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--card-muted)}
+.recipe dt{margin:0}
+.recipe dd{margin:0;font-family:var(--mono);font-size:14px;color:var(--card-text);font-variant-numeric:tabular-nums}
+.timer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.timer .clock{font:400 44px/1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.timer .status{font-size:13px;color:var(--card-muted);max-width:11em;text-align:right}
+.brew-steps{list-style:none;margin:0 0 16px;padding:0}
+.brew-step{display:grid;grid-template-columns:52px 1fr;gap:0 12px;padding:8px 0 8px 10px;border-left:2px solid transparent;color:var(--card-muted)}
+.brew-step .t{font-family:var(--mono);font-size:14px;font-variant-numeric:tabular-nums}
+.brew-step .l{font-size:15px;color:var(--card-text)}
+.brew-step .d{grid-column:2;font-size:13px}
+.brew-step.is-active{border-left-color:var(--cherry-bright);color:var(--card-text)}
+.brew-step.is-active .l{color:var(--cherry-bright)}
+.brew-step.is-done .l::after{content:"  ✓";color:var(--card-muted)}
+.brew-actions{display:flex;gap:10px;align-items:center}
+.brew .btn{border-color:var(--cherry-bright);background:var(--cherry-bright);color:var(--ink);padding:12px 18px}
+.brew .btn:hover{background:#F07C68;border-color:#F07C68}
+.brew .reset{font:400 14px/1 var(--sans);color:var(--card-muted);background:none;border:0;padding:12px 6px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.brew .reset:hover{color:var(--card-text)}
+
+/* ---------- 产地 ---------- */
+.origin{display:grid;grid-template-columns:5fr 7fr;gap:56px;padding:56px 0 64px;border-top:1px solid var(--rule)}
+.map svg{width:100%;height:auto;display:block}
+.map figcaption{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.6}
+.facts{display:grid;grid-template-columns:5em 1fr;gap:6px 18px;margin:22px 0 0;font-size:15px;line-height:1.6}
+.facts dt{color:var(--muted);margin:0}
+.facts dd{margin:0}
+.map-label{font-family:var(--mono);font-size:12px;fill:var(--muted)}
+.map-label-cn{font-family:var(--sans);font-size:12px;fill:var(--muted)}
+
+/* ---------- 四季（真实序列，所以有编号） ---------- */
+.seasons{padding:56px 0 64px;border-top:1px solid var(--rule)}
+.timeline{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:0 28px;border-top:1px solid var(--ink)}
+.timeline li{padding:18px 0 0;position:relative}
+.timeline li::before{content:"";position:absolute;top:-5px;left:0;width:9px;height:9px;border-radius:50%;background:var(--ink)}
+.timeline li.current::before{background:var(--cherry)}
+.timeline .no{font:400 30px/1 var(--serif);color:var(--muted);font-variant-numeric:tabular-nums}
+.timeline li.current .no{color:var(--cherry)}
+.timeline .when{font-size:14px;color:var(--muted);margin-left:10px}
+.timeline h3{font:400 20px/1.4 var(--serif);margin:8px 0 2px}
+.timeline .proc{font-size:14px;color:var(--muted);margin:0 0 6px}
+.timeline .flavor{font-size:15px;margin:0}
+.timeline .tag{display:inline-block;font:500 12px/1 var(--sans);color:var(--cherry);margin-left:8px;vertical-align:middle}
+.preview{margin:28px 0 0;padding-top:16px;border-top:1px solid var(--rule);font-size:15px;color:var(--muted)}
+
+/* ---------- 订阅 ---------- */
+.plans{padding:56px 0 64px;border-top:1px solid var(--rule)}
+.plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;margin-top:8px}
+.plan{border-top:3px solid var(--ink);padding:18px 0 0}
+.plan.featured{border-top-color:var(--cherry)}
+.plan .name{font-size:15px;color:var(--muted)}
+.plan .price{font:400 40px/1.1 var(--serif);margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.plan .price small{font:400 15px/1 var(--sans);color:var(--muted);margin-left:6px}
+.plan ul{margin:12px 0 18px;padding-left:1.1em;font-size:15px;line-height:1.8}
+.plan .btn{margin-bottom:8px}
+.ship-note{margin:26px 0 0;font-size:15px;color:var(--muted)}
+
+/* ---------- 常见问题 / 关于 ---------- */
+.faq{padding:56px 0 56px;border-top:1px solid var(--rule)}
+.faq details{border-bottom:1px solid var(--rule);padding:14px 0}
+.faq summary{cursor:pointer;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-family:var(--serif);color:var(--muted);font-size:20px;line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq p{margin:10px 0 0;color:var(--ink);font-size:16px}
+.about{padding:0 0 56px}
+.about p{font-size:16px}
+footer{padding:26px 0 40px;border-top:1px solid var(--rule);font-size:14px;color:var(--muted);display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+footer a{text-underline-offset:4px}
+
+
+/* ---------- 动效：只有首屏一次入场，其余由用户触发 ---------- */
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero h1{animation:rise .55s ease-out both}
+.hero .lead{animation:rise .55s .08s ease-out both}
+.hero .cta{animation:rise .55s .14s ease-out both}
+.brew{animation:rise .6s .22s ease-out both}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+
+/* ---------- 800px 不烂 ---------- */
+@media (max-width:880px){
+  .page{padding:0 20px}
+  .hero,.origin{grid-template-columns:1fr;gap:32px}
+  .hero{padding:36px 0 48px}
+  .timeline{grid-template-columns:1fr 1fr;gap:0 24px}
+  .plan-grid{grid-template-columns:1fr;gap:0}
+  .plan{margin-bottom:28px}
+  .nav{flex-direction:column;align-items:flex-start;gap:10px}
+  .facts{grid-template-columns:4.5em 1fr}
+  .map svg{max-width:560px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="nav">
+    <a class="brand" href="#top">晨野<small>手冲豆 · 一季一产地</small></a>
+    <nav aria-label="页面导航">
+      <a href="#origin">产地</a>
+      <a href="#seasons">四季</a>
+      <a href="#plans">订阅</a>
+      <a href="#faq">常见问题</a>
+    </nav>
+  </header>
+
+  <section class="hero" id="top">
+    <div>
+      <h1>第 7 期，去潞江坝。</h1>
+      <p class="lead">一季只出一个产地。这一季是云南保山潞江坝的老树铁皮卡，日晒处理，12 月 1 日在昆明烘好。一盒两包，250 克装，浅烘和中烘各一，喝的是同一块地。</p>
+      <div class="cta">
+        <a class="btn" href="#plans">订第 7 期，128 元</a>
+        <a class="link" href="#origin">先看这一季的产地故事</a>
+      </div>
+    </div>
+
+    <aside class="brew" aria-labelledby="brew-title">
+      <div class="brew-head">
+        <h2 id="brew-title">本期冲煮卡</h2>
+        <span>潞江坝 日晒</span>
+      </div>
+      <dl class="recipe">
+        <div><dt>粉</dt><dd>15 g</dd></div>
+        <div><dt>水</dt><dd>225 g</dd></div>
+        <div><dt>水温</dt><dd>92 °C</dd></div>
+        <div><dt>研磨</dt><dd>中细，像海盐</dd></div>
+        <div><dt>比例</dt><dd>1 : 15</dd></div>
+        <div><dt>总时间</dt><dd>2:10</dd></div>
+      </dl>
+      <div class="timer">
+        <div class="clock num" id="clock">00:00</div>
+        <div class="status" id="status" aria-live="polite">按下开始，跟着卡冲。</div>
+      </div>
+      <ol class="brew-steps" id="steps">
+        <li class="brew-step"><span class="t">0:00</span><span class="l">闷蒸</span><span class="d">注水 30 g，等 30 秒</span></li>
+        <li class="brew-step"><span class="t">0:30</span><span class="l">第一段</span><span class="d">注到 120 g，绕圈注水</span></li>
+        <li class="brew-step"><span class="t">1:10</span><span class="l">第二段</span><span class="d">注到 225 g，水流稳一点</span></li>
+        <li class="brew-step"><span class="t">2:10</span><span class="l">完成</span><span class="d">移开滤杯，趁热喝</span></li>
+      </ol>
+      <div class="brew-actions">
+        <button class="btn" id="start" type="button">开始计时</button>
+        <button class="reset" id="reset" type="button">重置</button>
+      </div>
+    </aside>
+  </section>
+
+  <section class="origin" id="origin">
+    <figure class="map" style="margin:0">
+      <svg viewBox="0 0 520 440" role="img" aria-labelledby="map-title map-desc">
+        <title id="map-title">潞江坝新寨村合作社周边等高线示意图</title>
+        <desc id="map-desc">五圈等高线从海拔 1200 米升到 1580 米，樱桃红标记是本季豆子的地块，右下是合作社晒场，左侧一条线代表怒江。</desc>
+        <g fill="none" stroke="#C9D1BE" stroke-width="1.2">
+          <path d="M256 36 C348 44 428 118 424 210 C420 302 346 368 256 380 C166 392 84 314 80 212 C76 118 164 28 256 36 Z"/>
+          <path d="M256 70 C332 76 394 136 391 210 C388 286 326 340 256 350 C186 360 122 300 119 212 C116 140 180 64 256 70 Z"/>
+          <path d="M256 106 C316 110 360 154 358 212 C356 272 312 312 256 320 C200 328 154 290 152 214 C150 156 196 102 256 106 Z"/>
+          <path d="M256 140 C300 142 330 172 328 212 C326 254 296 284 256 290 C216 296 186 266 184 214 C182 176 212 138 256 140 Z" stroke="#A7B39B"/>
+          <path d="M256 176 C284 178 302 194 301 216 C300 240 280 258 256 262 C232 266 214 246 213 218 C212 196 230 174 256 176 Z" stroke="#A7B39B"/>
+        </g>
+        <path d="M30 432 C72 384 62 330 42 290 C26 258 32 230 58 206" fill="none" stroke="#A9B7A6" stroke-width="7" stroke-linecap="round" opacity=".7"/>
+        <text class="map-label-cn" x="44" y="318" transform="rotate(-68 44 318)">怒江</text>
+        <text class="map-label" x="92" y="116">1,200 m</text>
+        <text class="map-label" x="128" y="150">1,300</text>
+        <text class="map-label" x="160" y="182">1,400</text>
+        <text class="map-label" x="192" y="206">1,500</text>
+        <circle cx="268" cy="216" r="5" fill="#B7301C"/>
+        <path d="M268 216 L318 184" stroke="#B7301C" stroke-width="1"/>
+        <text class="map-label" x="322" y="186" fill="#B7301C" style="fill:#B7301C;font-weight:600">本季地块 1,580 m</text>
+        <g transform="translate(338 318)">
+          <rect width="74" height="48" fill="none" stroke="#5B675C" stroke-width="1" stroke-dasharray="3 3"/>
+          <path d="M0 12 H74 M0 24 H74 M0 36 H74 M15 0 V48 M30 0 V48 M45 0 V48 M60 0 V48" stroke="#5B675C" stroke-width=".6" opacity=".6"/>
+          <text class="map-label-cn" x="0" y="66">合作社晒场 1,450 m</text>
+        </g>
+      </svg>
+      <figcaption>新寨村合作社周边等高线示意。依据公开地形与合作社口述绘制，不是测量图。</figcaption>
+    </figure>
+
+    <div>
+      <h2>这一季的豆子，来自怒江边上的新寨村</h2>
+      <p>潞江坝是怒江切开的一道干热河谷。咖啡种在海拔一千四百到一千六百米的坡地上，头顶是木棉和澳洲坚果树的荫。新寨村的合作社有三十七户人家，这一季的豆子来自其中十一户的老树铁皮卡，树龄多在五十年上下。</p>
+      <p>采收在 2026 年 1 月。鲜果手工摘下后直接上晒床，不脱皮，在河谷的太阳下晒了十八天，每天翻五次，直到含水率降到百分之十一。红糖和乌梅的味道，就是这十八天晒出来的。</p>
+      <p>生豆从保山运到昆明，在我们茨坝的烘焙室用十二公斤的锅烘。浅烘那包酸质亮，凉下来有红茶感；中烘那包更厚，加奶也撑得住。两包是同一块地，喝得出处理法，也喝得出烘焙的差别。</p>
+      <dl class="facts">
+        <dt>产地</dt><dd>云南 保山 隆阳区 潞江镇 新寨村</dd>
+        <dt>品种</dt><dd>铁皮卡，老树</dd>
+        <dt>海拔</dt><dd class="num">1,450–1,580 米</dd>
+        <dt>处理法</dt><dd>日晒，晒床 18 天</dd>
+        <dt>采收</dt><dd class="num">2026 年 1 月</dd>
+        <dt>烘焙</dt><dd class="num">2026 年 12 月 1 日，昆明</dd>
+        <dt>风味</dt><dd>红糖、乌梅、陈皮，凉后像红茶</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="seasons" id="seasons">
+    <h2>一年四季，四个产地</h2>
+    <p>每季一盒，盒子里的产地档案和冲煮卡都换成那个地方。过去的几期长这样：</p>
+    <ol class="timeline">
+      <li>
+        <span class="no">04</span><span class="when">2026 春</span>
+        <h3>埃塞俄比亚 耶加雪菲 科契尔</h3>
+        <p class="proc">水洗</p>
+        <p class="flavor">茉莉、柠檬、蜂蜜</p>
+      </li>
+      <li>
+        <span class="no">05</span><span class="when">2026 夏</span>
+        <h3>云南 普洱 孟连</h3>
+        <p class="proc">日晒</p>
+        <p class="flavor">芒果、桂花、奶油</p>
+      </li>
+      <li>
+        <span class="no">06</span><span class="when">2026 秋</span>
+        <h3>危地马拉 薇薇特南果</h3>
+        <p class="proc">水洗</p>
+        <p class="flavor">烤核桃、可可、橙皮</p>
+      </li>
+      <li class="current">
+        <span class="no">07</span><span class="when">2026 冬</span><span class="tag">本期</span>
+        <h3>云南 保山 潞江坝</h3>
+        <p class="proc">日晒</p>
+        <p class="flavor">红糖、乌梅、陈皮</p>
+      </li>
+    </ol>
+    <p class="preview">第 8 期（2027 春）预告：埃塞俄比亚 西达摩 水洗，3 月 1 日发货。</p>
+  </section>
+
+  <section class="plans" id="plans">
+    <h2>订阅方式</h2>
+    <p>没有月度套餐，也没有积分。豆子按季寄，一盒就是一整个产地。</p>
+    <div class="plan-grid">
+      <div class="plan featured">
+        <p class="name">一季一盒</p>
+        <p class="price num">128 元<small>含运费</small></p>
+        <ul>
+          <li>250 克 × 2 包：浅烘一包，中烘一包</li>
+          <li>本期冲煮卡与产地档案，一张 A5 纸</li>
+          <li>12 月 1 日起顺丰发货，两天内到</li>
+        </ul>
+        <a class="btn" href="#faq">订一季，128 元</a>
+      </div>
+      <div class="plan">
+        <p class="name">四季连订</p>
+        <p class="price num">468 元<small>比单季省 44 元</small></p>
+        <ul>
+          <li>第 7 到第 10 期，四个产地各一盒</li>
+          <li>每季 1 日发货：12 月、3 月、6 月、9 月</li>
+          <li>随时暂停或取消，下一季生效，已发的季不退</li>
+        </ul>
+        <a class="btn ghost" href="#faq">订四季，468 元</a>
+      </div>
+    </div>
+    <p class="ship-note">发货日固定在每季 1 日。想换地址、暂停一季，发微信或邮件说一声就行。</p>
+  </section>
+
+  <section class="faq" id="faq">
+    <h2>常见问题</h2>
+    <details>
+      <summary>可以只订一季吗？</summary>
+      <p>可以。一季一盒就是单次购买，不会自动续订。想继续喝，下一季开订时再下单；四季连订才会按季自动发。</p>
+    </details>
+    <details>
+      <summary>豆子是什么时候烘的？</summary>
+      <p>每季发货前三天内烘好，包装上印着烘焙日期。从烘焙日算起，两周到六周内喝完最好。</p>
+    </details>
+    <details>
+      <summary>可以磨成粉吗？</summary>
+      <p>默认寄整豆，盒子里附一张研磨度参考，按你的滤杯和手冲壶调。需要磨粉的话下单时备注器具，我们按器具磨，但风味会散得快一些。</p>
+    </details>
+    <details>
+      <summary>怎么暂停或者取消？</summary>
+      <p>发微信或邮件说一声，下一季就不再发货。已经寄出的那一季不退，地址没改的话可以转寄给朋友。</p>
+    </details>
+    <details>
+      <summary>夏天豆子会不会坏？</summary>
+      <p>6 到 8 月发货的盒子会加冰袋，用顺丰陆运以外的线路。豆子是单向排气阀包装，到手后放在避光的柜子里就行，不用冷藏。</p>
+    </details>
+  </section>
+
+  <section class="about" id="about">
+    <h2>关于晨野</h2>
+    <p>晨野是 2024 年在昆明开始的两人民烘工作室。我们自己联系产地的合作社，自己烘，自己写冲煮卡。一年只做四季，每季只做一个产地，因为我们觉得，一个地方喝明白了，比喝过很多地方更有意思。</p>
+    <p>有问题直接写信：<a class="link" href="mailto:hi@chenye.coffee">hi@chenye.coffee</a>，或者微信 <span class="num">chenye-coffee</span>。</p>
+  </section>
+
+  <footer>
+    <span>晨野咖啡 昆明 茨坝 烘焙室（不对外开放）</span>
+    <span>第 7 期发货日 2026 年 12 月 1 日</span>
+  </footer>
+
+  </div>
+
+<script>
+(function(){
+  var steps=[{t:0,label:'闷蒸'},{t:30,label:'第一段'},{t:70,label:'第二段'},{t:130,label:'完成'}];
+  var total=130, elapsed=0, running=false, startAt=0, timer=null;
+  var clock=document.getElementById('clock'), status=document.getElementById('status');
+  var startBtn=document.getElementById('start'), resetBtn=document.getElementById('reset');
+  var items=Array.prototype.slice.call(document.querySelectorAll('.brew-step'));
+  function pad(n){return (n<10?'0':'')+n}
+  function fmt(s){return pad(Math.floor(s/60))+':'+pad(Math.floor(s%60))}
+  function render(){
+    clock.textContent=fmt(elapsed);
+    var idx=0;
+    for(var i=0;i<steps.length;i++){ if(elapsed>=steps[i].t) idx=i; }
+    items.forEach(function(li,i){
+      li.classList.toggle('is-active', (running||elapsed>0) && i===idx && elapsed<total);
+      li.classList.toggle('is-done', i<idx || elapsed>=total);
+    });
+    if(elapsed>=total){ status.textContent='完成，可以喝了。'; }
+    else if(!running && elapsed===0){ status.textContent='按下开始，跟着卡冲。'; }
+    else { status.textContent='正在'+steps[idx].label+'，从 '+fmt(steps[idx].t)+' 起'; }
+  }
+  function tick(){ elapsed=Math.min((Date.now()-startAt)/1000,total); render(); if(elapsed>=total){ stop('再冲一壶'); } }
+  function stop(label){ clearInterval(timer); running=false; startBtn.textContent=label; }
+  startBtn.addEventListener('click',function(){
+    if(running){ stop('继续计时'); status.textContent='已暂停在 '+fmt(elapsed); return; }
+    if(elapsed>=total){ elapsed=0; render(); }
+    running=true; startAt=Date.now()-elapsed*1000; timer=setInterval(tick,200); startBtn.textContent='暂停'; tick();
+  });
+  resetBtn.addEventListener('click',function(){ stop('开始计时'); elapsed=0; render(); status.textContent='按下开始，跟着卡冲。'; });
+  render();
+})();
+</script>
+</body>
+</html>

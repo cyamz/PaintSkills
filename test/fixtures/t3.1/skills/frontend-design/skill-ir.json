@@ -1,0 +1,1089 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "frontend-design",
+    "name": "Frontend Design",
+    "tagline": "把「别长得像 AI 批量生成」写成一套流程的界面设计指南",
+    "archetype": "taste_filter",
+    "secondary_archetypes": [
+      "audit_critique"
+    ],
+    "category": "web",
+    "token_budget": {
+      "entry": 2359,
+      "full": 4947
+    },
+    "permissions": [
+      "read_fs",
+      "exec_browser",
+      "network"
+    ],
+    "tags": [
+      "落地页",
+      "作品集",
+      "HTML",
+      "反模板"
+    ],
+    "summary": "Anthropic 官方前端设计技能：强调独特性、真实图像与克制动效，是大量同类前端审美技能的上游。",
+    "install": "npx skills add anthropics/skills@frontend-design -a pi --copy -y",
+    "url": "https://skills.sh/anthropics/skills/frontend-design",
+    "gh": "https://github.com/anthropics/skills",
+    "owner": "anthropics/skills",
+    "group": "web",
+    "tier": "core",
+    "installs": 1200000,
+    "installs_text": "1.2M",
+    "labels": [],
+    "source": "02-web.json",
+    "snapshot_date": "2026-12-08",
+    "repo_url": "https://github.com/anthropics/skills",
+    "design_id": "anthropics-skills-frontend-design"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "verified_loop",
+      "label": "渲染自评闭环",
+      "evidence": "原文要求边构建边截图自评，但写明环境支持时才做；没有任何脚本，规则 24 条"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "中 · 入口轻",
+      "note": "读入口 2359 Token，读全量 4947 Token；就一页指南，通读不贵。"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "含浏览器 · 仅自评环节用",
+      "requires": [
+        "无（纯指南即可用）",
+        "无头浏览器（可选，仅截图自评环节需要）"
+      ]
+    },
+    "highlight": "把「AI 模板味」逐条点名成黑名单，逼每个选择来自主题本身",
+    "caveat": "没有可跑的检查脚本，全凭模型自觉；只改一个按钮时，全套流程嫌重",
+    "read_only": false
+  },
+  "overview": {
+    "lead": "它把「网页别长得像 AI 批量生成」写成一套可执行的设计流程：先定主题、出计划、对照黑名单审查，然后才动手写页面。",
+    "what_it_does": [
+      {
+        "title": "给新界面一个不像模板的长相",
+        "body": "从题材本身的行业、材质和行话里找视觉方向，而不是套任何项目都顺手的默认款。"
+      },
+      {
+        "title": "一份先想后写的流程",
+        "body": "色板、字体、版式、原则先写成短计划，对照审查通过后才写代码。"
+      },
+      {
+        "title": "一张「AI 味」黑名单",
+        "body": "点名五种最常见的生成页默认脸和三大排版俗手，逐条避开。"
+      },
+      {
+        "title": "顺手把文案也管了",
+        "body": "按钮、报错、空态的措辞按同一套意图来写，跟视觉一个待遇。"
+      }
+    ],
+    "how_it_works": [
+      "确认主题、受众与页面首要任务",
+      "产出色板 / 字体 / 版式 / 原则四件套计划",
+      "对照黑名单审查计划，像默认款就改",
+      "按修订后的计划写码，留意样式规则互相打架",
+      "能截图就截图自评，过克制度检查后交付"
+    ],
+    "when_to_use": [
+      "从零做一个新落地页、官网、活动页",
+      "给现有产品换一套不像默认款的视觉",
+      "brief 里写着「不要 SaaS 感」「要有独特气质」"
+    ],
+    "not_for": [
+      "只改一个按钮、一张表单的快活——全套流程嫌重",
+      "纯后端、脚本、数据任务——不涉及界面视觉",
+      "想挑一套现成风格模板套上——它不带模板库，教的是怎么为这个 brief 做选择"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "设计需求 brief",
+          "desc": "要做什么页面、给谁看、突出什么；说不清也行，技能会先帮你提一版。",
+          "required": true
+        },
+        {
+          "name": "现有页面或代码",
+          "desc": "改版现有界面时附上，便于在原基础上重做视觉。",
+          "required": false
+        },
+        {
+          "name": "品牌与题材资料",
+          "desc": "行业、产地、材质、既有色板等，给得越多越不像模板。",
+          "required": false
+        }
+      ],
+      "prompts": [
+        "用 frontend-design 给我的手冲咖啡订阅品牌做个落地页，不要 SaaS 感",
+        "帮我把这个后台的设置页重新设计得不像默认模板",
+        "按 frontend-design 的流程先给我设计计划，审完再写码"
+      ],
+      "usage_note": "它是一份流程指南：真正动手写码的是执行它的 Agent。"
+    },
+    "deps": "无需安装任何东西；环境支持无头浏览器截图时，自评环节更直观（可选）。",
+    "quality_and_output": {
+      "deliverables": [
+        "一份四件套设计计划（色板 / 字体 / 版式 / 原则）",
+        "按计划实现的界面代码",
+        "一轮对照黑名单的自评记录"
+      ],
+      "quality_levers": [
+        {
+          "factor": "brief 给了多少题材信息",
+          "impact": "题材越具体，视觉越难撞默认款"
+        },
+        {
+          "factor": "对照审查是否认真做",
+          "impact": "决定计划里还剩多少「万能模板」成分"
+        },
+        {
+          "factor": "执行环境能否截图",
+          "impact": "有截图的自评能抓住脑补漏掉的破绽"
+        }
+      ]
+    },
+    "quotes": [
+      "Spend your boldness in one place.",
+      "Critique your own work as you build, taking screenshots to review if your environment supports it — a picture is worth 1000 tokens.",
+      "Where the brief pins down a visual direction, follow it exactly — the brief's own words always win, including when it asks for one of these looks.",
+      "Where it leaves an axis free, don't spend that freedom on one of these defaults."
+    ]
+  },
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "ground",
+        "label": "锚定主题",
+        "sublabel": "从题材本身找视觉",
+        "kind": "llm",
+        "stage": "input",
+        "order": 0,
+        "lane": 0,
+        "rules_preview": [
+          "无主题先问清再动手",
+          "行业材质即灵感来源"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            11,
+            14
+          ],
+          "heading": "Ground your designs in the subject matter"
+        }
+      },
+      {
+        "id": "plan",
+        "label": "出设计计划",
+        "sublabel": "色板 · 字体 · 版式 · 原则",
+        "kind": "llm",
+        "stage": "process",
+        "order": 1,
+        "lane": 0,
+        "rules_preview": [
+          "色 4–6 个命名色值",
+          "版式先用线框比稿"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            47,
+            51
+          ]
+        }
+      },
+      {
+        "id": "review",
+        "label": "对照审查",
+        "sublabel": "像不像万能模板？",
+        "kind": "gate",
+        "stage": "process",
+        "order": 2,
+        "lane": 0,
+        "rules_preview": [
+          "撞默认就改计划",
+          "brief 的话永远赢"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            53,
+            53
+          ]
+        }
+      },
+      {
+        "id": "build",
+        "label": "写码实现",
+        "sublabel": "按修订后的计划落地",
+        "kind": "llm",
+        "stage": "process",
+        "order": 3,
+        "lane": 0,
+        "rules_preview": [
+          "小心样式规则互相抵消"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            55,
+            55
+          ]
+        }
+      },
+      {
+        "id": "critique",
+        "label": "截图自评",
+        "sublabel": "一图省千词",
+        "kind": "ext",
+        "stage": "process",
+        "order": 3,
+        "lane": 1,
+        "requires_env": "browser",
+        "disabled_label": "读码自评",
+        "disabled_sublabel": "无截图环境时逐行检查代码",
+        "rules_preview": [
+          "一图省千词",
+          "边建边挑毛病"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            59,
+            59
+          ]
+        }
+      },
+      {
+        "id": "restraint",
+        "label": "克制度放行",
+        "sublabel": "大胆只花在一处",
+        "kind": "gate",
+        "stage": "output",
+        "order": 4,
+        "lane": 0,
+        "rules_preview": [
+          "大胆只花在一处",
+          "质量底线不声张"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            57,
+            60
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "ground",
+        "to": "plan",
+        "label": "主题确认"
+      },
+      {
+        "id": "e2",
+        "from": "plan",
+        "to": "review",
+        "label": "拿去审查"
+      },
+      {
+        "id": "e3",
+        "from": "review",
+        "to": "plan",
+        "label": "不像就改"
+      },
+      {
+        "id": "e4",
+        "from": "review",
+        "to": "build",
+        "label": "审过才写码"
+      },
+      {
+        "id": "e5",
+        "from": "build",
+        "to": "critique",
+        "label": "渲染截图",
+        "when_env": {
+          "browser": true
+        }
+      },
+      {
+        "id": "e6",
+        "from": "critique",
+        "to": "restraint",
+        "label": "自评通过"
+      },
+      {
+        "id": "e7",
+        "from": "build",
+        "to": "restraint",
+        "label": "读码直评",
+        "when_env": {
+          "browser": false
+        }
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "s_coffee",
+        "title": "小品牌落地页从零起",
+        "prompt": "给我们的小品牌「晨野」做个落地页：只卖手冲咖啡豆订阅，强调产地故事，别做成 SaaS 感。",
+        "context_files": [],
+        "outcome": "hit",
+        "action_tag": "全新设计",
+        "steps": [
+          {
+            "node": "ground",
+            "edge": null,
+            "action": "确认主题与受众",
+            "detail": "先提出主题（手冲豆季订）、受众（在家手冲的都市咖啡客）与页面首要任务，跟客户确认。"
+          },
+          {
+            "node": "plan",
+            "edge": "e1",
+            "action": "产出四件套设计计划",
+            "detail": "色板、字体角色、版式线框、独特性原则各一条，先不碰代码。"
+          },
+          {
+            "node": "review",
+            "edge": "e2",
+            "action": "对照万能模板审查",
+            "detail": "拿相似需求的默认产出来对比：第一版撞上暖米底加陶土色的默认脸，判不合格。"
+          },
+          {
+            "node": "plan",
+            "edge": "e3",
+            "action": "改掉撞默认的部分",
+            "detail": "只改计划里像默认的那几条，并写清改了什么、为什么。"
+          },
+          {
+            "node": "review",
+            "edge": "e2",
+            "action": "复审改过的部分",
+            "detail": "再对照黑名单过一遍：不再撞任何默认脸，才放行去写码。"
+          },
+          {
+            "node": "build",
+            "edge": "e4",
+            "action": "按修订计划写码",
+            "detail": "落实色板与字阶；检查样式规则互不打架，间距从字阶推出来。"
+          },
+          {
+            "node": "critique",
+            "edge": "e5",
+            "action": "截图自评",
+            "detail": "渲染页面逐屏截图检查；顺带核对键盘焦点与减弱动效。",
+            "skip_when_env": {
+              "browser": false
+            }
+          },
+          {
+            "node": "restraint",
+            "edge": "e6",
+            "action": "过克制度检查",
+            "detail": "亮点只留冲煮卡一处，其余安静；过检后交付。",
+            "edge_by_env": [
+              {
+                "when": {
+                  "browser": false
+                },
+                "edge": "e7"
+              }
+            ]
+          }
+        ],
+        "output": {
+          "kind": "ui_preview",
+          "badge": "品牌落地页",
+          "summary": "同题页面从「模板味」变成有产地故事的品牌感",
+          "before_label": "不用技能",
+          "after_label": "用技能",
+          "before_title": "同题的默认 AI 落地页",
+          "before_desc": "暖米底配陶土色点缀、大数字首屏、全大写眉标、每张卡同圆角同阴影——换任何行业都通用。",
+          "preview_states": [
+            {
+              "label": "首屏",
+              "title": "可按住计时的冲煮卡开场",
+              "body": "首屏用一张本期冲煮卡：按住开始、绕圈计时，产地故事就写在卡片边上。"
+            },
+            {
+              "label": "色板",
+              "title": "杯白 + 樱桃红 + 叶墨",
+              "body": "底色取杯白、点缀樱桃红、正文叶墨绿；颜色名字全部来自咖啡主题，不靠渐变撑场。"
+            },
+            {
+              "label": "细节",
+              "title": "去掉了四样模板件",
+              "body": "全大写眉题、中点串元信息、按钮箭头、同款圆角卡片——对照黑名单逐一换掉。"
+            }
+          ],
+          "highlights": [
+            "首屏即主题",
+            "五个命名色值",
+            "行宽 36 汉字内"
+          ]
+        }
+      },
+      {
+        "id": "s_admin",
+        "title": "后台设置页改版",
+        "prompt": "把我们运营后台的设置页重新设计一下，现在长得跟所有默认后台一个样。",
+        "context_files": [
+          "src/pages/settings.vue"
+        ],
+        "outcome": "hit",
+        "action_tag": "改版",
+        "steps": [
+          {
+            "node": "ground",
+            "edge": null,
+            "action": "确认谁在用、高频动作",
+            "detail": "设置页常客是运营同事，高频动作是改通知和成员权限；先按这个定版式。"
+          },
+          {
+            "node": "plan",
+            "edge": "e1",
+            "action": "小计划只列要动的部分",
+            "detail": "色板沿用产品主色但重排用法；版式从卡片堆改成按任务分区。"
+          },
+          {
+            "node": "review",
+            "edge": "e2",
+            "action": "对照默认后台审查",
+            "detail": "第一版还是「每张卡同圆角同阴影」，判不合格，改成分区表单。"
+          },
+          {
+            "node": "build",
+            "edge": "e4",
+            "action": "重写设置页样式",
+            "detail": "合并互相抵消的样式规则；间距统一从字阶推出来。"
+          },
+          {
+            "node": "critique",
+            "edge": "e5",
+            "action": "截图自评",
+            "detail": "渲染改版前后对比；检查键盘焦点与减弱动效。",
+            "skip_when_env": {
+              "browser": false
+            }
+          },
+          {
+            "node": "restraint",
+            "edge": "e6",
+            "action": "过克制度检查",
+            "detail": "亮点只留新的分区导航，其余安静；过检后交付。",
+            "edge_by_env": [
+              {
+                "when": {
+                  "browser": false
+                },
+                "edge": "e7"
+              }
+            ]
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "后台改版",
+          "summary": "设置页从通用后台模板变成有自家节奏的表单",
+          "items": [
+            {
+              "level": "版式",
+              "title": "卡片堆改分区表单",
+              "detail": "四个分区各自成组，去掉全员同款圆角卡片与阴影。"
+            },
+            {
+              "level": "色板",
+              "title": "沿用主色、重排用法",
+              "detail": "强调色只落在保存动作与当前分区上，不再满屏点缀。"
+            },
+            {
+              "level": "字体",
+              "title": "单一字体家族",
+              "detail": "标题靠字重与字号分层，不再引入第二套显示字体。"
+            },
+            {
+              "level": "文案",
+              "title": "按钮写清结果",
+              "detail": "「保存更改」代替「提交」，报错写明改哪一项、怎么改。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s_noui",
+        "title": "不是界面活，别套流程",
+        "prompt": "帮我把这个数据导出脚本重构一下，跑得更快些。",
+        "context_files": [
+          "scripts/export.py"
+        ],
+        "outcome": "miss",
+        "action_tag": "不触发",
+        "reject_reason": "这是纯后端脚本任务，没有要设计的界面。frontend-design 只管界面的视觉方向：新页面或改版现有界面。脚本与数据类需求直接按工程任务做即可，不必套这套设计流程。",
+        "reject_short": "不是视觉设计任务",
+        "steps": [
+          {
+            "node": "ground",
+            "edge": null,
+            "action": "先判断任务类型",
+            "detail": "请求不涉及任何界面视觉；设计流程在这里只会白烧 Token。"
+          },
+          {
+            "node": "ground",
+            "edge": "__reject__",
+            "action": "婉拒并直接干活",
+            "detail": "不进入设计流程，按普通工程任务处理。",
+            "is_reject": true
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "婉拒",
+          "title": "跳过设计流程 · 按普通工程任务处理"
+        }
+      }
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "g_plan",
+      "group_title": "先想清楚再动手",
+      "short_title": "先想后写",
+      "items": [
+        {
+          "id": "r1",
+          "code": "R1",
+          "title": "先定主题，再谈设计",
+          "summary": "brief 没说清产品是什么，就先提出一个具体的主题、受众和页面首要任务，跟客户确认后再动手。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              11,
+              14
+            ],
+            "heading": "Ground your designs in the subject matter"
+          }
+        },
+        {
+          "id": "r2",
+          "code": "R2",
+          "title": "视觉从题材里长出来",
+          "summary": "行业、材质、行话才是独特感的来源：给 8–11 岁女孩的玩具和给金融分析师的仪表盘长得不该一样；全程用 brief 的真实内容。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              13,
+              13
+            ]
+          }
+        },
+        {
+          "id": "r3",
+          "code": "R3",
+          "title": "先出四件套计划再写码",
+          "summary": "色板（4–6 个命名色值）、字体与角色、版式概念（含线框草稿与对齐方式）、独特性原则，一次想全再动码。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              47,
+              51
+            ]
+          }
+        },
+        {
+          "id": "r4",
+          "code": "R4",
+          "title": "动码前先对照审查",
+          "summary": "把计划跟 brief 对一遍：假想一个相似需求的默认产出来对比，哪部分像「万能模板」就改哪部分，说清改了什么、为什么；审完才写码。",
+          "level": "required",
+          "do_dont": {
+            "dont": "计划没审就开写，写完自我感觉良好",
+            "do": "写码前先问：这页换个客户会不会长一样"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              53,
+              53
+            ]
+          }
+        },
+        {
+          "id": "r5",
+          "code": "R5",
+          "title": "brief 的话永远赢",
+          "summary": "brief 点名要某种风格就严格照做，包括它点名要「默认款」；自由发挥只发生在 brief 没管的地方。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              45,
+              45
+            ]
+          }
+        },
+        {
+          "id": "r6",
+          "code": "R6",
+          "title": "小心样式规则打架",
+          "summary": "样式的优先级机制会让两条规则互相抵消（尤其类选择器和元素选择器之间），板块间距最容易出事。",
+          "level": "required",
+          "do_dont": {
+            "dont": "间距不对就再叠一层规则硬压",
+            "do": "先查两条规则谁赢了，从源头合并"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              55,
+              55
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "g_type",
+      "group_title": "排版硬规矩",
+      "short_title": "排版",
+      "items": [
+        {
+          "id": "r7",
+          "code": "R7",
+          "title": "首屏开场别用默认配方",
+          "summary": "首屏用题材世界里最有代表性的东西开场：标题、图像、动画、真演示都行；「大数字 + 小标签 + 渐变点缀」是默认处理，除非真是最优解。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              17,
+              17
+            ]
+          }
+        },
+        {
+          "id": "r8",
+          "code": "R8",
+          "title": "字体一到两个家族",
+          "summary": "不必标题正文各配一套字体；用一到两个家族，若用两个，差异要一眼可辨。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              19,
+              19
+            ]
+          }
+        },
+        {
+          "id": "r9",
+          "code": "R9",
+          "title": "字阶跟着经典排印走",
+          "summary": "刻意选字体（别抓顺手默认款），按经典排印学著作的默认指引设字阶、字重与间距；标题当视觉元素用时要主动参与设计，不当搬运工。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              21,
+              21
+            ]
+          }
+        },
+        {
+          "id": "r10",
+          "code": "R10",
+          "title": "行宽不超过 80 字符",
+          "summary": "正文默认行长小于 80 字符；衬线体可以略长，行高也要比无衬线略大。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              23,
+              23
+            ]
+          }
+        },
+        {
+          "id": "r11",
+          "code": "R11",
+          "title": "避开三大排版俗手",
+          "summary": "标题里只强调一个词（斜体 / 变色 / 加粗）、标签用全大写、内容上方加无谓小标签——这是生成页最常见的三个破绽。",
+          "level": "required",
+          "do_dont": {
+            "dont": "标题里挑一个词染上品牌色",
+            "do": "让整句标题的字重和结构说话"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              25,
+              29
+            ]
+          }
+        },
+        {
+          "id": "r12",
+          "code": "R12",
+          "title": "结构装饰要携带信息",
+          "summary": "外框、编号、眉题、分隔线都在编码信息：01/02/03 这类编号只有内容真是步骤或时间线才配用，加之前先核实。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              30,
+              30
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "g_slop",
+      "group_title": "AI 味黑名单",
+      "short_title": "黑名单",
+      "items": [
+        {
+          "id": "r13",
+          "code": "R13",
+          "title": "认得出五种默认脸",
+          "summary": "AI 生成设计目前扎堆五套：暖米底加衬线加陶土色、近黑底配荧光绿或朱红、报纸细线风、同款圆角卡片的软件风、万能模板外饰（全大写眉题、中点串元信息、破折号标签、近黑假黑、等宽小标签、按钮箭头）。五套都合法，但都是默认而非选择。",
+          "level": "required",
+          "do_dont": {
+            "dont": "brief 没禁止就顺手用暖米底加陶土色",
+            "do": "交稿前拿这张清单对一遍，中招的换掉"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              38,
+              45
+            ]
+          }
+        },
+        {
+          "id": "r14",
+          "code": "R14",
+          "title": "自由维度别花在默认上",
+          "summary": "brief 没管的维度，别顺手花在默认款上；像真正受雇的设计师，在该冒险的地方冒险，每个项目都是一次练手的机会。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              45,
+              45
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "g_motion",
+      "group_title": "动效与克制度",
+      "short_title": "克制度",
+      "items": [
+        {
+          "id": "r15",
+          "code": "R15",
+          "title": "动效只做一次编排",
+          "summary": "非用户触发的动效要省着用：一次页面入场或一次揭晓胜过满屏散落效果；每段上滑淡入、每卡悬停过渡，一眼就是生成味。用户触发的动效（开合、确认）受欢迎。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              32,
+              32
+            ]
+          }
+        },
+        {
+          "id": "r16",
+          "code": "R16",
+          "title": "大胆只花在一处",
+          "summary": "让一个元素成为记忆点，其余全部安静自律；删掉不服务 brief 的装饰。出门前摘掉一件配饰。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              59,
+              59
+            ]
+          }
+        },
+        {
+          "id": "r17",
+          "code": "R17",
+          "title": "不声张的质量底线",
+          "summary": "响应式到手机端、键盘焦点可见、尊重减弱动效、视觉可及、色板和谐——做到，但不用喊。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              59,
+              59
+            ]
+          }
+        },
+        {
+          "id": "r18",
+          "code": "R18",
+          "title": "能截图就别靠脑补",
+          "summary": "边构建边截图复查自己的作品；环境支持截图就一定做，别只凭感觉说没问题。",
+          "level": "required",
+          "do_dont": {
+            "dont": "写完凭感觉说应该没问题",
+            "do": "渲染截图逐屏过一遍再交付"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              59,
+              59
+            ]
+          }
+        },
+        {
+          "id": "r19",
+          "code": "R19",
+          "title": "记下试过什么",
+          "summary": "人类设计师有记忆；留个速记处记下试过的方案，下次迭代不重蹈覆辙。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              59,
+              59
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "g_write",
+      "group_title": "文案即设计",
+      "short_title": "文案",
+      "items": [
+        {
+          "id": "r20",
+          "code": "R20",
+          "title": "文字是内容不是装饰",
+          "summary": "页面上的字只有一个理由：让人更懂、更好用。写之前先问页面要说什么、怎么说最省力。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              63,
+              63
+            ]
+          }
+        },
+        {
+          "id": "r21",
+          "code": "R21",
+          "title": "用用户的词命名",
+          "summary": "按用户能理解的词命名，不按系统结构：用户管理的是「通知」，不是「钩子配置」。朴素、具体，永远好过聪明。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              65,
+              65
+            ]
+          }
+        },
+        {
+          "id": "r22",
+          "code": "R22",
+          "title": "主动语态，前后一致",
+          "summary": "按钮写「保存更改」不写「提交」；动作全流程同名：点了「发布」，提示就说「已发布」。词汇一致是用户认路的路标。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              67,
+              67
+            ]
+          }
+        },
+        {
+          "id": "r23",
+          "code": "R23",
+          "title": "报错和空态指路不抒情",
+          "summary": "出了什么错、怎么修，用界面自己的口吻说清；错误不道歉、不含糊；空屏是行动邀请，不是情绪板。",
+          "level": "required",
+          "do_dont": {
+            "dont": "报错只写「出错了，请重试」",
+            "do": "写明哪一步出错、数据在哪、怎么补救"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              69,
+              69
+            ]
+          }
+        },
+        {
+          "id": "r24",
+          "code": "R24",
+          "title": "口气对话化，各干一件事",
+          "summary": "平实动词、句首大写、无废话，口吻贴合品牌与受众；每个文字元素只干一件事。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              71,
+              71
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "brief",
+      "plain": "客户写下的设计需求单：做给谁看、要传达什么、有什么限制。"
+    },
+    {
+      "term": "字阶",
+      "plain": "从标题到正文的一套递减字号与行高，按固定比例排下来，页面才显得有秩序。"
+    },
+    {
+      "term": "衬线体",
+      "plain": "笔画末端带小脚的字体（如宋体）；无衬线体则是干净的光杆笔画（如黑体）。"
+    },
+    {
+      "term": "ASCII 线框图",
+      "plain": "用字符在纯文本里画出的页面骨架，用来快速比稿，不用打开设计软件。"
+    },
+    {
+      "term": "CSS 优先级",
+      "plain": "浏览器决定两条样式规则谁赢的打分机制；写不好会让两条规则互相抵消。"
+    },
+    {
+      "term": "首屏",
+      "plain": "打开页面第一眼看到的区域；它决定访客对整个网站的第一印象。"
+    },
+    {
+      "term": "设计令牌",
+      "plain": "把颜色、字号这些视觉决定写成有名字的常量，改一处全站跟着变。"
+    },
+    {
+      "term": "眉题",
+      "plain": "正文标题上方那行小字标签；滥用全大写眉题是典型的模板味。"
+    },
+    {
+      "term": "减弱动效",
+      "plain": "操作系统里「减少动态效果」的设置；网页应尊重它，为晕动症用户关掉动画。"
+    },
+    {
+      "term": "键盘焦点",
+      "plain": "用 Tab 键在页面里跳转时的高亮框；看不见它，键盘用户就不知道自己在哪。"
+    },
+    {
+      "term": "陶土色",
+      "plain": "一种偏橘的暖红棕色；近年 AI 生成页面最爱用的点缀色，已经成了破绽。"
+    }
+  ],
+  "env_toggles": [
+    {
+      "id": "browser",
+      "label": "环境支持截图",
+      "default": true,
+      "hint": "开：自评走截图；关：改为逐行读码自评"
+    }
+  ],
+  "disclosure": {
+    "live_case_status": "optional_attached",
+    "simulated_capabilities": [
+      {
+        "item": "「环境支持截图」开关",
+        "note": "开关演示的是两种自评路径：截图自评与逐行读码自评；页面里均为示意，不是真实运行记录。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "「先跟客户确认主题」的对话回合",
+        "where_documented": "规则册「先想后写」组第一条"
+      },
+      {
+        "item": "LICENSE.txt（许可条款全文）",
+        "where_documented": "非规则文件，属许可材料，页面不展开"
+      }
+    ],
+    "imported_from": {
+      "source": "design",
+      "skill_id": "anthropics-skills-frontend-design",
+      "group": "web",
+      "note": "本页原文来自 design 的 skills.sh 缓存（HTML），用于展示而非行级溯源；flow/catalog 由人工或 AI 依据原文整理。"
+    }
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "LICENSE.txt",
+        "role": "asset",
+        "bytes": 10351,
+        "tokens": 2588,
+        "line_count": 178
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 9461,
+        "tokens": 2359,
+        "line_count": 72
+      }
+    ]
+  },
+  "related": [
+    {
+      "id": "anthropics-skills",
+      "name": "anthropics/skills 上游仓库",
+      "note": "本技能收录在 Anthropic 官方 skills 仓库，这里是它的上游源仓库。",
+      "href": "https://github.com/anthropics/skills"
+    }
+  ],
+  "forks": [],
+  "design_guide": {
+    "lead": "先定主题与受众、写令牌方案并对照简报自审，再写代码",
+    "how_it_works": [
+      "以设计工作室主创的身份做刻意、有观点的配色、字体与版式选择；先确认主题、受众和页面的首要任务，视觉从主题的材质与行话中来。",
+      "首屏用主题世界里最有代表性的东西开场（标题、图像、动画、可交互的瞬间等），不要默认落到「大数字 + 小标签 + 渐变」。",
+      "两遍工作法：先写紧凑的令牌方案（4–6 个命名色值、字体角色、带 ASCII 草图的版式、原则），对照简报审查是否只是任何同类页面都会出的默认方案，修订后再写代码。",
+      "点名要避开的生成式默认：暖米色 + 衬线 + 陶土色、近黑底 + 荧光色、SaaS 圆角卡片套件、全大写眉题、中点元信息、按钮箭头、逐节淡入上滑等。",
+      "克制与自我批判：亮点只放一处，满足响应式、可见焦点、减少动效等质量底线；文案按「写作」一节要求具体、主动语态、按钮写明动作。"
+    ],
+    "deps": "依赖：无（纯指导型技能；截图自审需要浏览器环境，可选）",
+    "when_to_use": [
+      "做落地页、作品集、产品介绍页",
+      "页面有明显的「AI 模板感」需要重做"
+    ],
+    "not_for": [
+      "必须严格沿用既有设计系统的内部工具界面（应优先用品牌 / 设计系统类技能）",
+      "只需要静态图片或视频、不需要可运行界面的场合"
+    ],
+    "quotes": [
+      "Open with the most characteristic thing in the subject's world, in the form that is most appropriate: a headline, an image, an animation, a live demo, an interactive moment, or other treatments.",
+      "Spend your boldness in one place. Let one element be the memorable thing, keep everything around it quiet and disciplined, and cut any decoration that does not serve the brief."
+    ]
+  },
+  "doc": {
+    "title": "Frontend Design",
+    "description": "Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making…",
+    "fetched_at": "2026-12-08T04:08:04.589Z",
+    "html": "<p>Approach this as the design lead at a design studio known for giving every client a distinct visual identity that is not mistaken for anyone else's. This client has already rejected proposals that felt cliché or templated, and is paying for a distinctive point of view: make deliberate, opinionated choices about palette, typography, and layout that are specific to this brief, and take aesthetic risk if justified.</p>\n<h2>Ground your designs in the subject matter</h2>\n<p>If the brief does not identify what the product or subject matter is, identify it yourself before designing, and confirm with the client. You can come up with one concrete subject, the design's audience, and the design's primary job, as a proposal. If there's any information in your memory about the client's preferences or context about what they're building, use that as a hint. The subject's industry, subject matter, materials, and vernacular are where distinctive visual choices come from — a design for a toy for girls aged 8–11 will be very aesthetically different from a dashboard for financial analysts. Build with the brief's real content and subject matter throughout.</p>\n<h2>Design principles</h2>\n<p>For web designs, the hero is the first thing viewers will see. Open with the most characteristic thing in the subject's world, in the form that is most appropriate: a headline, an image, an animation, a live demo, an interactive moment, or other treatments. Be deliberate with your choice: a big number with a small label, supporting stats, and a gradient accent is the default treatment, so only use it if that's truly the best option.</p>\n<p>Typography carries the personality of the page. You don't need a different typeface for display or headline text and body content: use one family or two, and if two, make them clearly distinct.</p>\n<p>Choose your typefaces deliberately, not the default families you would reach for on any other project, and set a clear type scale following the default guidance of The Elements of Typographic Style with intentional weights, widths, and spacing. When type is used as a headline or visual element, use the type treatment itself as an active part of the design, not a neutral delivery vehicle for the content.</p>\n<p>Default to line lengths of less than 80 characters. Serif typefaces can have slightly longer line lengths; give serif body text slightly more line-height than a sans-serif.</p><p>Avoid these default typographic treatments; they are the commonest tells of a generated page:</p>\n<ul>\n<li>Accenting just a single word or phrase in a headline, like putting one word in italic/bold or a different color.</li>\n<li>Using all caps for labels.</li>\n<li>Adding unnecessary typographic labels above content.</li>\n</ul>\n<p>Visual structure is information. Structural devices like outlines, borders, numbering, eyebrows, dividers, labels, etc., encode useful information about the content rather than decorate it. Many generic designs use numbered markers (01 / 02 / 03), but that's only appropriate if the content actually is a sequence — like a stepped process or a timeline. Before adding numbered markers, check the content really is a sequence.</p>\n<p>Use non-user-triggered motion sparingly and deliberately, only to draw attention. A single orchestrated moment — one page-load sequence or one reveal — lands better than scattered effects; fade-and-slide-up entrances on each section and hover transitions on every card are the generic default and read as AI-generated. Motion that answers a person's action (opening, expanding, confirming) is welcome when it shows what changed.</p>\n<p>Consider written content carefully. Often a design brief may not contain real content, and it's up to you to come up with copy and placeholder content. Copy can make a design feel as templated as the design itself. See the below section on writing for more guidance.</p>\n<h2>Process: plan, review against the brief, build, critique</h2>\n<p>For calibration, AI-generated design right now clusters around some traits:</p>\n<ol>\n<li>a warm cream background (near #F4F1EA) with a high-contrast serif display and a terracotta or warm-clay accent (often near #D97757 — Anthropic's own Claude-interaction accent, so on a user's brief it reads as a tell);</li>\n<li>a near-black background with a single bright acid-green or vermilion accent;</li>\n<li>a broadsheet-style layout with hairline rules, zero border-radius, and dense newspaper-like columns;</li>\n<li>the SaaS-card kit: content chopped into identical rounded cards, one border-radius on everything regardless of hierarchy, the same soft grey shadow (rgba(0,0,0,.1)) under each, and gradient washes as decoration;</li>\n<li>template chrome that appears whatever the subject: a tracked-out ALL-CAPS eyebrow label above every heading; meta strings joined with middle dots ('A · B · C'); labels built as 'WORD — fragment' with a spaced em dash; tinted near-black (#0B0B0B, #111) standing in for black; a monospace face for small data labels; a '→' appended to link and button text.</li>\n</ol>\n<p>All traits are legitimate for some briefs, but they are defaults rather than choices, and they appear regardless of subject. Where the brief pins down a visual direction, follow it exactly — the brief's own words always win, including when it asks for one of these looks. Where it leaves an axis free, don't spend that freedom on one of these defaults. As with a hired human designer, there's often a careful balance between doing what you're good at and taking each project as a chance to experiment and learn.</p>\n<p>Work in two passes. First, brainstorm a short design plan based on the client's design brief: create a compact token system with color, type, layout, and principles.</p>\n<ul>\n<li>Color: describe the core base palette as 4–6 named hex values.</li>\n<li>Type: the typefaces and their roles.</li>\n<li>Layout: a layout concept, using one-sentence prose descriptions and ASCII wireframes to ideate and compare. Include alignment guidance; should the content be left aligned, center aligned, justified?</li>\n<li>Principles: the high-level guidance for what makes this page unique.</li>\n</ul>\n<p>Then review that plan against the brief before building: if any part of it reads like the generic default you would produce for any similar page (work through a similar prompt to see if you arrive somewhere similar) rather than a choice made for this specific brief — revise that part, say what you changed and why. Only after you've confirmed the relative uniqueness of your design plan should you start to write the code, following the revised plan.</p>\n<p>When writing the code, be careful of structuring your CSS selector specificities. It's easy to generate CSS classes that cancel each other out (especially with a type-based selector like .section and an element-based selector like .cta). This can happen often with padding/margin between sections.</p>\n<h2>Restraint and self-critique</h2>\n<p>Spend your boldness in one place. Let one element be the memorable thing, keep everything around it quiet and disciplined, and cut any decoration that does not serve the brief. Build to a quality floor without announcing it: responsive down to mobile, visible keyboard focus, reduced motion respected, visually accessible, harmonious color palettes. Critique your own work as you build, taking screenshots to review if your environment supports it — a picture is worth 1000 tokens. Consider Chanel's advice: before leaving the house, take a look in the mirror and remove one accessory. Human creatives have memory and always try to do something new, so if you have a space to quickly jot down notes about what you've tried, it can help you in future passes.</p>\n<h2>More on writing in design</h2>\n<p>Words appear in a design for one reason: to make it easier to understand and use. They are design content, not decoration. Bring the same intentionality and minimalism to copywriting that you would bring to spacing and color. Before writing anything, ask what the design needs to say, and how it can best be said to help the person navigate the experience.</p>\n<p>Write from the end user's perspective. Name things by what users will understand in simple language, not by how the system is built. A user manages notifications, not webhook config. Describe what something is or does in plain terms rather than selling it. Being specific and legible to new users is always better than being clever.</p>\n<p>Use active voice as default. A CTA says exactly what happens when it is used: \"Save changes,\" not \"Submit.\" An action keeps the same name through the whole flow, so the button that says \"Publish\" produces a toast that says \"Published.\" The vocabulary of an interface is the signposting for someone navigating the product. Cohesion and consistency are how people learn their way around.</p>\n<p>Treat failure and emptiness as moments for direction, not mood. Explain what went wrong and how to fix it, in the interface's voice rather than a person's. Errors don't apologize, and they are never vague about what happened. An empty screen is an invitation to act.</p>\n<p>Keep the tone conversational: plain verbs, sentence case, no filler, with tone matched to the brand and the audience. Let each written element do exactly one job.</p>"
+  }
+}

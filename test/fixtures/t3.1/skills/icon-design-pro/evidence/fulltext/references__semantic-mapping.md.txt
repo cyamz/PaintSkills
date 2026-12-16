@@ -1,0 +1,174 @@
+  1 | ---
+  2 | title: Semantic Icon Mapping
+  3 | description: Complete concept-to-icon mapping tables organized by category for Lucide, Heroicons, and Phosphor libraries
+  4 | tags: [icons, semantic, mapping, concepts, categories]
+  5 | ---
+  6 | 
+  7 | # Semantic Icon Mapping
+  8 | 
+  9 | Maps concepts to icons across Lucide, Heroicons, and Phosphor libraries. Find the category matching your content, look up the concept, and choose from recommended icons.
+ 10 | 
+ 11 | ## Quality and Recognition
+ 12 | 
+ 13 | | Concept         | Lucide        | Heroicons        | Phosphor      |
+ 14 | | --------------- | ------------- | ---------------- | ------------- |
+ 15 | | Award-Winning   | `Trophy`      | `trophy`         | `Trophy`      |
+ 16 | | Quality Assured | `BadgeCheck`  | `check-badge`    | `SealCheck`   |
+ 17 | | Certified       | `Award`       | `document-check` | `Certificate` |
+ 18 | | Excellence      | `Star`        | `star`           | `Star`        |
+ 19 | | Trusted         | `ShieldCheck` | `shield-check`   | `ShieldCheck` |
+ 20 | | Verified        | `CheckCircle` | `check-badge`    | `CheckCircle` |
+ 21 | | Best/Top Rated  | `Crown`       | `star`           | `Crown`       |
+ 22 | | Premium         | `Gem`         | `sparkles`       | `Diamond`     |
+ 23 | 
+ 24 | ## Price and Value
+ 25 | 
+ 26 | | Concept         | Lucide       | Heroicons         | Phosphor                |
+ 27 | | --------------- | ------------ | ----------------- | ----------------------- |
+ 28 | | Best Price      | `Tag`        | `tag`             | `Tag`                   |
+ 29 | | Value           | `Gift`       | `gift`            | `Gift`                  |
+ 30 | | Savings         | `Percent`    | `receipt-percent` | `Percent`               |
+ 31 | | Free Quote      | `FileText`   | `document-text`   | `FileText`              |
+ 32 | | Affordable      | `DollarSign` | `currency-dollar` | `CurrencyDollar`        |
+ 33 | | No Hidden Fees  | `Eye`        | `eye`             | `Eye`                   |
+ 34 | | Budget Friendly | `Wallet`     | `wallet`          | `Wallet`                |
+ 35 | | Money Back      | `RefreshCcw` | `arrow-path`      | `ArrowCounterClockwise` |
+ 36 | 
+ 37 | ## Location and Local
+ 38 | 
+ 39 | | Concept        | Lucide       | Heroicons   | Phosphor          |
+ 40 | | -------------- | ------------ | ----------- | ----------------- |
+ 41 | | Local Business | `MapPin`     | `map-pin`   | `MapPin`          |
+ 42 | | Service Area   | `Map`        | `map`       | `Map`             |
+ 43 | | Global         | `Globe`      | `globe-alt` | `Globe`           |
+ 44 | | Community      | `Users`      | `users`     | `Users`           |
+ 45 | | Nearby         | `Navigation` | `map-pin`   | `NavigationArrow` |
+ 46 | | Directions     | `Route`      | `map`       | `Path`            |
+ 47 | 
+ 48 | ## Expertise and Professional
+ 49 | 
+ 50 | | Concept         | Lucide          | Heroicons           | Phosphor        |
+ 51 | | --------------- | --------------- | ------------------- | --------------- |
+ 52 | | Expert          | `GraduationCap` | `academic-cap`      | `GraduationCap` |
+ 53 | | Professional    | `Briefcase`     | `briefcase`         | `Briefcase`     |
+ 54 | | Experienced     | `Clock`         | `clock`             | `Clock`         |
+ 55 | | Team            | `Users`         | `user-group`        | `Users`         |
+ 56 | | Qualified       | `FileCheck`     | `document-check`    | `FileCheck`     |
+ 57 | | Specialists     | `Beaker`        | `beaker`            | `Flask`         |
+ 58 | | Industry Leader | `TrendingUp`    | `arrow-trending-up` | `TrendUp`       |
+ 59 | | Knowledge       | `BookOpen`      | `book-open`         | `BookOpen`      |
+ 60 | 
+ 61 | ## Support and Service
+ 62 | 
+ 63 | | Concept    | Lucide          | Heroicons                | Phosphor     |
+ 64 | | ---------- | --------------- | ------------------------ | ------------ |
+ 65 | | Support    | `MessageCircle` | `chat-bubble-left-right` | `ChatCircle` |
+ 66 | | Contact    | `Phone`         | `phone`                  | `Phone`      |
+ 67 | | Help       | `LifeBuoy`      | `lifebuoy`               | `Lifebuoy`   |
+ 68 | | Available  | `Clock`         | `clock`                  | `Clock`      |
+ 69 | | Responsive | `Zap`           | `bolt`                   | `Lightning`  |
+ 70 | | Friendly   | `Smile`         | `face-smile`             | `Smiley`     |
+ 71 | | Live Chat  | `MessageSquare` | `chat-bubble-left`       | `Chat`       |
+ 72 | | FAQ        | `HelpCircle`    | `question-mark-circle`   | `Question`   |
+ 73 | 
+ 74 | ## Security and Trust
+ 75 | 
+ 76 | | Concept   | Lucide        | Heroicons        | Phosphor      |
+ 77 | | --------- | ------------- | ---------------- | ------------- |
+ 78 | | Secure    | `Shield`      | `shield-check`   | `Shield`      |
+ 79 | | Safe      | `ShieldCheck` | `shield-check`   | `ShieldCheck` |
+ 80 | | Protected | `Lock`        | `lock-closed`    | `Lock`        |
+ 81 | | Private   | `EyeOff`      | `eye-slash`      | `EyeSlash`    |
+ 82 | | Insured   | `FileCheck`   | `document-check` | `FileCheck`   |
+ 83 | | Licensed  | `BadgeCheck`  | `check-badge`    | `Certificate` |
+ 84 | | Encrypted | `KeyRound`    | `key`            | `Key`         |
+ 85 | 
+ 86 | ## Speed and Efficiency
+ 87 | 
+ 88 | | Concept   | Lucide          | Heroicons              | Phosphor    |
+ 89 | | --------- | --------------- | ---------------------- | ----------- |
+ 90 | | Fast      | `Zap`           | `bolt`                 | `Lightning` |
+ 91 | | Efficient | `TrendingUp`    | `arrow-trending-up`    | `TrendUp`   |
+ 92 | | Same Day  | `Calendar`      | `calendar`             | `Calendar`  |
+ 93 | | Emergency | `AlertTriangle` | `exclamation-triangle` | `Warning`   |
+ 94 | | 24/7      | `Clock`         | `clock`                | `Clock`     |
+ 95 | | Instant   | `Zap`           | `bolt`                 | `Lightning` |
+ 96 | | On Time   | `Timer`         | `clock`                | `Timer`     |
+ 97 | 
+ 98 | ## Trade-Specific
+ 99 | 
+100 | | Concept         | Lucide            | Heroicons            | Phosphor        |
+101 | | --------------- | ----------------- | -------------------- | --------------- |
+102 | | Tools/Repairs   | `Wrench`          | `wrench-screwdriver` | `Wrench`        |
+103 | | Electrical      | `Zap`             | `bolt`               | `Lightning`     |
+104 | | Plumbing        | `Droplet`         | `beaker`             | `Drop`          |
+105 | | Building        | `Building2`       | `building-office-2`  | `Buildings`     |
+106 | | Cleaning        | `Sparkles`        | `sparkles`           | `Sparkle`       |
+107 | | Transport       | `Truck`           | `truck`              | `Truck`         |
+108 | | Food/Restaurant | `UtensilsCrossed` | `cake`               | `ForkKnife`     |
+109 | | Health/Medical  | `Heart`           | `heart`              | `Heart`         |
+110 | | Legal           | `Scale`           | `scale`              | `Scales`        |
+111 | | Finance         | `Banknote`        | `banknotes`          | `Money`         |
+112 | | Education       | `GraduationCap`   | `academic-cap`       | `GraduationCap` |
+113 | | Technology      | `Cpu`             | `cpu-chip`           | `Cpu`           |
+114 | | Creative        | `Palette`         | `paint-brush`        | `Palette`       |
+115 | | Photography     | `Camera`          | `camera`             | `Camera`        |
+116 | | Fitness         | `Dumbbell`        | `heart`              | `Barbell`       |
+117 | | Real Estate     | `Home`            | `home`               | `House`         |
+118 | | Automotive      | `Car`             | `truck`              | `Car`           |
+119 | 
+120 | ## Contact Information
+121 | 
+122 | | Element | Lucide       | Heroicons             | Phosphor       |
+123 | | ------- | ------------ | --------------------- | -------------- |
+124 | | Phone   | `Phone`      | `phone`               | `Phone`        |
+125 | | Mobile  | `Smartphone` | `device-phone-mobile` | `DeviceMobile` |
+126 | | Email   | `Mail`       | `envelope`            | `Envelope`     |
+127 | | Address | `MapPin`     | `map-pin`             | `MapPin`       |
+128 | | Website | `Globe`      | `globe-alt`           | `Globe`        |
+129 | | Hours   | `Clock`      | `clock`               | `Clock`        |
+130 | 
+131 | Social media icons (Facebook, Instagram, LinkedIn, Twitter/X, YouTube) should use official brand SVGs or `react-icons/fa`, not generic icon libraries.
+132 | 
+133 | ## Navigation and Actions
+134 | 
+135 | | Element  | Lucide        | Heroicons                  | Phosphor          |
+136 | | -------- | ------------- | -------------------------- | ----------------- |
+137 | | Menu     | `Menu`        | `bars-3`                   | `List`            |
+138 | | Close    | `X`           | `x-mark`                   | `X`               |
+139 | | Back     | `ArrowLeft`   | `arrow-left`               | `ArrowLeft`       |
+140 | | Forward  | `ArrowRight`  | `arrow-right`              | `ArrowRight`      |
+141 | | Home     | `Home`        | `home`                     | `House`           |
+142 | | Search   | `Search`      | `magnifying-glass`         | `MagnifyingGlass` |
+143 | | Filter   | `Filter`      | `funnel`                   | `Funnel`          |
+144 | | Sort     | `ArrowUpDown` | `arrows-up-down`           | `ArrowsDownUp`    |
+145 | | Settings | `Settings`    | `cog-6-tooth`              | `Gear`            |
+146 | | Logout   | `LogOut`      | `arrow-right-on-rectangle` | `SignOut`         |
+147 | | Login    | `LogIn`       | `arrow-left-on-rectangle`  | `SignIn`          |
+148 | 
+149 | ## Status and Feedback
+150 | 
+151 | | Element | Lucide          | Heroicons              | Phosphor      |
+152 | | ------- | --------------- | ---------------------- | ------------- |
+153 | | Success | `CheckCircle`   | `check-circle`         | `CheckCircle` |
+154 | | Error   | `XCircle`       | `x-circle`             | `XCircle`     |
+155 | | Warning | `AlertTriangle` | `exclamation-triangle` | `Warning`     |
+156 | | Info    | `Info`          | `information-circle`   | `Info`        |
+157 | | Loading | `Loader2`       | `arrow-path`           | `CircleNotch` |
+158 | | Pending | `Clock`         | `clock`                | `Clock`       |
+159 | 
+160 | ## Decision Tree
+161 | 
+162 | When the concept does not match the tables above:
+163 | 
+164 | 1. Achievement/quality? -- Trophy, Star, Award, BadgeCheck
+165 | 2. Money/cost? -- Tag, DollarSign, Wallet, Percent
+166 | 3. Place/location? -- MapPin, Globe, Map, Navigation
+167 | 4. People/users? -- User, Users, UserGroup
+168 | 5. Communication? -- MessageCircle, Phone, Mail, Chat
+169 | 6. Safety/security? -- Shield, Lock, ShieldCheck, Key
+170 | 7. Time/speed? -- Zap, Clock, Timer, Calendar
+171 | 8. Industry-specific? -- Check the Trade-Specific table
+172 | 9. Generic positive? -- CheckCircle, ThumbsUp, Sparkles
+173 | 10. Generic feature? -- Sparkles, Star, Zap
+174 | 

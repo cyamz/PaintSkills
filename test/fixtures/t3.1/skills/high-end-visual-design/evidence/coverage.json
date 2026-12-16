@@ -1,0 +1,90 @@
+{
+  "schema_version": "1.1",
+  "files": [
+    {
+      "file": "SKILL.md",
+      "role": "entry",
+      "line_count": 99,
+      "covered": false,
+      "covered_by": []
+    }
+  ],
+  "headings": [
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "1. Meta Information & Core Directive",
+      "line_start": 8,
+      "line_end": 12,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "2. THE \"ABSOLUTE ZERO\" DIRECTIVE (STRICT ANTI-PATTERNS)",
+      "line_start": 13,
+      "line_end": 20,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "3. THE CREATIVE VARIANCE ENGINE",
+      "line_start": 21,
+      "line_end": 38,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "4. HAPTIC MICRO-AESTHETICS (COMPONENT MASTERY)",
+      "line_start": 39,
+      "line_end": 53,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "5. MOTION CHOREOGRAPHY (FLUID DYNAMICS)",
+      "line_start": 54,
+      "line_end": 71,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "6. PERFORMANCE GUARDRAILS",
+      "line_start": 72,
+      "line_end": 77,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "7. EXECUTION PROTOCOL",
+      "line_start": 78,
+      "line_end": 85,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "8. PRE-OUTPUT CHECKLIST",
+      "line_start": 86,
+      "line_end": 99,
+      "covered": false,
+      "covered_by": []
+    }
+  ],
+  "summary": {
+    "files_total": 1,
+    "headings_total": 8
+  }
+}

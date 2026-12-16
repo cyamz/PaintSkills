@@ -1,0 +1,129 @@
+  1 | ---
+  2 | title: Icon Accessibility
+  3 | description: Patterns for accessible icon usage including decorative icons, meaningful icons, aria attributes, and screen reader handling
+  4 | tags: [accessibility, aria, screen-reader, decorative, semantic]
+  5 | ---
+  6 | 
+  7 | # Icon Accessibility
+  8 | 
+  9 | Proper handling of icons for screen readers and assistive technologies.
+ 10 | 
+ 11 | ## Decorative vs Meaningful Icons
+ 12 | 
+ 13 | Icons fall into two categories with different accessibility requirements.
+ 14 | 
+ 15 | ### Decorative Icons (Next to Text)
+ 16 | 
+ 17 | Icons alongside visible text are decorative -- the text already provides meaning. Hide them from screen readers:
+ 18 | 
+ 19 | ```tsx
+ 20 | <span className="flex items-center gap-2">
+ 21 |   <Phone aria-hidden="true" className="w-4 h-4" />
+ 22 |   <span>Call us</span>
+ 23 | </span>
+ 24 | ```
+ 25 | 
+ 26 | ### Meaningful Icons (Standalone)
+ 27 | 
+ 28 | Icons conveying information without accompanying text need an accessible label:
+ 29 | 
+ 30 | ```tsx
+ 31 | <CheckCircle aria-label="Completed" className="w-5 h-5 text-green-600" />
+ 32 | ```
+ 33 | 
+ 34 | ## Icon-Only Buttons
+ 35 | 
+ 36 | Buttons containing only an icon need `aria-label` on the button element:
+ 37 | 
+ 38 | ```tsx
+ 39 | <button aria-label="Open menu" className="p-2 rounded-lg hover:bg-muted">
+ 40 |   <Menu className="w-6 h-6" />
+ 41 | </button>
+ 42 | 
+ 43 | <button aria-label="Close dialog" className="p-2 rounded-lg hover:bg-muted">
+ 44 |   <X className="w-5 h-5" />
+ 45 | </button>
+ 46 | 
+ 47 | <button aria-label="Search" className="p-2 rounded-lg hover:bg-muted">
+ 48 |   <Search className="w-5 h-5" />
+ 49 | </button>
+ 50 | ```
+ 51 | 
+ 52 | ## Icon-Only Links
+ 53 | 
+ 54 | Links containing only an icon follow the same pattern:
+ 55 | 
+ 56 | ```tsx
+ 57 | <a href="/settings" aria-label="Settings">
+ 58 |   <Settings className="w-5 h-5" />
+ 59 | </a>
+ 60 | ```
+ 61 | 
+ 62 | ## Tooltip Wrapping for Lucide
+ 63 | 
+ 64 | Lucide icons do not accept HTML attributes like `title` directly. Wrap in a container:
+ 65 | 
+ 66 | ```tsx
+ 67 | <span title="Award Winner">
+ 68 |   <Trophy aria-hidden="true" className="w-5 h-5" />
+ 69 | </span>
+ 70 | ```
+ 71 | 
+ 72 | ## Status Icons with Screen Reader Text
+ 73 | 
+ 74 | For status indicators, provide screen-reader-only text:
+ 75 | 
+ 76 | ```tsx
+ 77 | <span className="flex items-center gap-1.5">
+ 78 |   <CheckCircle aria-hidden="true" className="w-4 h-4 text-green-600" />
+ 79 |   <span>Active</span>
+ 80 | </span>
+ 81 | ```
+ 82 | 
+ 83 | When there is no visible text, use visually hidden text:
+ 84 | 
+ 85 | ```tsx
+ 86 | <span className="flex items-center">
+ 87 |   <AlertTriangle aria-hidden="true" className="w-4 h-4 text-yellow-600" />
+ 88 |   <span className="sr-only">Warning status</span>
+ 89 | </span>
+ 90 | ```
+ 91 | 
+ 92 | ## Color and Contrast
+ 93 | 
+ 94 | Icons must meet WCAG contrast requirements:
+ 95 | 
+ 96 | - Icons conveying information need 3:1 contrast ratio against background
+ 97 | - Decorative icons have no contrast requirement
+ 98 | - Do not rely on color alone to convey meaning -- pair with text or shape differences
+ 99 | 
+100 | ```tsx
+101 | <span className="flex items-center gap-1.5">
+102 |   <XCircle aria-hidden="true" className="w-4 h-4 text-destructive" />
+103 |   <span className="text-destructive">Error: Upload failed</span>
+104 | </span>
+105 | ```
+106 | 
+107 | ## Focus Indicators
+108 | 
+109 | Icon-only interactive elements must have visible focus indicators:
+110 | 
+111 | ```tsx
+112 | <button
+113 |   aria-label="Delete item"
+114 |   className="p-2 rounded-lg hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
+115 | >
+116 |   <Trash2 className="w-5 h-5" />
+117 | </button>
+118 | ```
+119 | 
+120 | ## Common Mistakes
+121 | 
+122 | | Mistake                                    | Fix                                              |
+123 | | ------------------------------------------ | ------------------------------------------------ |
+124 | | Icon-only button without `aria-label`      | Add `aria-label="Description"` to the button     |
+125 | | Decorative icon without `aria-hidden`      | Add `aria-hidden="true"` to icons alongside text |
+126 | | Using `title` directly on Lucide component | Wrap in a `<span title="...">` element           |
+127 | | Relying on color alone for icon meaning    | Pair icons with text or use distinct shapes      |
+128 | | Missing focus indicator on icon buttons    | Use `focus-visible:outline-*` Tailwind utilities |
+129 | 

@@ -1,0 +1,119 @@
+{
+  "schema_version": "1.1",
+  "scanned_at": "2026-12-16T22:32:01.500Z",
+  "target_dir": "<skill-dir>",
+  "skill_id": "paintskills",
+  "frontmatter": {
+    "name": "paintskills",
+    "description": ">- Turn any Agent Skill directory (SKILL.md + references/ + scripts/) into a plain-language, single-file offline interactive HTML guide and a static README SVG card. The AI reads the Skill and explains in everyday words what it is for, how to use it, how it works, and what it produces; local scripts only scan, validate, and render. The page opens with a five-dimension quality verdict and an at-a-glance result, adapts to one of seven capability archetypes, shows the Skill's own themes / templates / sub-commands as a visual catalogue (a standalone templates.html when there are more than 12), and presents live cases with the clean deliverable first. Use when the user asks to visualize, explain, diagram, or create a showcase page for an Agent Skill. Default mode is token-saving (no live-case execution); only run a live case when the user explicitly requests \"--with-case\" or \"附带实战表现\". Do NOT use for general codebase architecture diagrams (use archify), plain text summaries, or editing a skill's logic."
+  },
+  "token_budget": {
+    "entry": 4684,
+    "full": 22410
+  },
+  "files": [
+    {
+      "path": "references/archetype-playbook.md",
+      "role": "reference",
+      "bytes": 11938,
+      "line_count": 193,
+      "tokens": 2957
+    },
+    {
+      "path": "references/ir-extraction.md",
+      "role": "reference",
+      "bytes": 11831,
+      "line_count": 175,
+      "tokens": 2924
+    },
+    {
+      "path": "references/ir-fields.md",
+      "role": "reference",
+      "bytes": 25938,
+      "line_count": 439,
+      "tokens": 6394
+    },
+    {
+      "path": "references/live-case-guide.md",
+      "role": "reference",
+      "bytes": 12611,
+      "line_count": 205,
+      "tokens": 3129
+    },
+    {
+      "path": "references/presets-guide.md",
+      "role": "reference",
+      "bytes": 6241,
+      "line_count": 124,
+      "tokens": 1530
+    },
+    {
+      "path": "references/topology-selection.md",
+      "role": "reference",
+      "bytes": 3178,
+      "line_count": 39,
+      "tokens": 792
+    },
+    {
+      "path": "SKILL.md",
+      "role": "entry",
+      "bytes": 18805,
+      "line_count": 306,
+      "tokens": 4684
+    }
+  ],
+  "permissions": [
+    "read_fs",
+    "exec_browser",
+    "optional_mcp"
+  ],
+  "risks": [
+    {
+      "level": "low",
+      "type": "exec_browser",
+      "detail": "涉及无头浏览器或页面渲染截图校验"
+    }
+  ],
+  "env_candidates": [
+    {
+      "id": "mcp",
+      "label": "可选外部 MCP",
+      "default": false,
+      "hint": "检测到 MCP 相关扩展能力"
+    }
+  ],
+  "topology_scores": {
+    "pipeline": 4,
+    "router": 7,
+    "filter": 4,
+    "loop": 5
+  },
+  "recommended_topology": "router",
+  "archetype_scores": {
+    "taste_filter": 6,
+    "template_pack": 7,
+    "skill_suite": 0,
+    "media_gen": 5,
+    "audit_critique": 5,
+    "tool_bridge": 8,
+    "facilitator": 5
+  },
+  "recommended_archetype": "tool_bridge",
+  "verdict_signals": {
+    "preset_candidates": {
+      "dirs": [],
+      "files": [
+        "references/presets-guide.md"
+      ],
+      "count": 1
+    },
+    "redline_hits": 17,
+    "has_scripts": false,
+    "script_count": 0,
+    "has_browser_check": true,
+    "has_network": false,
+    "has_mcp": true,
+    "recommended_token_tier": "heavy",
+    "recommended_setup_tier": "external_service"
+  }
+}

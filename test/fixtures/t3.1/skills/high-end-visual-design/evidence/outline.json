@@ -1,0 +1,114 @@
+{
+  "schema_version": "1.1",
+  "files": [
+    {
+      "file": "SKILL.md",
+      "line_count": 99,
+      "headings": [
+        {
+          "level": 1,
+          "text": "Agent Skill: Principal UI/UX Architect & Motion Choreographer (Awwwards-Tier)",
+          "line_start": 6,
+          "line_end": 99
+        },
+        {
+          "level": 2,
+          "text": "1. Meta Information & Core Directive",
+          "line_start": 8,
+          "line_end": 12
+        },
+        {
+          "level": 2,
+          "text": "2. THE \"ABSOLUTE ZERO\" DIRECTIVE (STRICT ANTI-PATTERNS)",
+          "line_start": 13,
+          "line_end": 20
+        },
+        {
+          "level": 2,
+          "text": "3. THE CREATIVE VARIANCE ENGINE",
+          "line_start": 21,
+          "line_end": 38
+        },
+        {
+          "level": 3,
+          "text": "A. Vibe & Texture Archetypes (Pick 1)",
+          "line_start": 24,
+          "line_end": 28
+        },
+        {
+          "level": 3,
+          "text": "B. Layout Archetypes (Pick 1)",
+          "line_start": 29,
+          "line_end": 38
+        },
+        {
+          "level": 2,
+          "text": "4. HAPTIC MICRO-AESTHETICS (COMPONENT MASTERY)",
+          "line_start": 39,
+          "line_end": 53
+        },
+        {
+          "level": 3,
+          "text": "A. The \"Double-Bezel\" (Doppelrand / Nested Architecture)",
+          "line_start": 41,
+          "line_end": 45
+        },
+        {
+          "level": 3,
+          "text": "B. Nested CTA & \"Island\" Button Architecture",
+          "line_start": 46,
+          "line_end": 49
+        },
+        {
+          "level": 3,
+          "text": "C. Spatial Rhythm & Tension",
+          "line_start": 50,
+          "line_end": 53
+        },
+        {
+          "level": 2,
+          "text": "5. MOTION CHOREOGRAPHY (FLUID DYNAMICS)",
+          "line_start": 54,
+          "line_end": 71
+        },
+        {
+          "level": 3,
+          "text": "A. The \"Fluid Island\" Nav & Hamburger Reveal",
+          "line_start": 57,
+          "line_end": 62
+        },
+        {
+          "level": 3,
+          "text": "B. Magnetic Button Hover Physics",
+          "line_start": 63,
+          "line_end": 67
+        },
+        {
+          "level": 3,
+          "text": "C. Scroll Interpolation (Entry Animations)",
+          "line_start": 68,
+          "line_end": 71
+        },
+        {
+          "level": 2,
+          "text": "6. PERFORMANCE GUARDRAILS",
+          "line_start": 72,
+          "line_end": 77
+        },
+        {
+          "level": 2,
+          "text": "7. EXECUTION PROTOCOL",
+          "line_start": 78,
+          "line_end": 85
+        },
+        {
+          "level": 2,
+          "text": "8. PRE-OUTPUT CHECKLIST",
+          "line_start": 86,
+          "line_end": 99
+        }
+      ]
+    }
+  ],
+  "unsupported": []
+}
