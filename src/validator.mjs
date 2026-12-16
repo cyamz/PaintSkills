@@ -17,8 +17,10 @@ const EXTRA_JARGON = ["IR", "manifest"];
 const NON_PROSE_KEYS = new Set(["code", "id", "ref", "file", "source", "lines", "href", "url", "snippet", "example"]);
 
 // Text a page visitor reads but that is NOT a summary written for them: original
-// quotations and short labels may keep the Skill's own wording.
-const NOT_READER_SUMMARY_KEYS = new Set([...NON_PROSE_KEYS, "quotes", "short_title", "group_id"]);
+// quotations and short labels may keep the Skill's own wording. `source_ref` quotes the
+// Skill's source files verbatim (G2 checks heading/quote against the real file); `diff`
+// is a code change, not reader prose.
+const NOT_READER_SUMMARY_KEYS = new Set([...NON_PROSE_KEYS, "quotes", "short_title", "group_id", "source_ref", "diff"]);
 
 // Four or more English words in a row: an untranslated sentence in reader-facing text.
 const ENGLISH_RUN = /[A-Za-z][A-Za-z'’-]*(?:[ \t]+[A-Za-z][A-Za-z'’-]*){3,}/g;
@@ -68,7 +70,7 @@ function collectReaderProse(value, path, out, skipKeys = NOT_READER_SUMMARY_KEYS
   return out;
 }
 
-const ENUMS = {
+export const ENUMS = {
   theme_default: new Set(["archify", "paper", "blueprint", "swiss"]),
   topology: new Set(["pipeline", "router", "filter", "loop"]),
   mascot: new Set(["cat", "pulse", "none"]),
@@ -94,6 +96,29 @@ const ENUMS = {
   findingSeverity: new Set(["P0", "P1", "P2", "P3"]),
   promptPartKind: new Set(["need", "skill", "ref", "negative"]),
   dialogueRole: new Set(["ai", "user"]),
+};
+
+// The fields the page actually reads, per object (dot paths; `[]` marks an array item).
+// Any other key inside these objects is written but never rendered — G1 names it as such
+// (v1.1 only). Single source of truth for both the check and the emitted hint; documented
+// in skill/references/ir-fields.md.
+export const IR_FIELDS = {
+  "overview": ["lead", "what_it_does", "how_it_works", "when_to_use", "not_for", "how_to_use", "deps", "quality_and_output", "quotes"],
+  "overview.how_to_use": ["inputs", "prompts", "usage_note"],
+  "overview.how_to_use.inputs[]": ["name", "short", "required", "desc"],
+  "overview.quality_and_output": ["deliverables", "quality_levers"],
+  "overview.quality_and_output.quality_levers[]": ["factor", "impact"],
+  "flow.nodes[]": ["id", "label", "sublabel", "kind", "stage", "order", "lane", "rules_preview", "assets", "source_ref", "requires_env", "disabled_label", "disabled_sublabel"],
+  "flow.edges[]": ["id", "from", "to", "label", "when_env"],
+  "flow.scenarios[]": ["id", "title", "prompt", "context_files", "outcome", "action_tag", "steps", "output", "reject_reason", "reject_short"],
+  "flow.scenarios[].steps[]": ["node", "edge", "action", "detail", "is_reject", "when_env", "skip_when_env", "edge_by_env", "env_variant"],
+  "flow.scenarios[].output": ["kind", "badge", "before_label", "after_label", "before_title", "before_desc", "summary", "title", "highlights", "env_notes", "preview_states", "items", "diff"],
+  "disclosure": ["simulated_capabilities", "omitted_interactive_demos", "live_case_status", "imported_from"],
+  "catalog[]": ["group_id", "group_title", "short_title", "items"],
+  "catalog[].items[]": ["id", "code", "title", "summary", "severity", "level", "do_dont", "source_ref"],
+  "catalog[].items[].do_dont": ["do", "dont"],
+  "env_toggles[]": ["id", "label", "default", "hint"],
+  "glossary[]": ["term", "plain"],
 };
 
 // Old process-report markers that must not leak into the clean deliverable (G6).
@@ -164,7 +189,120 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
   if (ir.schema_version !== "1.0" && !isV11) {
     fail("G1", "$.schema_version", `Expected "1.0" or "1.1", got ${JSON.stringify(ir.schema_version)}`);
   }
-  if (!ENUMS.theme_default.has(ir.theme_default)) fail("G1", "$.theme_default", `Invalid theme_default: ${ir.theme_default}`);
+
+  // ---- G1: shapes of the fields the page actually reads ----
+  // A field may be omitted; if it is written it must have the shape the page reads, or that
+  // part of the page silently renders blank (step titles, output cards, disclosure rows).
+  const isNonEmptyStr = (v) => typeof v === "string" && v.trim().length > 0;
+  // Short description of an actual value for "expected X, got Y" messages.
+  const got = (v) => {
+    if (v === undefined) return "undefined";
+    if (v === null) return "null";
+    if (Array.isArray(v)) return v.length ? "an array" : "an empty array";
+    if (typeof v === "object") return "an object";
+    if (typeof v === "string") return v.trim() ? "a string" : "an empty string";
+    return `a ${typeof v}`;
+  };
+  // v1.1 files fail on a wrong shape; v1.0 files only warn (they must keep passing).
+  const shapeFail = (path, message) => {
+    if (isV11) fail("G1", path, message);
+    else warn("G1", path, `${message} — a v1.0 file only warns; this field still misrenders on the page`);
+  };
+  // An array whose entries must each be a non-empty string. The array itself may be empty
+  // (the field is optional and renders as nothing) — "non-empty" is required only where a
+  // kind demands the member (preview_states, items, prompts, deliverables).
+  const checkStrArray = (path, v, usage) => {
+    if (!Array.isArray(v)) {
+      shapeFail(path, `expected an array of strings, got ${got(v)} — ${usage}`);
+      return;
+    }
+    v.forEach((item, idx) => {
+      if (!isNonEmptyStr(item)) shapeFail(`${path}[${idx}]`, `expected a non-empty string, got ${got(item)} — ${usage}`);
+    });
+  };
+  // flow.scenarios[].output: the members the page reads, per kind (bypass requires nothing).
+  const checkScenarioOutput = (op, out) => {
+    if (out.kind === "ui_preview") {
+      const states = out.preview_states;
+      if (states === undefined || states === null) {
+        shapeFail(`${op}.preview_states`, `expected a non-empty array of { label, title, body } for kind "ui_preview", got ${got(states)} — without it the page falls back to the red "Skill 未触发" card.`);
+      } else if (!Array.isArray(states) || !states.length) {
+        // An empty array (or any other truthy non-array) passes the page's truthiness check,
+        // then states[0] is undefined and reading `.is_error` throws: the output column freezes
+        // on the previous scenario.
+        shapeFail(`${op}.preview_states`, `expected a non-empty array of { label, title, body } for kind "ui_preview", got ${got(states)} — an empty or non-array value makes the page throw while reading states[0], so this output column stays on the previous scenario's content.`);
+      } else {
+        states.forEach((state, sIdx) => {
+          const sp = `${op}.preview_states[${sIdx}]`;
+          if (!state || typeof state !== "object" || Array.isArray(state)) {
+            shapeFail(sp, `expected an object { label, title, body }, got ${got(state)} — the page renders one preview card per state (label as its tab).`);
+            return;
+          }
+          if (!isNonEmptyStr(state.label)) shapeFail(`${sp}.label`, `expected a non-empty string, got ${got(state.label)} — this is the preview state's tab label; without it the tab renders blank.`);
+          if (!isNonEmptyStr(state.title)) shapeFail(`${sp}.title`, `expected a non-empty string, got ${got(state.title)} — this is the preview card's heading; without it the card renders a blank heading.`);
+          if (!isNonEmptyStr(state.body)) shapeFail(`${sp}.body`, `expected a non-empty string, got ${got(state.body)} — this is the preview card's text; without it the card renders an empty body.`);
+          if (state.is_error !== undefined && typeof state.is_error !== "boolean") {
+            shapeFail(`${sp}.is_error`, `expected a boolean, got ${got(state.is_error)} — the page uses it to mark the red error state.`);
+          }
+        });
+      }
+    } else if (out.kind === "report") {
+      const items = out.items;
+      if (!Array.isArray(items) || !items.length) {
+        shapeFail(`${op}.items`, `expected a non-empty array of { title, detail } for kind "report", got ${got(items)} — without it the report card renders with no rows.`);
+      } else {
+        items.forEach((item, iIdx) => {
+          const ip = `${op}.items[${iIdx}]`;
+          if (!item || typeof item !== "object" || Array.isArray(item)) {
+            shapeFail(ip, `expected an object { title, detail }, got ${got(item)} — the page reads \`title\` and \`detail\` from each report row; a plain string renders an empty row.`);
+            return;
+          }
+          if (!isNonEmptyStr(item.title)) shapeFail(`${ip}.title`, `expected a non-empty string, got ${got(item.title)} — this is the report row's heading; without it the row renders blank.`);
+          if (!isNonEmptyStr(item.detail)) shapeFail(`${ip}.detail`, `expected a non-empty string, got ${got(item.detail)} — this is the report row's body text; the page reads \`detail\`, not \`body\`.`);
+          if (item.level !== undefined && item.level !== null && typeof item.level !== "string") {
+            shapeFail(`${ip}.level`, `expected a string, got ${got(item.level)} — the page shows it as the row's level tag.`);
+          }
+        });
+      }
+    } else if (out.kind === "code_diff") {
+      if (!isNonEmptyStr(out.diff)) {
+        shapeFail(`${op}.diff`, `expected a non-empty string for kind "code_diff", got ${got(out.diff)} — the page renders it as the code diff block; without it the code_diff card is empty.`);
+      }
+    }
+    // Optional members shared by all four kinds.
+    for (const key of ["badge", "before_label", "after_label", "before_title", "before_desc", "summary", "title"]) {
+      if (out[key] !== undefined && out[key] !== null && typeof out[key] !== "string") {
+        shapeFail(`${op}.${key}`, `expected a string, got ${got(out[key])} — the page prints it as text on the output card.`);
+      }
+    }
+    if (out.highlights !== undefined && out.highlights !== null) {
+      checkStrArray(`${op}.highlights`, out.highlights, "the page lists these as bullet highlights on the output card.");
+    }
+    if (out.env_notes !== undefined && out.env_notes !== null) {
+      if (!Array.isArray(out.env_notes)) {
+        shapeFail(`${op}.env_notes`, `expected an array of { when, tag }, got ${got(out.env_notes)} — the page shows each note as a tagged badge when its env switches match.`);
+      } else {
+        out.env_notes.forEach((note, nIdx) => {
+          const np = `${op}.env_notes[${nIdx}]`;
+          if (!note || typeof note !== "object" || Array.isArray(note)) {
+            shapeFail(np, `expected an object { when, tag }, got ${got(note)} — the page matches \`when\` against the env toggles and shows \`tag\` as its badge.`);
+            return;
+          }
+          if (!note.when || typeof note.when !== "object" || Array.isArray(note.when)) {
+            shapeFail(`${np}.when`, `expected an object mapping toggle id to boolean, got ${got(note.when)} — the page matches these switch states against the env toggles.`);
+          } else {
+            for (const [toggle, on] of Object.entries(note.when)) {
+              if (typeof on !== "boolean") {
+                shapeFail(`${np}.when.${toggle}`, `expected a boolean, got ${got(on)} — the page matches this switch state against the env toggles.`);
+              }
+            }
+          }
+          if (!isNonEmptyStr(note.tag)) shapeFail(`${np}.tag`, `expected a non-empty string, got ${got(note.tag)} — the page shows this tag when the switches match.`);
+        });
+      }
+    }
+  };
+  if (!ENUMS.theme_default.has(ir.theme_default)) fail("G1", "$.theme_default", `Invalid theme_default "${ir.theme_default}" (expected one of: ${[...ENUMS.theme_default].join("/")})`);
 
   for (const reqKey of ["meta", "env_toggles", "flow", "overview", "catalog", "disclosure", "audit"]) {
     if (ir[reqKey] === undefined || ir[reqKey] === null) {
@@ -237,7 +375,7 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
       }
     }
     if (ir.meta.category !== undefined && ir.meta.category !== null && !ENUMS.category.has(ir.meta.category)) {
-      fail("G1", "$.meta.category", `Invalid meta.category "${ir.meta.category}" (must be one of the 17 contract categories)`);
+      fail("G1", "$.meta.category", `Invalid meta.category "${ir.meta.category}" (expected one of: ${[...ENUMS.category].join("/")})`);
     }
     if (ir.meta.secondary_archetypes !== undefined && ir.meta.secondary_archetypes !== null) {
       const sa = ir.meta.secondary_archetypes;
@@ -245,7 +383,7 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
         fail("G1", "$.meta.secondary_archetypes", "meta.secondary_archetypes must be an array of archetype strings");
       } else {
         sa.forEach((a, aIdx) => {
-          if (!ENUMS.archetype.has(a)) fail("G1", `$.meta.secondary_archetypes[${aIdx}]`, `Invalid secondary archetype "${a}"`);
+          if (!ENUMS.archetype.has(a)) fail("G1", `$.meta.secondary_archetypes[${aIdx}]`, `Invalid secondary archetype "${a}" (expected one of: ${[...ENUMS.archetype].join("/")})`);
         });
         if (sa.length > 3) fail("G1", "$.meta.secondary_archetypes", `At most 3 secondary archetypes, got ${sa.length}`);
         if (new Set(sa).size !== sa.length) fail("G1", "$.meta.secondary_archetypes", "secondary_archetypes must not repeat the same archetype");
@@ -287,8 +425,75 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
     }
   }
 
+  // ---- G1: meta.permissions must mirror scan-manifest.json ----
+  // The page's permission zone (tab 5) and the tool-bridge preflight checklist display
+  // exactly this list; a drifting copy silently misstates what the Skill may do.
+  if (isV11 && manifest && Array.isArray(manifest.permissions) && manifest.permissions.length) {
+    const manifestPerms = manifest.permissions;
+    const irPerms = ir.meta ? ir.meta.permissions : undefined;
+    const irList = Array.isArray(irPerms) ? irPerms : null;
+    const isStringList = Boolean(irList) && irList.every((p) => typeof p === "string");
+    const uniq = (arr) => [...new Set(arr)].sort();
+    const sameSet = isStringList && JSON.stringify(uniq(irList)) === JSON.stringify(uniq(manifestPerms));
+    if (!sameSet) {
+      const irPart = irPerms === undefined
+        ? " (the IR has none)"
+        : isStringList
+          ? ` (the IR lists: ${irList.join(", ")})`
+          : ` (the IR has ${got(irPerms)})`;
+      warn(
+        "G1",
+        "$.meta.permissions",
+        `meta.permissions must be copied verbatim from scan-manifest.json → permissions (the manifest lists: ${manifestPerms.join(", ")})${irPart}` +
+          ` — 第 5 页签的权限区和工具流桥接原型的起飞前检查单显示的就是这份清单，照抄 scan-manifest.json → permissions.`
+      );
+    }
+  }
+
   if (ir.disclosure && !ENUMS.liveCaseStatus.has(ir.disclosure.live_case_status)) {
-    fail("G1", "$.disclosure.live_case_status", `Invalid live_case_status: ${ir.disclosure.live_case_status}`);
+    fail("G1", "$.disclosure.live_case_status", `Invalid live_case_status "${ir.disclosure.live_case_status}" (expected one of: ${[...ENUMS.liveCaseStatus].join("/")})`);
+  }
+
+  // ---- G1: disclosure field shapes the page reads ----
+  if (ir.disclosure && typeof ir.disclosure === "object" && !Array.isArray(ir.disclosure)) {
+    const d = ir.disclosure;
+    const dp = "$.disclosure";
+    const checkRow = (key, noteKey, pageUse) => {
+      const list = d[key];
+      if (list === undefined || list === null) return;
+      const lp = `${dp}.${key}`;
+      if (!Array.isArray(list)) {
+        shapeFail(lp, `expected an array of { item, ${noteKey} }, got ${got(list)} — the page renders one disclosure row per entry.`);
+        return;
+      }
+      list.forEach((row, rIdx) => {
+        const rp = `${lp}[${rIdx}]`;
+        if (!row || typeof row !== "object" || Array.isArray(row)) {
+          shapeFail(rp, `expected an object { item, ${noteKey} }, got ${got(row)} — ${pageUse}`);
+          return;
+        }
+        if (!isNonEmptyStr(row.item)) shapeFail(`${rp}.item`, `expected a non-empty string, got ${got(row.item)} — the page reads \`item\` for the row's text; other key names render an empty sentence.`);
+        if (!isNonEmptyStr(row[noteKey])) shapeFail(`${rp}.${noteKey}`, `expected a non-empty string, got ${got(row[noteKey])} — the page reads \`${noteKey}\` for the row's explanation; other key names render an empty sentence.`);
+      });
+    };
+    checkRow("simulated_capabilities", "note", "each row states one simulated capability and how it is mocked.");
+    checkRow("omitted_interactive_demos", "where_documented", "each row states one omitted demo and where it is documented.");
+    if (d.imported_from !== undefined && d.imported_from !== null) {
+      const imf = d.imported_from;
+      const ip = `${dp}.imported_from`;
+      if (!imf || typeof imf !== "object" || Array.isArray(imf)) {
+        shapeFail(ip, `expected an object { source, skill_id?, group?, note? }, got ${got(imf)} — the page prints the provenance line from this object.`);
+      } else {
+        if (imf.source === undefined || imf.source === null || typeof imf.source !== "string") {
+          shapeFail(`${ip}.source`, `expected a string (required when imported_from is written), got ${got(imf.source)} — the page prints the provenance line from it; without \`source\` the line renders empty.`);
+        }
+        for (const key of ["skill_id", "group", "note"]) {
+          if (imf[key] !== undefined && imf[key] !== null && typeof imf[key] !== "string") {
+            shapeFail(`${ip}.${key}`, `expected a string, got ${got(imf[key])} — the page prints it as part of the provenance line.`);
+          }
+        }
+      }
+    }
   }
 
   // ---- Plain-language gate: glossary shape + unexplained jargon ----
@@ -320,14 +525,166 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
     warn("G1", "$.overview.lead", "No plain-language lead sentence; add a one-sentence summary a non-expert can understand.");
   }
 
+  // ---- G1: overview field shapes the page reads ----
+  if (ir.overview && typeof ir.overview === "object" && !Array.isArray(ir.overview)) {
+    const o = ir.overview;
+    const op = "$.overview";
+    if (o.lead !== undefined && o.lead !== null && typeof o.lead !== "string") {
+      shapeFail(`${op}.lead`, `expected a string, got ${got(o.lead)} — the page shows this as the overview's lead paragraph.`);
+    }
+    if (o.what_it_does !== undefined && o.what_it_does !== null) {
+      if (!Array.isArray(o.what_it_does)) {
+        shapeFail(`${op}.what_it_does`, `expected an array of { title, body }, got ${got(o.what_it_does)} — the page renders one "它做什么" card per item.`);
+      } else {
+        o.what_it_does.forEach((card, cIdx) => {
+          const cp = `${op}.what_it_does[${cIdx}]`;
+          if (!card || typeof card !== "object" || Array.isArray(card)) {
+            shapeFail(cp, `expected an object { title, body }, got ${got(card)} — the page reads \`title\` and \`body\` from each card; anything else renders a blank card.`);
+            return;
+          }
+          if (!isNonEmptyStr(card.title)) shapeFail(`${cp}.title`, `expected a non-empty string, got ${got(card.title)} — this is the card's heading; without it the card renders a blank heading.`);
+          if (!isNonEmptyStr(card.body)) shapeFail(`${cp}.body`, `expected a non-empty string, got ${got(card.body)} — this is the card's text; without it the card renders an empty body.`);
+        });
+      }
+    }
+    if (o.how_it_works !== undefined && o.how_it_works !== null) {
+      checkStrArray(`${op}.how_it_works`, o.how_it_works, "the page lists these step by step in the overview tab; a string breaks the list and the rest of the tab stays blank.");
+    }
+    if (o.when_to_use !== undefined && o.when_to_use !== null) {
+      checkStrArray(`${op}.when_to_use`, o.when_to_use, 'the page lists these as "什么时候用" (whenList.map throws on a string and the rest of the tab stays blank).');
+    }
+    if (o.not_for !== undefined && o.not_for !== null) {
+      checkStrArray(`${op}.not_for`, o.not_for, 'the page lists these as "不适合用"; a wrong shape leaves the list blank.');
+    }
+    if (o.quotes !== undefined && o.quotes !== null) {
+      checkStrArray(`${op}.quotes`, o.quotes, "the page renders these as original quotation blocks; a wrong shape leaves them out.");
+    }
+    if (o.deps !== undefined && o.deps !== null && typeof o.deps !== "string") {
+      shapeFail(`${op}.deps`, `expected a string, got ${got(o.deps)} — the page prints this as the dependency line under the overview.`);
+    }
+    if (o.how_to_use !== undefined && o.how_to_use !== null) {
+      const h = o.how_to_use;
+      const hp = `${op}.how_to_use`;
+      if (!h || typeof h !== "object" || Array.isArray(h)) {
+        shapeFail(hp, `expected an object { inputs, prompts, usage_note }, got ${got(h)} — the page renders the whole "怎么用" tab from this object; the old [{ title, body }] array leaves the tab blank.`);
+      } else {
+        if (h.inputs !== undefined && h.inputs !== null) {
+          if (!Array.isArray(h.inputs)) {
+            shapeFail(`${hp}.inputs`, `expected an array of { name, desc }, got ${got(h.inputs)} — the page renders one input row per entry.`);
+          } else {
+            h.inputs.forEach((input, iIdx) => {
+              const ip = `${hp}.inputs[${iIdx}]`;
+              if (!input || typeof input !== "object" || Array.isArray(input)) {
+                shapeFail(ip, `expected an object { name, desc }, got ${got(input)} — the page reads \`name\` and \`desc\` from each input row; anything else renders an empty row.`);
+                return;
+              }
+              if (!isNonEmptyStr(input.name)) shapeFail(`${ip}.name`, `expected a non-empty string, got ${got(input.name)} — this is the input row's name; without it the row renders blank.`);
+              if (!isNonEmptyStr(input.desc)) shapeFail(`${ip}.desc`, `expected a non-empty string, got ${got(input.desc)} — this is the input row's description text.`);
+              if (input.required !== undefined && typeof input.required !== "boolean") {
+                shapeFail(`${ip}.required`, `expected a boolean, got ${got(input.required)} — the page uses it to mark required inputs.`);
+              }
+              if (input.short !== undefined && input.short !== null && typeof input.short !== "string") {
+                shapeFail(`${ip}.short`, `expected a string, got ${got(input.short)} — the page shows it as the input's short label.`);
+              }
+            });
+          }
+        }
+        if (h.prompts !== undefined && h.prompts !== null) {
+          checkStrArray(`${hp}.prompts`, h.prompts, 'the page shows each one as a copyable example in the "怎么用" tab.');
+        }
+        if (h.usage_note !== undefined && h.usage_note !== null && typeof h.usage_note !== "string") {
+          shapeFail(`${hp}.usage_note`, `expected a string, got ${got(h.usage_note)} — the page prints this note under the usage examples.`);
+        }
+      }
+    }
+    if (o.quality_and_output !== undefined && o.quality_and_output !== null) {
+      const q = o.quality_and_output;
+      const qp = `${op}.quality_and_output`;
+      if (!q || typeof q !== "object" || Array.isArray(q)) {
+        shapeFail(qp, `expected an object { deliverables, quality_levers }, got ${got(q)} — the page renders the quality & deliverables section from this object; the old [{ title, body }] array leaves the section blank.`);
+      } else {
+        if (q.deliverables !== undefined && q.deliverables !== null) {
+          checkStrArray(`${qp}.deliverables`, q.deliverables, "the page lists these as the deliverable checklist.");
+        }
+        if (q.quality_levers !== undefined && q.quality_levers !== null) {
+          if (!Array.isArray(q.quality_levers)) {
+            shapeFail(`${qp}.quality_levers`, `expected an array of { factor, impact }, got ${got(q.quality_levers)} — the page renders one lever row per item.`);
+          } else {
+            q.quality_levers.forEach((lever, lIdx) => {
+              const lp = `${qp}.quality_levers[${lIdx}]`;
+              if (!lever || typeof lever !== "object" || Array.isArray(lever)) {
+                shapeFail(lp, `expected an object { factor, impact }, got ${got(lever)} — the page reads \`factor\` and \`impact\` from each lever row; anything else renders an empty row.`);
+                return;
+              }
+              if (!isNonEmptyStr(lever.factor)) shapeFail(`${lp}.factor`, `expected a non-empty string, got ${got(lever.factor)} — this is the lever row's factor name.`);
+              if (!isNonEmptyStr(lever.impact)) shapeFail(`${lp}.impact`, `expected a non-empty string, got ${got(lever.impact)} — this is the lever row's impact text.`);
+            });
+          }
+        }
+      }
+    }
+  }
+
   const flow = ir.flow || {};
-  if (!ENUMS.topology.has(flow.topology)) fail("G1", "$.flow.topology", `Invalid topology: ${flow.topology}`);
-  if (!ENUMS.mascot.has(flow.mascot)) fail("G1", "$.flow.mascot", `Invalid mascot: ${flow.mascot}`);
+  if (!ENUMS.topology.has(flow.topology)) fail("G1", "$.flow.topology", `Invalid topology "${flow.topology}" (expected one of: ${[...ENUMS.topology].join("/")})`);
+  if (!ENUMS.mascot.has(flow.mascot)) fail("G1", "$.flow.mascot", `Invalid mascot "${flow.mascot}" (expected one of: ${[...ENUMS.mascot].join("/")})`);
 
   const nodes = Array.isArray(flow.nodes) ? flow.nodes : [];
   const edges = Array.isArray(flow.edges) ? flow.edges : [];
   const scenarios = Array.isArray(flow.scenarios) ? flow.scenarios : [];
   const envToggles = Array.isArray(ir.env_toggles) ? ir.env_toggles : [];
+
+  // ---- G1: fields the page does not read are named as such (v1.1 only; v1.0 keeps its
+  // historical fields). Keys outside IR_FIELDS render as nothing — invented fields like
+  // overview.preflight or output.lines are silently dropped by the page.
+  if (isV11) {
+    const checkFields = (obj, fieldsKey, at) => {
+      const allowed = IR_FIELDS[fieldsKey];
+      if (!allowed || !obj || typeof obj !== "object" || Array.isArray(obj)) return;
+      for (const key of Object.keys(obj)) {
+        if (!allowed.includes(key)) {
+          warn("G1", `${at}.${key}`, `the page does not read this field (allowed: ${allowed.join(", ")}) — see references/ir-fields.md in the PaintSkills Skill`);
+        }
+      }
+    };
+    checkFields(ir.overview, "overview", "$.overview");
+    const ov = ir.overview && typeof ir.overview === "object" && !Array.isArray(ir.overview) ? ir.overview : {};
+    if (ov.how_to_use && typeof ov.how_to_use === "object" && !Array.isArray(ov.how_to_use)) {
+      checkFields(ov.how_to_use, "overview.how_to_use", "$.overview.how_to_use");
+      (Array.isArray(ov.how_to_use.inputs) ? ov.how_to_use.inputs : []).forEach((input, iIdx) => {
+        checkFields(input, "overview.how_to_use.inputs[]", `$.overview.how_to_use.inputs[${iIdx}]`);
+      });
+    }
+    if (ov.quality_and_output && typeof ov.quality_and_output === "object" && !Array.isArray(ov.quality_and_output)) {
+      checkFields(ov.quality_and_output, "overview.quality_and_output", "$.overview.quality_and_output");
+      (Array.isArray(ov.quality_and_output.quality_levers) ? ov.quality_and_output.quality_levers : []).forEach((lever, lIdx) => {
+        checkFields(lever, "overview.quality_and_output.quality_levers[]", `$.overview.quality_and_output.quality_levers[${lIdx}]`);
+      });
+    }
+    nodes.forEach((n, nIdx) => checkFields(n, "flow.nodes[]", `$.flow.nodes[${nIdx}]`));
+    edges.forEach((e, eIdx) => checkFields(e, "flow.edges[]", `$.flow.edges[${eIdx}]`));
+    scenarios.forEach((sc, sIdx) => {
+      checkFields(sc, "flow.scenarios[]", `$.flow.scenarios[${sIdx}]`);
+      (Array.isArray(sc.steps) ? sc.steps : []).forEach((st, stIdx) => {
+        checkFields(st, "flow.scenarios[].steps[]", `$.flow.scenarios[${sIdx}].steps[${stIdx}]`);
+      });
+      if (sc.output && typeof sc.output === "object" && !Array.isArray(sc.output)) {
+        checkFields(sc.output, "flow.scenarios[].output", `$.flow.scenarios[${sIdx}].output`);
+      }
+    });
+    checkFields(ir.disclosure, "disclosure", "$.disclosure");
+    (Array.isArray(ir.catalog) ? ir.catalog : []).forEach((group, gIdx) => {
+      checkFields(group, "catalog[]", `$.catalog[${gIdx}]`);
+      (Array.isArray(group?.items) ? group.items : []).forEach((item, iIdx) => {
+        checkFields(item, "catalog[].items[]", `$.catalog[${gIdx}].items[${iIdx}]`);
+        if (item && typeof item === "object" && item.do_dont && typeof item.do_dont === "object" && !Array.isArray(item.do_dont)) {
+          checkFields(item.do_dont, "catalog[].items[].do_dont", `$.catalog[${gIdx}].items[${iIdx}].do_dont`);
+        }
+      });
+    });
+    envToggles.forEach((toggle, tIdx) => checkFields(toggle, "env_toggles[]", `$.env_toggles[${tIdx}]`));
+    glossary.forEach((entry, gIdx) => checkFields(entry, "glossary[]", `$.glossary[${gIdx}]`));
+  }
 
   const envIds = new Set(envToggles.map((t) => t.id));
   const nodeIds = new Set();
@@ -371,8 +728,8 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
     else if (nodeIds.has(n.id)) fail("G1", `${p}.id`, `Duplicate node id "${n.id}"`);
     else nodeIds.add(n.id);
 
-    if (!ENUMS.stage.has(n.stage)) fail("G1", `${p}.stage`, `Invalid stage "${n.stage}"`);
-    if (!ENUMS.nodeKind.has(n.kind)) fail("G1", `${p}.kind`, `Invalid kind "${n.kind}"`);
+    if (!ENUMS.stage.has(n.stage)) fail("G1", `${p}.stage`, `Invalid stage "${n.stage}" (expected one of: ${[...ENUMS.stage].join("/")})`);
+    if (!ENUMS.nodeKind.has(n.kind)) fail("G1", `${p}.kind`, `Invalid kind "${n.kind}" (expected one of: ${[...ENUMS.nodeKind].join("/")})`);
 
     if (!n.label) {
       fail("G4", `${p}.label`, "Node label is required");
@@ -442,7 +799,7 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
   scenarios.forEach((sc, sIdx) => {
     const p = `$.flow.scenarios[${sIdx}]`;
     if (!ENUMS.outcome.has(sc.outcome)) {
-      fail("G1", `${p}.outcome`, `Invalid scenario outcome "${sc.outcome}"`);
+      fail("G1", `${p}.outcome`, `Invalid scenario outcome "${sc.outcome}" (expected one of: ${[...ENUMS.outcome].join("/")})`);
     } else if (sc.outcome === "hit") {
       hitCount++;
     } else {
@@ -453,13 +810,31 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
     }
 
     if (sc.output && !ENUMS.outputKind.has(sc.output.kind)) {
-      fail("G1", `${p}.output.kind`, `Invalid output kind "${sc.output.kind}"`);
+      fail("G1", `${p}.output.kind`, `Invalid output kind "${sc.output.kind}" (expected one of: ${[...ENUMS.outputKind].join("/")})`);
+    }
+    if (sc.output && typeof sc.output === "object" && !Array.isArray(sc.output) && ENUMS.outputKind.has(sc.output.kind)) {
+      checkScenarioOutput(`${p}.output`, sc.output);
     }
 
     const steps = Array.isArray(sc.steps) ? sc.steps : [];
     if (!steps.length) fail("G5", `${p}.steps`, "Scenario must have at least 1 step");
     steps.forEach((st, stIdx) => {
       const sp = `${p}.steps[${stIdx}]`;
+      // \`action\` is the step's title in the page timeline; a step written as { title, ... }
+      // renders an empty timeline title.
+      if (!st || typeof st !== "object" || Array.isArray(st)) {
+        shapeFail(sp, `expected a step object, got ${got(st)} — the page renders each timeline entry (title from \`action\`, text from \`detail\`) from this object.`);
+        return;
+      }
+      if (!isNonEmptyStr(st.action)) {
+        shapeFail(`${sp}.action`, `expected a non-empty string, got ${got(st.action)} — this is the step's title in the timeline; the page reads \`action\`, not \`title\`.`);
+      }
+      if (st.detail !== undefined && st.detail !== null && typeof st.detail !== "string") {
+        shapeFail(`${sp}.detail`, `expected a string, got ${got(st.detail)} — the page prints it as the step's detail text under the title.`);
+      }
+      if (st.is_reject !== undefined && typeof st.is_reject !== "boolean") {
+        shapeFail(`${sp}.is_reject`, `expected a boolean, got ${got(st.is_reject)} — the page uses it to style the reject-shield step.`);
+      }
       if (!nodeIds.has(st.node)) fail("G5", `${sp}.node`, `Unknown node "${st.node}"`);
       if (st.edge && st.edge !== "__reject__" && !edgeIds.has(st.edge)) {
         fail("G5", `${sp}.edge`, `Unknown edge "${st.edge}"`);
@@ -541,7 +916,7 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
   (ir.catalog || []).forEach((g, gIdx) => {
     (g.items || []).forEach((it, iIdx) => {
       if (it.severity && !ENUMS.severity.has(it.severity)) {
-        fail("G1", `$.catalog[${gIdx}].items[${iIdx}].severity`, `Invalid severity "${it.severity}"`);
+        fail("G1", `$.catalog[${gIdx}].items[${iIdx}].severity`, `Invalid severity "${it.severity}" (expected one of: ${[...ENUMS.severity].join("/")})`);
       }
       if (it.level !== undefined && it.level !== null && !ENUMS.ruleLevel.has(it.level)) {
         fail("G1", `$.catalog[${gIdx}].items[${iIdx}].level`, `Invalid level "${it.level}" (redline/checked/required/advice)`);

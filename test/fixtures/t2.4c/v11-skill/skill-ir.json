@@ -167,18 +167,19 @@
         "body": "从 2 套模板里选一套，锁定版式与色板后生成落地页。"
       }
     ],
-    "how_to_use": [
-      {
-        "title": "选模板",
-        "body": "在模板图鉴里挑一套，把品牌令牌与文案填进提示词模板。"
-      }
-    ],
-    "quality_and_output": [
-      {
-        "title": "产物核验",
-        "body": "成片先过对比度与断行核验，再交付。"
-      }
-    ]
+    "how_to_use": {
+      "inputs": [],
+      "prompts": [
+        "在模板图鉴里挑一套，把品牌令牌与文案填进提示词模板。"
+      ],
+      "usage_note": ""
+    },
+    "quality_and_output": {
+      "deliverables": [
+        "成片先过对比度与断行核验，再交付。"
+      ],
+      "quality_levers": []
+    }
   },
   "catalog": [
     {

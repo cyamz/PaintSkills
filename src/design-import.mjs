@@ -46,6 +46,30 @@ export function findDesignSkill(data, key) {
   return flattenSkills(data).find((s) => s.id === key || s.slug === key) || null;
 }
 
+// design 站点给的是 HTML 上下文里的纯文本，数字/命名实体会原样漏进来（实测
+// doc.title 形如 "Agent Skill: X &#x26; Y"）；页面用 esc() 再转义一次就会显示
+// "&amp;#x26;"。这里只解一层：十六进制 / 十进制数字实体与五个 XML 命名实体，
+// 其余原样保留。html 字段是 HTML 本体，不经此函数。
+const NAMED_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+
+/**
+ * 解一层 HTML 实体（&#x26; / &#38; / &amp; &lt; &gt; &quot; &apos;），其余原样保留。
+ *
+ * @param {string} s 含实体的文本
+ * @returns {string} 解码后的文本
+ * @author cy
+ * @since 1.1.0
+ */
+export function decodeHtmlEntities(s) {
+  return String(s ?? "").replace(/&#x([0-9a-fA-F]+);|&#([0-9]+);|&(amp|lt|gt|quot|apos);/g, (m, hex, dec, name) => {
+    if (name !== undefined) return NAMED_ENTITIES[name];
+    // design 数据是外部大文件，超范围码点（如 &#x110000;）不能让导入崩溃：原样保留这一段。
+    const code = hex !== undefined ? parseInt(hex, 16) : parseInt(dec, 10);
+    if (!Number.isInteger(code) || code < 0 || code > 0x10ffff) return m;
+    return String.fromCodePoint(code);
+  });
+}
+
 /**
  * 把 design 技能数据合并进已有 IR，保留手写的 flow / catalog / overview 主体。
  * 只补充导入字段，不覆盖人工精修的内容。
@@ -113,15 +137,18 @@ export function enrichIr(ir, skill, data) {
 
   if (skill.doc && skill.doc.html) {
     out.doc = {
-      title: skill.doc.title || "",
-      description: skill.doc.description || "",
+      title: decodeHtmlEntities(skill.doc.title || ""),
+      description: decodeHtmlEntities(skill.doc.description || ""),
       fetched_at: skill.doc.fetchedAt || "",
       html: skill.doc.html,
     };
   }
 
-  out.related = skill.related || [];
-  out.forks = skill.forks || [];
+  // 与上面的 fillIfEmpty 同一口径：worker 手写的 related / forks（上游仓库链接）
+  // 是非空数组时保留，只有空 / 缺失时才用 design 记录里的。
+  const keepOwnList = (own, incoming) => (Array.isArray(own) && own.length ? own : Array.isArray(incoming) && incoming.length ? incoming : []);
+  out.related = keepOwnList(out.related, skill.related);
+  out.forks = keepOwnList(out.forks, skill.forks);
 
   out.disclosure = out.disclosure || {};
   out.disclosure.imported_from = {
