@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { buildSkillHtml } from "../src/builder.mjs";
@@ -19,7 +19,8 @@ const MARKERS = {
   themesCss: "[hidden] { display: none !important; }",
 };
 
-// Probe strings written into temporary module files (never committed).
+// Probe strings staged into a TEMP renderer dir (never into the repo's renderer/,
+// which from T2.2/T2.3 on holds real committed module files).
 const PROBES = {
   caseStageJs: "T14_PROBE_CASE_STAGE_JS",
   presetsJs: "T14_PROBE_PRESETS_JS",
@@ -27,14 +28,31 @@ const PROBES = {
   presetsCss: "T14_PROBE_PRESETS_CSS",
 };
 
-async function buildUiTasteTo(tmp, name) {
+// Everything buildSkillHtml needs from a renderer dir besides the optional modules.
+const BASE_RENDERER_FILES = ["shell.html", "themes.css", "sandbox.js", "animator.js", "app.js", "builtin-glossary.json"];
+
+async function buildUiTasteTo(tmp, name, rendererDir) {
   const built = await buildSkillHtml({
     irPath: UI_TASTE_IR,
     snippetsPath: UI_TASTE_SNIPPETS,
     casePath: UI_TASTE_CASE,
     outPath: join(tmp, name),
+    ...(rendererDir ? { rendererDir } : {}),
   });
   return readFile(built.outPath, "utf-8");
+}
+
+// Stage a full copy of renderer/ inside tmp, plus optional probe module files. The repo's
+// renderer/ is only ever read, never written or deleted.
+async function stageRendererDir(tmp, probes = {}) {
+  const dir = join(tmp, "renderer");
+  await mkdir(dir, { recursive: true });
+  for (const f of BASE_RENDERER_FILES) await copyFile(join(RENDERER_DIR, f), join(dir, f));
+  if (probes.caseStageJs) await writeFile(join(dir, "case-stage.js"), probes.caseStageJs, "utf-8");
+  if (probes.presetsJs) await writeFile(join(dir, "presets.js"), probes.presetsJs, "utf-8");
+  if (probes.caseStageCss) await writeFile(join(dir, "case-stage.css"), probes.caseStageCss, "utf-8");
+  if (probes.presetsCss) await writeFile(join(dir, "presets.css"), probes.presetsCss, "utf-8");
+  return dir;
 }
 
 test("Real build carries the T1.4 mount-point skeleton (caseOffBanner / tab-presets / presetsHost)", async () => {
@@ -46,7 +64,7 @@ test("Real build carries the T1.4 mount-point skeleton (caseOffBanner / tab-pres
     assert.ok(html.includes('id="tab-presets"'), "B2: presets panel must exist");
     assert.ok(html.includes('id="presetsHost"'), "B2: presetsHost container must exist");
 
-    // Tab button sits between "规则清单" and "实际效果", hidden by default.
+    // Tab button sits between "规则清单" and "实际效果", hidden by default, with a live badge id.
     const rulesBtn = html.indexOf('data-tab="tab-rules"');
     const presetsBtn = html.indexOf('data-tab="tab-presets"');
     const caseBtn = html.indexOf('data-tab="tab-case"');
@@ -54,6 +72,7 @@ test("Real build carries the T1.4 mount-point skeleton (caseOffBanner / tab-pres
     assert.ok(presetsBtn > rulesBtn && presetsBtn < caseBtn, "presets tab must sit between rules and case tabs");
     assert.match(html, /data-tab="tab-presets"[^>]*hidden/, "presets tab button must default to hidden");
     assert.match(html, /data-tab="tab-presets"[^>]*>\s*模板图鉴/, "presets tab label defaults to 模板图鉴");
+    assert.ok(html.includes('id="tabPresetsCount"'), "presets badge span must keep the tabPresetsCount id");
 
     // Panel order in the document mirrors the tab bar.
     const presetsPanel = html.indexOf('id="tab-presets"');
@@ -68,7 +87,9 @@ test("Bug 1 behavior: renderLiveCaseTab toggles caseOffBanner on LIVE_CASE prese
   const src = await readFile(join(RENDERER_DIR, "app.js"), "utf-8");
   const fnStart = src.indexOf("function renderLiveCaseTab()");
   assert.ok(fnStart > -1);
-  const fnEnd = src.indexOf("\n  }", fnStart);
+  // End of function = the next sibling top-level (2-space indented) function declaration.
+  let fnEnd = src.indexOf("\n  function ", fnStart);
+  if (fnEnd === -1) fnEnd = src.length;
   const body = src.slice(fnStart, fnEnd);
 
   const noCaseBranch = body.slice(0, body.indexOf("// Attached live-case"));
@@ -96,26 +117,16 @@ test("Bug 2 regression: audit subtab wiring is scoped to #auditCasePanel, no pag
 });
 
 test("Builder injects existing module scripts between animator and app.js, and extra CSS after themes.css", async () => {
-  const caseStagePath = join(RENDERER_DIR, "case-stage.js");
-  const presetsPath = join(RENDERER_DIR, "presets.js");
-  const caseStageCssPath = join(RENDERER_DIR, "case-stage.css");
-  const presetsCssPath = join(RENDERER_DIR, "presets.css");
-  await rm(caseStagePath, { force: true });
-  await rm(presetsPath, { force: true });
-  await rm(caseStageCssPath, { force: true });
-  await rm(presetsCssPath, { force: true });
   const tmp = await mkdtemp(join(tmpdir(), "ps-t14-inject-"));
   try {
-    await writeFile(
-      caseStagePath,
-      `// T1.4 test probe, deleted right after this run.\nwindow.PaintCaseStage = { mount(host) { host.textContent = "${PROBES.caseStageJs}"; } };\n`,
-      "utf-8"
-    );
-    await writeFile(presetsPath, `// T1.4 test probe.\nwindow.PaintPresets = { mount() { /* ${PROBES.presetsJs} */ } };\n`, "utf-8");
-    await writeFile(caseStageCssPath, `.${PROBES.caseStageCss} { color: inherit; }\n`, "utf-8");
-    await writeFile(presetsCssPath, `.${PROBES.presetsCss} { color: inherit; }\n`, "utf-8");
+    const rendererDir = await stageRendererDir(tmp, {
+      caseStageJs: `// T1.4 test probe.\nwindow.PaintCaseStage = { mount(host) { host.textContent = "${PROBES.caseStageJs}"; } };\n`,
+      presetsJs: `// T1.4 test probe.\nwindow.PaintPresets = { mount() { /* ${PROBES.presetsJs} */ } };\n`,
+      caseStageCss: `.${PROBES.caseStageCss} { color: inherit; }\n`,
+      presetsCss: `.${PROBES.presetsCss} { color: inherit; }\n`,
+    });
 
-    const html = await buildUiTasteTo(tmp, "inject.html");
+    const html = await buildUiTasteTo(tmp, "inject.html", rendererDir);
     const idx = (s) => html.indexOf(s);
 
     for (const probe of Object.values(PROBES)) {
@@ -133,21 +144,16 @@ test("Builder injects existing module scripts between animator and app.js, and e
     assert.ok(idx(PROBES.caseStageCss) < idx(PROBES.presetsCss));
   } finally {
     await rm(tmp, { recursive: true, force: true });
-    await rm(caseStagePath, { force: true });
-    await rm(presetsPath, { force: true });
-    await rm(caseStageCssPath, { force: true });
-    await rm(presetsCssPath, { force: true });
   }
 });
 
 test("Builder skips missing module files silently: no errors, no placeholders", async () => {
-  // Make sure the optional module files really are absent (they are in this repo state).
-  for (const f of ["case-stage.js", "presets.js", "case-stage.css", "presets.css"]) {
-    await rm(join(RENDERER_DIR, f), { force: true });
-  }
   const tmp = await mkdtemp(join(tmpdir(), "ps-t14-missing-"));
   try {
-    const html = await buildUiTasteTo(tmp, "missing.html"); // must not throw
+    // Stage a renderer dir WITHOUT any optional module files: the deterministic
+    // "modules absent" scenario, independent of what the repo's renderer/ contains.
+    const rendererDir = await stageRendererDir(tmp);
+    const html = await buildUiTasteTo(tmp, "missing.html", rendererDir); // must not throw
     for (const probe of Object.values(PROBES)) {
       assert.ok(!html.includes(probe), `plain build must not contain module probe ${probe}`);
     }

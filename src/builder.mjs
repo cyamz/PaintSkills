@@ -35,6 +35,9 @@ export async function buildSkillHtml({
   outPath = null,
   cardPath = null,
   homeHref = "../index.html",
+  // Overridable so tests can stage probe modules in a temp dir instead of writing into the
+  // repo's renderer/ (which from T2.2/T2.3 on holds real committed module files).
+  rendererDir = RENDERER_DIR,
 }) {
   const ir = JSON.parse(await readFile(irPath, "utf-8"));
   const snippets = snippetsPath ? JSON.parse(await readFile(snippetsPath, "utf-8")) : {};
@@ -44,12 +47,12 @@ export async function buildSkillHtml({
   const theme = themeOverride || ir.theme_default || "paper";
 
   const [shellHtml, themesCss, sandboxJs, animatorJs, appJs, builtinGlossaryJson] = await Promise.all([
-    readFile(resolve(RENDERER_DIR, "shell.html"), "utf-8"),
-    readFile(resolve(RENDERER_DIR, "themes.css"), "utf-8"),
-    readFile(resolve(RENDERER_DIR, "sandbox.js"), "utf-8"),
-    readFile(resolve(RENDERER_DIR, "animator.js"), "utf-8"),
-    readFile(resolve(RENDERER_DIR, "app.js"), "utf-8"),
-    readFile(resolve(RENDERER_DIR, "builtin-glossary.json"), "utf-8"),
+    readFile(resolve(rendererDir, "shell.html"), "utf-8"),
+    readFile(resolve(rendererDir, "themes.css"), "utf-8"),
+    readFile(resolve(rendererDir, "sandbox.js"), "utf-8"),
+    readFile(resolve(rendererDir, "animator.js"), "utf-8"),
+    readFile(resolve(rendererDir, "app.js"), "utf-8"),
+    readFile(resolve(rendererDir, "builtin-glossary.json"), "utf-8"),
   ]);
   const builtinGlossary = JSON.parse(builtinGlossaryJson).terms;
 
@@ -57,15 +60,15 @@ export async function buildSkillHtml({
   const moduleScripts = [];
   for (const name of MODULES) {
     try {
-      moduleScripts.push(await readFile(resolve(RENDERER_DIR, `${name}.js`), "utf-8"));
+      moduleScripts.push(await readFile(resolve(rendererDir, `${name}.js`), "utf-8"));
     } catch {
       // Not built yet (W2 tasks own those files) — skip, no placeholder.
     }
   }
   // Any extra stylesheet in renderer/ (e.g. module CSS) goes after themes.css, sorted by filename.
-  const extraCssFiles = (await readdir(RENDERER_DIR)).filter((f) => f.endsWith(".css") && f !== "themes.css").sort();
+  const extraCssFiles = (await readdir(rendererDir)).filter((f) => f.endsWith(".css") && f !== "themes.css").sort();
   const extraCss = (
-    await Promise.all(extraCssFiles.map((f) => readFile(resolve(RENDERER_DIR, f), "utf-8")))
+    await Promise.all(extraCssFiles.map((f) => readFile(resolve(rendererDir, f), "utf-8")))
   ).join("\n\n");
 
   const payload = {

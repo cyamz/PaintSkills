@@ -1253,7 +1253,17 @@
     const n = IR.presets.items.length;
     btn.hidden = false;
     panel.hidden = false;
-    btn.innerHTML = `${esc(IR.presets.tab_label || "模板图鉴")} <span class="tab-count show">${n}</span>`;
+    // Same badge convention as tabCaseCount in hydrateHeader: textContent + .show toggle.
+    const badge = document.getElementById("tabPresetsCount");
+    if (badge) {
+      badge.textContent = String(n);
+      badge.classList.toggle("show", n > 0);
+      badge.title = `${n} 个模板`;
+    }
+    // Update the button's leading text node (the label) without touching the badge span.
+    if (btn.firstChild && btn.firstChild.nodeType === Node.TEXT_NODE) {
+      btn.firstChild.nodeValue = `${IR.presets.tab_label || "模板图鉴"} `;
+    }
     if (window.PaintPresets && typeof window.PaintPresets.mount === "function") {
       window.PaintPresets.mount(host, IR.presets, makeModuleCtx());
     } else {
