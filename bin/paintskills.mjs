@@ -17,9 +17,11 @@ Commands:
       scan-manifest.json, snippets.json, outline.json and coverage.json.
       --full-text also writes fulltext/<safe-path>.txt (line-numbered full text).
 
-  paintskills validate <skill-ir.json> [--manifest <scan-manifest.json>] [--case <live-case.json>]
+  paintskills validate <skill-ir.json> [--manifest <scan-manifest.json>] [--case <live-case.json>] [--evidence <dir>]
       Fail-Closed G1-G6 validator: schema, anti-hallucination file/line bounds,
       zero-omission coverage, visual budgets, connectivity, and sandbox safety.
+      --evidence <dir> reads scan output (outline.json, coverage.json, fulltext/)
+      to verify source_ref line numbers, headings and section coverage.
 
   paintskills build <skill-ir.json> [options]
       Compile single-file offline HTML (and optional 1200x520 README SVG card).
@@ -115,6 +117,7 @@ async function main() {
       irPath: resolve(irPath),
       manifestPath: flags.manifest ? resolve(flags.manifest) : null,
       casePath: flags.case ? resolve(flags.case) : null,
+      evidenceDir: flags.evidence ? resolve(flags.evidence) : null,
     });
     for (const w of res.warnings) {
       console.warn(`  [WARN ${w.gate}] ${w.path}: ${w.message}`);
