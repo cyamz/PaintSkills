@@ -144,6 +144,23 @@ test("All 4 layout topologies compute valid non-empty coordinates", () => {
   }
 });
 
+test("Loop layout widens its viewBox for six-node loops without overlap", () => {
+  const nodes = Array.from({ length: 6 }, (_, i) => ({
+    id: `n${i}`,
+    stage: "process",
+    kind: i === 1 || i === 3 ? "human" : "llm",
+    label: `N${i}`,
+    lane: 0,
+    order: i,
+  }));
+  const res = computeLayout({ topology: "loop", nodes, edges: [] });
+  assert.equal(res.viewBox, "0 0 1240 400");
+  const boxes = [...res.nodes].sort((a, b) => a.x - b.x);
+  for (let i = 1; i < boxes.length; i++) {
+    assert.ok(boxes[i].x >= boxes[i - 1].x + boxes[i - 1].w, "loop nodes should not overlap");
+  }
+});
+
 test("Design import enriches IR and builds a real case without touching hand-authored flow", () => {
   const ir = {
     meta: { id: "demo", name: "Demo", slug: "owner@demo", tagline: "t", token_budget: { entry: 1, full: 2 } },

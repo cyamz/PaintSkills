@@ -53,8 +53,8 @@ site/index.html
 | `renderer/` | 页面骨架、运行时渲染、主题、内建术语表 `builtin-glossary.json` |
 | `schemas/skill-ir.schema.json` | IR 字段契约 |
 | `skill/` | 本工具自身的 Agent Skill 说明与参考文档 |
-| `examples/` | 两个样例：`ui-taste`（完整）与 `paintskills`（自举，旧文风待重写） |
-| `test/` | 原生单测，7 项 |
+| `examples/` | 八个样例：`ui-taste`、`paintskills`、`design-taste-frontend`、`impeccable`、`ui-typography`、`web-design-guidelines`、`logo-designer`、`brand-discovery`（覆盖 router / pipeline / filter / loop 四种拓扑） |
+| `test/` | 原生单测，11 项 |
 
 ## 4. 已完成（M1）
 
@@ -96,7 +96,7 @@ site/index.html
 | 项目 | 状态 | 核对方式 |
 | --- | --- | --- |
 | 分支 | `main`，与 `origin/main` 一致 | `git ls-remote origin -h refs/heads/main` |
-| 测试 | 7 项通过 | `npm test` |
+| 测试 | 11 项通过 | `npm test` |
 | `ui-taste` 校验 | 0 errors，1 warning（未传 manifest，预期） | `npm run validate:ui-taste` |
 | `paintskills` 校验 | 0 errors，2 warnings（缺人话导语、未传 manifest） | `npm run validate:self` |
 | 产物 | `dist/ui-taste-full.html` 244KB，零外链 | `npm run build:ui-taste` |

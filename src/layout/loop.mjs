@@ -1,4 +1,8 @@
-import { CANVAS_W, CANVAS_H, buildBezierEdge } from "./utils.mjs";
+import { CANVAS_H, buildBezierEdge } from "./utils.mjs";
+
+// Loop flows put most nodes on the two rails between entry and exit, so they
+// need a wider canvas than the other topologies to keep wider loops readable.
+const LOOP_W = 1240;
 
 export function layoutLoop(flow) {
   const nodes = [...(flow.nodes || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
@@ -17,13 +21,13 @@ export function layoutLoop(flow) {
       x = 24;
       y = Math.round((CANVAS_H - nodeH) / 2);
     } else if (idx === count - 1 && count >= 3) {
-      x = CANVAS_W - nodeW - 24;
+      x = LOOP_W - nodeW - 24;
       y = Math.round((CANVAS_H - nodeH) / 2);
     } else {
       const innerIdx = idx - 1;
       const innerCount = Math.max(1, count - 2);
       const isHuman = node.kind === "human" || (node.lane ?? 0) > 0;
-      const spanX = CANVAS_W - 2 * nodeW - 120;
+      const spanX = LOOP_W - 2 * nodeW - 120;
       x = Math.round(nodeW + 60 + (innerCount === 1 ? spanX / 2 - nodeW / 2 : (spanX - nodeW) * (innerIdx / (innerCount - 1))));
       y = isHuman ? 255 : 68;
     }
@@ -41,5 +45,5 @@ export function layoutLoop(flow) {
     shield: rejectShield,
   };
 
-  return { viewBox: `0 0 ${CANVAS_W} ${CANVAS_H}`, topology: "loop", nodes: positioned, edges: routedEdges, rejectEdge };
+  return { viewBox: `0 0 ${LOOP_W} ${CANVAS_H}`, topology: "loop", nodes: positioned, edges: routedEdges, rejectEdge };
 }

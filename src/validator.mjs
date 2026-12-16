@@ -246,15 +246,18 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null } = {}) {
   if (nodeIds.size === nodes.length && nodes.length >= 3) {
     try {
       const layout = computeLayout({ ...flow, nodes, edges });
+      const vb = String(layout.viewBox || "").trim().split(/\s+/).map(Number);
+      const canvasW = Number.isFinite(vb[2]) ? vb[2] : CANVAS_W;
+      const canvasH = Number.isFinite(vb[3]) ? vb[3] : CANVAS_H;
       layout.nodes.forEach((box) => {
         const idx = nodes.findIndex((n) => n.id === box.id);
-        const outside = box.x < -0.5 || box.y < -0.5 || box.x + box.w > CANVAS_W + 0.5 || box.y + box.h > CANVAS_H + 0.5;
+        const outside = box.x < -0.5 || box.y < -0.5 || box.x + box.w > canvasW + 0.5 || box.y + box.h > canvasH + 0.5;
         if (!outside) return;
         const columns = new Set(nodes.map((n) => n.order ?? 0)).size;
         fail(
           "G4",
           `$.flow.nodes[${idx}].order`,
-          `Node "${box.id}" is drawn outside the canvas (x ${Math.round(box.x)}..${Math.round(box.x + box.w)}, canvas width ${CANVAS_W}). ` +
+          `Node "${box.id}" is drawn outside the canvas (x ${Math.round(box.x)}..${Math.round(box.x + box.w)}, canvas width ${canvasW}). ` +
             `\`order\` is a COLUMN and \`lane\` is a ROW: ${columns} distinct order values put the nodes in ${columns} side-by-side columns. ` +
             `Use at most 5 columns and stack related steps in one column on different lanes.`
         );

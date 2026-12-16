@@ -1,0 +1,763 @@
+{
+  "schema_version": "1.0",
+  "theme_default": "paper",
+  "meta": {
+    "id": "vercel-labs-agent-skills-web-design-guidelines",
+    "name": "web-design-guidelines",
+    "slug": "vercel-labs/agent-skills@web-design-guidelines",
+    "tagline": "把一份界面代码放进 18 类规则的自查清单，逐条挑出毛病并用行号指明位置",
+    "repo_url": "https://github.com/vercel-labs/agent-skills",
+    "compat": [
+      "Claude Code",
+      "Cursor",
+      "Codex"
+    ],
+    "token_budget": {
+      "entry": 532,
+      "full": 2584
+    },
+    "permissions": [
+      "读本地文件"
+    ],
+    "summary": "Vercel 的 Web 界面规范：交互、反馈、表单、加载态的细节清单，按条可查。",
+    "install": "npx skills add vercel-labs/agent-skills@web-design-guidelines -a pi --copy -y",
+    "url": "https://skills.sh/vercel-labs/agent-skills/web-design-guidelines",
+    "gh": "https://github.com/vercel-labs/agent-skills",
+    "owner": "vercel-labs/agent-skills",
+    "group": "web",
+    "tier": "core",
+    "installs": 955000,
+    "installs_text": "955K",
+    "tags": [
+      "规范",
+      "可用性",
+      "交互细节"
+    ],
+    "labels": [],
+    "source": "02-web.json",
+    "snapshot_date": "2026-12-08"
+  },
+  "env_toggles": [],
+  "flow": {
+    "topology": "filter",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_entry",
+        "stage": "input",
+        "kind": "gate",
+        "label": "入口：递来一份 UI 代码",
+        "rules_preview": [
+          "点名要审界面时才启动",
+          "没给文件就先问审哪一份"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            14,
+            52
+          ]
+        }
+      },
+      {
+        "id": "n_static",
+        "stage": "process",
+        "kind": "filter",
+        "label": "第一道：无障碍与表单",
+        "rules_preview": [
+          "图标按钮要 aria-label",
+          "输入框要有标签和正确类型"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md",
+          "references/command.md"
+        ],
+        "source_ref": {
+          "file": "references/command.md",
+          "lines": [
+            14,
+            50
+          ]
+        }
+      },
+      {
+        "id": "n_motion",
+        "stage": "process",
+        "kind": "filter",
+        "label": "第二道：动效排版内容",
+        "rules_preview": [
+          "动效只动 transform 和 opacity",
+          "省略号用 …，引号用弯引号"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "references/command.md"
+        ],
+        "source_ref": {
+          "file": "references/command.md",
+          "lines": [
+            51,
+            83
+          ]
+        }
+      },
+      {
+        "id": "n_perf",
+        "stage": "process",
+        "kind": "filter",
+        "label": "第三道：性能导航触控",
+        "rules_preview": [
+          "大列表要虚拟化",
+          "筛选和标签状态写进地址栏"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "references/command.md"
+        ],
+        "source_ref": {
+          "file": "references/command.md",
+          "lines": [
+            84,
+            151
+          ]
+        }
+      },
+      {
+        "id": "n_report",
+        "stage": "output",
+        "kind": "gate",
+        "label": "第四道：按文件出清单",
+        "rules_preview": [
+          "每条写 file:line 和一句问题",
+          "通过的文件标 ✓ pass，不写前言"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [
+          "references/command.md"
+        ],
+        "source_ref": {
+          "file": "references/command.md",
+          "lines": [
+            152,
+            192
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_entry_static",
+        "from": "n_entry",
+        "to": "n_static"
+      },
+      {
+        "id": "e_static_motion",
+        "from": "n_static",
+        "to": "n_motion"
+      },
+      {
+        "id": "e_motion_perf",
+        "from": "n_motion",
+        "to": "n_perf"
+      },
+      {
+        "id": "e_perf_report",
+        "from": "n_perf",
+        "to": "n_report"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "settings-form-audit",
+        "title": "审一张账户设置表单页",
+        "action_tag": "逐条审计一份文件",
+        "outcome": "hit",
+        "prompt": "帮我按 web-design-guidelines 审一下 src/Settings.tsx，看看这个账户设置表单哪里不合规范。",
+        "context_files": [
+          "src/Settings.tsx"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_entry",
+            "edge": null,
+            "action": "确认这是要审的界面代码",
+            "detail": "用户点名要审界面，并给出了文件；先读自带规则文件，不从网络取规则。"
+          },
+          {
+            "node": "n_static",
+            "edge": "e_entry_static",
+            "action": "第一道：查无障碍、焦点与表单",
+            "detail": "逐条对 18 类规则：图标按钮有没有 aria-label、表单有没有标签、焦点是否可见、占位符是否以省略号结尾。"
+          },
+          {
+            "node": "n_motion",
+            "edge": "e_static_motion",
+            "action": "第二道：查动效、排版、内容与图片",
+            "detail": "检查减少动态的偏好、只动 transform 和 opacity、引号省略号、长文本换行、图片尺寸。"
+          },
+          {
+            "node": "n_perf",
+            "edge": "e_motion_perf",
+            "action": "第三道：查性能、导航、触控与其余章节",
+            "detail": "大列表是否虚拟化、状态是否进地址栏、触控目标、安全区、暗色、本地化、水合、悬停、文案逐项过。"
+          },
+          {
+            "node": "n_report",
+            "edge": "e_perf_report",
+            "action": "按文件分组写出逐行问题",
+            "detail": "用 file:line 定位，只写位置和问题；通过的文件标 ✓ pass。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "审计报告",
+          "title": "22 处问题，按文件列好",
+          "summary": "按文件分组，每条都带行号；没有问题的文件标 ✓ pass。",
+          "items": [
+            "src/Settings.tsx:42 图标按钮缺少 aria-label（无障碍）",
+            "src/Settings.tsx:18 输入框没有标签（表单）",
+            "src/Settings.tsx:55 动效没照顾减少动态偏好（动效）",
+            "src/Settings.tsx:67 transition: all → 逐条列属性（反模式）"
+          ]
+        }
+      },
+      {
+        "id": "landing-audit",
+        "title": "审官网首页的一组文件",
+        "action_tag": "按文件匹配批量查",
+        "outcome": "hit",
+        "prompt": "按 web-design-guidelines 审一下首页的 src/Hero.tsx、src/Nav.tsx 和 src/Card.tsx。",
+        "context_files": [
+          "src/Hero.tsx",
+          "src/Nav.tsx",
+          "src/Card.tsx"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_entry",
+            "edge": null,
+            "action": "收下文件名或匹配模式",
+            "detail": "先把指定的几个文件读进来，再拿规则逐条对照。"
+          },
+          {
+            "node": "n_static",
+            "edge": "e_entry_static",
+            "action": "第一道：查无障碍与表单",
+            "detail": "首页一般没有表单，但图标按钮、链接语义、键盘焦点一样要查。"
+          },
+          {
+            "node": "n_motion",
+            "edge": "e_static_motion",
+            "action": "第二道：查动效排版内容",
+            "detail": "首屏图片的尺寸和加载懒、文字的省略号和引号。"
+          },
+          {
+            "node": "n_perf",
+            "edge": "e_motion_perf",
+            "action": "第三道：查性能导航触控",
+            "detail": "大列表虚拟化、地址栏状态、触控目标、深色主题与本地化。"
+          },
+          {
+            "node": "n_report",
+            "edge": "e_perf_report",
+            "action": "第四道：按文件出具清单",
+            "detail": "如 src/Card.tsx 通过就单独标 ✓ pass；保持无前言、无多余解释。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "审计报告",
+          "title": "3 个文件：两处要改，一个通过",
+          "summary": "每条只写位置和问题，修改办法只在不够明显时补充。",
+          "items": [
+            "src/Hero.tsx:7 缺少描述",
+            "src/Nav.tsx:3 链接用 div 冒充",
+            "src/Card.tsx ✓ pass"
+          ]
+        }
+      },
+      {
+        "id": "visual-style-ask",
+        "title": "帮我挑一个好看的配色风格",
+        "action_tag": "用不上",
+        "outcome": "miss",
+        "prompt": "这个网站看着太素了，帮我判断一下该用什么配色和视觉风格。",
+        "context_files": [
+          "src/App.tsx"
+        ],
+        "reject_short": "不判审美方向，只管合规",
+        "reject_reason": "它只管界面合规、可用性和交互细节，不判断视觉风格和审美方向；这类要求应该找审美类技能。",
+        "steps": [
+          {
+            "node": "n_entry",
+            "edge": null,
+            "action": "发现用户要的是审美判断",
+            "detail": "问题里没有可逐条检查的合规项，只有“好不好看”。"
+          },
+          {
+            "node": "n_entry",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "不启动合规清单",
+            "detail": "把审美方向的问题交给专门的审美技能。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "没用上",
+          "title": "去找审美类技能"
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "它是一张 18 类界面规则的自查清单：拿到你的界面代码，从无障碍到文案逐条核对，再按文件把问题连同行号列出来。",
+    "what_it_does": [
+      {
+        "title": "18 类规则逐条查",
+        "body": "无障碍、焦点、表单、动效、排版、内容处理、图片、性能、导航、触控、安全区、暗色、本地化、水合、悬停、文案、反模式，一个不落。"
+      },
+      {
+        "title": "每条都指到行号",
+        "body": "按文件分组，用 file:line 定位：只写问题和位置，修改办法不够明显时才补充。"
+      },
+      {
+        "title": "规则来自自带文件",
+        "body": "每次审之前先读技能包里固定的规则文件，不从网上取规则。"
+      },
+      {
+        "title": "不写前言，打勾代替夸奖",
+        "body": "通过的文件就写一句 ✓ pass；不写开场白，也不解释没问题的部分。"
+      },
+      {
+        "title": "专挑反模式",
+        "body": "禁止缩放、阻止粘贴、transition: all、无标签输入框这些常见坏写法会被直接标出。"
+      }
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "要审的文件或匹配模式",
+          "short": "要审的文件",
+          "required": true,
+          "desc": "一组文件路径、一个文件名模式或一整段代码；没给文件它会先问。"
+        },
+        {
+          "name": "要审的目录或项目",
+          "short": "项目范围",
+          "required": false,
+          "desc": "一个仓库或目录，它会挑其中需要审的界面文件。"
+        },
+        {
+          "name": "想重点看的页面",
+          "short": "重点页面",
+          "required": false,
+          "desc": "例如注册表单、定价页、弹窗；不指定就按文件逐份清点。"
+        },
+        {
+          "name": "当前改过的文件",
+          "short": "改动范围",
+          "required": false,
+          "desc": "刚改完的界面代码，给一份清单就只审这些。"
+        }
+      ],
+      "prompts": [
+        "用 web-design-guidelines 审一下 src/Settings.tsx，把违规的地方按 file:line 列出来。",
+        "按 web-design-guidelines 检查这个首页的无障碍、表单和动效。",
+        "review my UI —— 用 web-design-guidelines 看看有没有不合规的地方。"
+      ],
+      "usage_note": "它只出清单不直接改代码；想要修好的版本，可以让它把每条怎么改也写上。"
+    },
+    "quality_and_output": {
+      "deliverables": [
+        "按文件分组的逐行问题清单，每条带 file:line 位置。",
+        "通过的文件标一句 ✓ pass。",
+        "「反模式」标签：把最该先改的坏写法单独标出来。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "规则有没有读全 18 类",
+          "impact": "只查无障碍会漏掉表单、动效、本地化等一半问题；逐类过一遍才完整。"
+        },
+        {
+          "factor": "有没有指到具体行号",
+          "impact": "没有 file:line 就只能猜，用户改起来很慢。"
+        },
+        {
+          "factor": "有没有打勾和去掉废话",
+          "impact": "太长的前言和解释会淹没真正要改的几行。"
+        }
+      ]
+    },
+    "how_it_works": [
+      "先读技能包里自带的规则文件，不从网上取规则。",
+      "拿到要审的文件后，第一道筛查无障碍、焦点与表单。",
+      "第二道筛查动效、排版、内容处理与图片。",
+      "第三道筛查性能、导航、触控、安全区、暗色、本地化、水合和悬停。",
+      "第四道筛按文件把问题写成 file:line 的清单，通过的文件标 ✓ pass。"
+    ],
+    "deps": "不用联网，也不用额外安装：规则随技能包自带，只是一个文本文件。",
+    "when_to_use": [
+      "写页面前过一遍规范",
+      "检查按钮、表单、空态、加载态是否到位"
+    ],
+    "not_for": [
+      "判断视觉风格与审美方向",
+      "需要真实浏览器渲染或截图对比的视觉回归测试"
+    ],
+    "quotes": [
+      "Review files for compliance with Web Interface Guidelines."
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "access",
+      "group_title": "第一段：无障碍、焦点、表单",
+      "short_title": "无障碍与表单",
+      "items": [
+        {
+          "code": "01",
+          "title": "图标按钮要有 aria-label",
+          "severity": "rule",
+          "summary": "只有图标的按钮必须能被读屏软件念出来；装饰性图标要藏起来。",
+          "source_ref": {
+            "file": "references/command.md",
+            "lines": [
+              14,
+              27
+            ]
+          }
+        },
+        {
+          "code": "02",
+          "title": "交互元素要能用键盘",
+          "severity": "rule",
+          "summary": "键盘能聚焦、能操作；用 button 做动作、用 a 做导航，别拿 div 冒名顶替。",
+          "source_ref": {
+            "file": "references/command.md",
+            "lines": [
+              14,
+              27
+            ]
+          }
+        },
+        {
+          "code": "03",
+          "title": "焦点要看得见",
+          "severity": "rule",
+          "summary": "不要用 outline-none 去掉焦点框而不给替代；优先用 focus-visible。",
+          "source_ref": {
+            "file": "references/command.md",
+            "lines": [
+              29,
+              35
+            ]
+          }
+        },
+        {
+          "code": "04",
+          "title": "表单输入要体贴",
+          "severity": "rule",
+          "summary": "输入框要有标签、正确的 type 和 autocomplete；别阻止粘贴，错误要写在字段旁边。",
+          "source_ref": {
+            "file": "references/command.md",
+            "lines": [
+              37,
+              50
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "motion",
+      "group_title": "第二段：动效、排版、内容、图片",
+      "short_title": "动效与内容",
+      "items": [
+        {
+          "code": "05",
+          "title": "照顾减少动态的偏好",
+          "severity": "rule",
+          "summary": "动效要尊重 prefers-reduced-motion；只动 transform 和 opacity，别写 transition: all。",
+          "source_ref": {
+            "file": "references/command.md",
+            "lines": [
+              51,
+              61
+            ]
+          }
+        },
+        {
+          "code": "06",
+          "title": "排版符号要正确",
+          "severity": "rule",
+          "summary": "省略号用 … 不用三个点；引号用弯引号；数字列用等宽数字；标题用 balance 或 pretty。",
+          "source_ref": {
+            "file": "references/command.md",
+            "lines": [
+              62,
+              70
+            ]
+          }
+        },
+        {
+          "code": "07",
+          "title": "长内容和空内容都要兜住",
+          "severity": "rule",
+          "summary": "文本容器要能截断或换行，flex 子项要 min-w-0，空状态不能显示坏界面。",
+          "source_ref": {
+            "file": "references/command.md",
+            "lines": [
+              71,
+              77
+            ]
+          }
+        },
+        {
+          "code": "08",
+          "title": "图片要写尺寸和加载时机",
+          "severity": "rule",
+          "summary": "img 写 width 和 height 防跳动；首屏图优先，折叠以下的图懒加载。",
+          "source_ref": {
+            "file": "references/command.md",
+            "lines": [
+              78,
+              83
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "perf",
+      "group_title": "第三段：性能、导航、触控、安全区",
+      "short_title": "性能与交互",
+      "items": [
+        {
+          "code": "09",
+          "title": "大列表和渲染别太贵",
+          "severity": "rule",
+          "summary": "超过 50 项的列表要虚拟化；渲染时别读布局；批次读写 DOM；字体预加载。",
+          "source_ref": {
+            "file": "references/command.md",
+            "lines": [
+              84,
+              94
+            ]
+          }
+        },
+        {
+          "code": "10",
+          "title": "状态要写进地址栏",
+          "severity": "rule",
+          "summary": "筛选、标签、分页、展开面板都放进查询参数；链接用 a，能用中键新开。",
+          "source_ref": {
+            "file": "references/command.md",
+            "lines": [
+              95,
+              101
+            ]
+          }
+        },
+        {
+          "code": "11",
+          "title": "触控目标要够大",
+          "severity": "rule",
+          "summary": "touch-action 用 manipulation；弹层设 overscroll-behavior: contain；手势要有可点的替代。",
+          "source_ref": {
+            "file": "references/command.md",
+            "lines": [
+              102,
+              111
+            ]
+          }
+        },
+        {
+          "code": "12",
+          "title": "安全区与布局",
+          "severity": "rule",
+          "summary": "满屏布局照顾刘海区域；别出现意外横向滚动条；用 flex 或 grid 不用量尺寸。",
+          "source_ref": {
+            "file": "references/command.md",
+            "lines": [
+              112,
+              117
+            ]
+          }
+        },
+        {
+          "code": "13",
+          "title": "深色主题的细节",
+          "severity": "rule",
+          "summary": "html 上写 color-scheme: dark；theme-color 对背景；系统 select 要显式颜色。",
+          "source_ref": {
+            "file": "references/command.md",
+            "lines": [
+              118,
+              123
+            ]
+          }
+        },
+        {
+          "code": "14",
+          "title": "本地化与水合安全",
+          "severity": "rule",
+          "summary": "日期用 Intl.DateTimeFormat、数字用 Intl.NumberFormat；输入框配 onChange，不写死地区格式。",
+          "source_ref": {
+            "file": "references/command.md",
+            "lines": [
+              124,
+              136
+            ]
+          }
+        },
+        {
+          "code": "15",
+          "title": "悬停状态与文案",
+          "severity": "rule",
+          "summary": "可点的要有 hover；文案用主动语态、第二人称、按钮写具体动作。",
+          "source_ref": {
+            "file": "references/command.md",
+            "lines": [
+              137,
+              151
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "anti",
+      "group_title": "第四段：反模式清单与输出格式",
+      "short_title": "反模式与输出",
+      "items": [
+        {
+          "code": "16",
+          "title": "反模式一律直接标出",
+          "severity": "gate",
+          "summary": "禁止缩放、阻止粘贴、transition: all、无标签输入框、无 aria-label 的图标按钮、div 当按钮，通通是反模式。",
+          "source_ref": {
+            "file": "references/command.md",
+            "lines": [
+              152,
+              168
+            ]
+          }
+        },
+        {
+          "code": "17",
+          "title": "按文件分组，写 file:line",
+          "severity": "gate",
+          "summary": "输出格式：文件名为小标题，每条写 文件:行号 - 问题；通过的文件写 ✓ pass；不写前言。",
+          "source_ref": {
+            "file": "references/command.md",
+            "lines": [
+              169,
+              192
+            ]
+          }
+        },
+        {
+          "code": "18",
+          "title": "怎么读这份指南",
+          "severity": "route",
+          "summary": "先读技能自带的规则文件，再读用户指定的文件；不要从网上取规则。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              14,
+              52
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "「怎么运转」里的四道筛",
+        "note": "路线按 web-design-guidelines 的规则目录整理，是示意图；制作本页时没有真的运行审计。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "18 类共几十条自动检查的逐条演示",
+        "where_documented": "全部条文和反模式都写在自带的 references/command.md 里，本页只摘了每类的代表句。"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "imported_from": {
+      "source": "design",
+      "skill_id": "vercel-labs-agent-skills-web-design-guidelines",
+      "group": "web",
+      "note": "本页原文来自 design 的 skills.sh 缓存（HTML），用于展示而非行级溯源；flow/catalog 由人工或 AI 依据原文整理。"
+    }
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "references/command.md",
+        "role": "reference",
+        "bytes": 8246,
+        "tokens": 2052,
+        "line_count": 192
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 2128,
+        "tokens": 532,
+        "line_count": 52
+      }
+    ],
+    "risks": []
+  },
+  "doc": {
+    "title": "Web Interface Guidelines",
+    "description": "Review UI code for Web Interface Guidelines compliance. Use when asked to \"review my UI\", \"check accessibility\", \"audit design\", \"review UX\", or \"check my site…",
+    "fetched_at": "2026-12-08T04:08:04.845Z",
+    "html": "<p>Review files for compliance with Web Interface Guidelines.</p>\n<h2>How It Works</h2>\n<ol>\n<li>Read the bundled guidelines at <a href=\"https://github.com/vercel-labs/agent-skills/blob/HEAD/skills/web-design-guidelines/references/command.md\" target=\"_blank\" rel=\"noopener\">references/command.md</a></li>\n<li>Read the specified files (or prompt user for files/pattern)</li>\n<li>Check against all rules in the guidelines</li>\n<li>Output findings in the terse <code>file:line</code> format</li>\n</ol>\n<h2>Guidelines Source</h2>\n<p>The rules are bundled with this skill in the <a href=\"https://github.com/vercel-labs/agent-skills/blob/HEAD/skills/web-design-guidelines/references/command.md\" target=\"_blank\" rel=\"noopener\">references/command.md</a> file. Read that file before each review. Do not fetch rules from the network.</p>\n<p>The snapshot is pinned to a specific upstream commit:</p>\n<p>Source: <a href=\"https://github.com/vercel-labs/web-interface-guidelines/blob/434b7f91364665f2f733b310ec54809bf8f37937/command.md\" target=\"_blank\" rel=\"noopener\">https://github.com/vercel-labs/web-interface-guidelines/blob/434b7f91364665f2f733b310ec54809bf8f37937/command.md</a></p><p>SHA-256: <code>d246b026f4f29b5823a9cc857f9edf3d2507002e055e32040cadeaf3b38e0234</code></p>\n<p>The file contains all the rules and output format instructions.\nWhere it says <code>$ARGUMENTS</code>, use the files or pattern the user asked to review.</p>\n<h2>Updating the Guidelines</h2>\n<p>To update the snapshot to a newer upstream version:</p>\n<ol>\n<li>Get the latest commit SHA: <code>gh api repos/vercel-labs/web-interface-guidelines/commits/main --jq .sha</code></li>\n<li>Download it: <code>curl -fsSL https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/&#x3C;SHA>/command.md -o references/command.md</code></li>\n<li>Review the changes, then update the Source URL and SHA-256 above (<code>shasum -a 256 references/command.md</code>)</li>\n<li>Regenerate <code>skills/web-design-guidelines.zip</code> so it matches the updated folder</li>\n</ol>\n<h2>Usage</h2>\n<p>When a user provides a file or pattern argument:</p>\n<ol>\n<li>Read <a href=\"https://github.com/vercel-labs/agent-skills/blob/HEAD/skills/web-design-guidelines/references/command.md\" target=\"_blank\" rel=\"noopener\">references/command.md</a></li>\n<li>Read the specified files</li>\n<li>Apply all rules from the guidelines</li>\n<li>Output findings using the format specified in the guidelines</li>\n</ol>\n<p>If no files specified, ask the user which files to review.</p>"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "aria-label",
+      "plain": "给读屏软件念的无障碍标签，写在图标按钮上。"
+    },
+    {
+      "term": "焦点",
+      "plain": "用键盘 Tab 时当前停在哪个元素上。"
+    },
+    {
+      "term": "水合",
+      "plain": "服务端渲染的页面在浏览器里把交互接上的过程。"
+    },
+    {
+      "term": "反模式",
+      "plain": "常见但明确应该避免的坏写法。"
+    },
+    {
+      "term": "虚拟化",
+      "plain": "只渲染看得见的那几项，让长列表不卡。"
+    }
+  ]
+}
