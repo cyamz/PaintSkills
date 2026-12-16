@@ -141,8 +141,8 @@ function renderGalleryHtml(entries) {
     <div class="grid" id="galleryGrid"></div>
 
     <section class="dropzone" id="dropzone">
-      <strong>拖入本地 <code>skill-ir.json</code> 即时检查结构与预算</strong>
-      <p style="font-size:12.5px;margin-top:4px;">纯前端本地解析，不上传任何数据；也可点击选择文件进行离线快速体检。</p>
+      <strong>拖入本地 <code>skill-ir.json</code> 即时体检（读取字段、给提示）</strong>
+      <p style="font-size:12.5px;margin-top:4px;">纯前端本地解析，不上传任何数据；不跑 G1–G6 校验，字体与画布边界要等 <code>npx paintskills validate</code> 才查得到。</p>
       <input type="file" id="irFileInput" accept=".json" style="margin-top:10px;" />
       <div class="drop-result" id="dropResult"></div>
     </section>
@@ -201,10 +201,22 @@ function renderGalleryHtml(entries) {
         const nodes = ir.flow?.nodes?.length || 0;
         const scs = ir.flow?.scenarios?.length || 0;
         const rules = (ir.catalog || []).reduce((a, g) => a + (g.items?.length || 0), 0);
+        const hits = (ir.flow?.scenarios || []).filter((s) => s.outcome === "hit").length;
+        const misses = (ir.flow?.scenarios || []).filter((s) => s.outcome === "miss").length;
+        const entry = Number(ir.meta?.token_budget?.entry ?? 0);
+        const full = Number(ir.meta?.token_budget?.full ?? 0);
+        const notes = [];
+        if (!ir.meta?.id || !ir.meta?.slug) notes.push("缺 meta.id / meta.slug，build 会直接拒绝。");
+        if (!["router", "pipeline", "filter", "loop"].includes(ir.flow?.topology)) notes.push("flow.topology 必须是 router / pipeline / filter / loop。");
+        if (nodes < 3) notes.push("节点少于 3 个，G4 布局检查不执行。");
+        if (!hits || !misses) notes.push("场景必须同时有 hit 和 miss 各至少 1 个（G5）。");
+        if (entry > full) notes.push("token_budget.entry 大于 full，和扫描口径矛盾。");
+        if (!rules) notes.push("catalog 为空，第 3 个标签页会是空白。");
         box.innerHTML = \`
           <strong>✓ 已解析本地 IR：\${esc(ir.meta?.name || "Unnamed")} (\${esc(ir.meta?.slug || ir.meta?.id)})</strong><br/>
           拓扑：<code>\${esc(ir.flow?.topology)}</code> · 节点：<code>\${nodes}</code> · 场景：<code>\${scs}</code> · 全量规则：<code>\${rules}</code> · 入口/全量 Token：<code>\${ir.meta?.token_budget?.entry ?? 0} / \${ir.meta?.token_budget?.full ?? 0}</code><br/>
-          <span style="color:var(--ink3);">提示：本地执行 <code>npx paintskills build &lt;ir.json&gt;</code> 即可生成完整单文件离线交互页。</span>
+          \${notes.length ? \`<div style="margin-top:8px;">逐项检查发现 <strong>\${notes.length}</strong> 处要补：<ul style="margin:6px 0 0 18px;">\${notes.map((n) => \`<li>\${esc(n)}</li>\`).join("")}</ul></div>\` : '<div style="margin-top:8px;color:#4ADE80;">逐项检查没发现问题；完整校验仍需在本地跑一次 validate。</div>'}
+          <span style="color:var(--ink3);">结果仅为现场读出的字段，不代表校验通过。本地执行 <code>npx paintskills validate &lt;ir.json&gt; --manifest .scan/scan-manifest.json</code>，再 <code>npx paintskills build &lt;ir.json&gt;</code> 生成完整单文件离线交互页。</span>
         \`;
       } catch (err) {
         box.innerHTML = \`<strong style="color:#F87171;">JSON 解析失败：</strong>\${esc(err.message)}\`;
