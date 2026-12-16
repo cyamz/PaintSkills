@@ -571,7 +571,7 @@ test("mountStandalone(): search, empty state, Escape, density and copy go throug
   assert.equal(label.textContent, "已复制", "the label changes in place");
   assert.ok(swatch.classList.contains("is-done"));
   clearTimeout(swatch.pzFlash);
-  assert.equal(label.textContent, "已复制", "the flash lasts two seconds and is not undone by the test cleaning up its timer");
+  assert.equal(label.textContent, "已复制", "the label stays changed until the restore timer fires (cleared here so the test can exit)");
 
   // A "看此模板实跑" link hands the case id to the host and keeps its own default (the hash deep link).
   const nav = [];
