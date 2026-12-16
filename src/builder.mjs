@@ -1,6 +1,7 @@
-import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFile, writeFile, mkdir, readdir, copyFile } from "node:fs/promises";
+import { dirname, resolve, join, basename, extname } from "node:path";
+import { existsSync } from "node:fs";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { computeLayout } from "./layout/index.mjs";
 import { writeCardSvg } from "./card-svg.mjs";
 
@@ -10,6 +11,14 @@ const RENDERER_DIR = resolve(__dirname, "../renderer");
 // Optional W2 renderer modules. Scripts are injected before app.js (so window.PaintCaseStage /
 // window.PaintPresets exist when the app runtime boots); missing files are skipped silently.
 const MODULES = ["case-stage", "presets"];
+
+// The standalone templates page (T2.3) is compiled when presets exceed the threshold. Its module
+// may not exist yet (owned by T2.3) — in that case the hook is skipped silently.
+const TEMPLATES_MODULE = resolve(__dirname, "templates-page.mjs");
+const TEMPLATES_DEFAULT_THRESHOLD = 12;
+
+// Byte size above which an inline artifact/process HTML is extracted into assets/ (external mode).
+const EXTRACT_THRESHOLD = 20 * 1024;
 
 function safeJsonForScript(obj) {
   return JSON.stringify(obj)
@@ -27,6 +36,182 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
+function isDataUri(s) {
+  return /^data:/i.test(String(s || "").trim());
+}
+
+// ---------------------------------------------------------------------------
+// External assets mode (T2.4b): extract oversized inline HTML, copy referenced
+// local media into <outDir>/assets/ and rewrite payload paths to ./assets/<file>.
+// ---------------------------------------------------------------------------
+
+/**
+ * Rewrites one referenced local file into the assets plan. Returns the new
+ * payload value ("./assets/<name>", or the original string for data: URIs),
+ * or null when the source file is missing.
+ */
+function planAsset(plan, refValue, { baseDir, required, warningHint, warnings }) {
+  const raw = String(refValue ?? "").trim();
+  if (!raw || isDataUri(raw)) return refValue; // data: URIs stay verbatim — not files.
+  const absSrc = resolve(baseDir, raw);
+  if (!existsSync(absSrc)) {
+    if (required) throw new Error(`[builder] Missing required asset file "${raw}" (resolved: ${absSrc})`);
+    warnings.push(`${warningHint}: referenced file "${raw}" was not found (resolved: ${absSrc}); left as-is`);
+    return refValue;
+  }
+  const existing = plan.bySrc.get(absSrc);
+  if (existing) return `./assets/${existing.name}`;
+  let name = basename(absSrc);
+  // Disambiguate same-named files from different source directories so copies never overwrite
+  // each other (e.g. two cases both referencing assets/thumb.png from different folders).
+  if (plan.usedNames.has(name.toLowerCase())) {
+    const ext = extname(name);
+    const stem = name.slice(0, name.length - ext.length);
+    let i = 2;
+    while (plan.usedNames.has(`${stem}-${i}${ext}`.toLowerCase())) i++;
+    name = `${stem}-${i}${ext}`;
+  }
+  plan.usedNames.add(name.toLowerCase());
+  plan.bySrc.set(absSrc, { name });
+  return `./assets/${name}`;
+}
+
+function planFileRef(plan, fileRef, opts) {
+  if (typeof fileRef === "string") return planAsset(plan, fileRef, opts);
+  if (fileRef && typeof fileRef === "object" && typeof fileRef.href === "string") {
+    const href = planAsset(plan, fileRef.href, opts);
+    if (href === fileRef.href) return fileRef;
+    return { ...fileRef, href };
+  }
+  return fileRef;
+}
+
+async function applyExternalAssets({ liveCase, ir, baseDir, outDir }) {
+  const warnings = [];
+  const plan = { bySrc: new Map(), usedNames: new Set() };
+  const extractedHtml = []; // { relName, content }
+  const externalCase = liveCase ? structuredClone(liveCase) : null;
+
+  // 1. Extract oversized inline HTML (artifact / process_parts) of v1.1 cases[] into files.
+  const cases = Array.isArray(externalCase?.cases) ? externalCase.cases : [];
+  for (const c of cases) {
+    if (!c || typeof c !== "object" || !c.kind) continue; // v1.0 realCase entries stay untouched.
+    const caseId = String(c.id || "case").replace(/[\\/:*?"<>|\s]+/g, "-");
+    const art = c.artifact;
+    let artifactExtracted = false;
+    if (art && art.medium === "html" && typeof art.html === "string" && Buffer.byteLength(art.html, "utf-8") > EXTRACT_THRESHOLD) {
+      const relName = `${caseId}-artifact.html`;
+      extractedHtml.push({ relName, content: art.html });
+      art.html_src = `./assets/${relName}`;
+      delete art.html;
+      artifactExtracted = true;
+    }
+    if (Array.isArray(c.process_parts)) {
+      for (const part of c.process_parts) {
+        if (!part || typeof part !== "object") continue;
+        const partId = String(part.id || "part").replace(/[\\/:*?"<>|\s]+/g, "-");
+        let partExtracted = false;
+        if (typeof part.html === "string" && Buffer.byteLength(part.html, "utf-8") > EXTRACT_THRESHOLD) {
+          const relName = `${caseId}-part-${partId}.html`;
+          extractedHtml.push({ relName, content: part.html });
+          part.html_src = `./assets/${relName}`;
+          delete part.html;
+          partExtracted = true;
+        }
+        // Already-external process pages (html_src pointing at a source-side file) are copied
+        // like any other referenced file. Skip parts this pass just extracted.
+        if (!partExtracted && typeof part.html_src === "string" && part.html_src.trim() && !isDataUri(part.html_src)) {
+          part.html_src = planAsset(plan, part.html_src, {
+            baseDir, required: true, warningHint: `case "${caseId}" process part "${partId}"`, warnings,
+          });
+        }
+      }
+    }
+    // Already-external deliverables are copied like any other referenced file. Skip the artifact
+    // this pass just extracted (its html_src already points at the output assets/).
+    if (art && !artifactExtracted && typeof art.html_src === "string" && art.html_src.trim() && !isDataUri(art.html_src)) {
+      art.html_src = planAsset(plan, art.html_src, {
+        baseDir, required: true, warningHint: `case "${caseId}" artifact`, warnings,
+      });
+    }
+
+    if (art) {
+      if (Array.isArray(art.images)) {
+        art.images = art.images.map((img, i) =>
+          planAsset(plan, img, { baseDir, required: true, warningHint: `case "${caseId}" artifact.images[${i}]`, warnings }));
+      }
+      if (typeof art.video === "string" && art.video.trim()) {
+        art.video = planAsset(plan, art.video, { baseDir, required: true, warningHint: `case "${caseId}" artifact.video`, warnings });
+      }
+      if (Array.isArray(art.slides)) {
+        art.slides = art.slides.map((s, i) =>
+          planAsset(plan, s, { baseDir, required: true, warningHint: `case "${caseId}" artifact.slides[${i}]`, warnings }));
+      }
+      if (Array.isArray(art.files)) {
+        art.files = art.files.map((f, i) =>
+          planFileRef(plan, f, { baseDir, required: true, warningHint: `case "${caseId}" artifact.files[${i}]`, warnings }));
+      }
+    }
+  }
+
+  // 2. hero_preview.thumb is decorative: a missing file warns instead of failing the build.
+  if (externalCase?.hero_preview && typeof externalCase.hero_preview.thumb === "string") {
+    externalCase.hero_preview.thumb = planAsset(plan, externalCase.hero_preview.thumb, {
+      baseDir, required: false, warningHint: "hero_preview.thumb", warnings,
+    });
+  }
+
+  // 3. presets.items[].thumb — same decorative treatment.
+  const presetItems = Array.isArray(ir?.presets?.items) ? ir.presets.items : [];
+  for (const [i, item] of presetItems.entries()) {
+    if (item && typeof item.thumb === "string" && item.thumb.trim()) {
+      const next = planAsset(plan, item.thumb, {
+        baseDir: baseDir, required: false, warningHint: `presets.items[${i}].thumb`, warnings,
+      });
+      if (next !== item.thumb) item.thumb = next;
+    }
+  }
+
+  // 4. Also carry over the rest of the source assets/ directory (e.g. fonts the design importer
+  //    externalised — they are referenced from inside the extracted HTML files, not from payload
+  //    path fields, so step 1-3 cannot see them). Same-name copies disambiguate as above.
+  const sourceAssetsDir = join(baseDir, "assets");
+  if (existsSync(sourceAssetsDir)) {
+    const entries = await readdir(sourceAssetsDir, { withFileTypes: true });
+    for (const ent of entries) {
+      if (!ent.isFile()) continue;
+      const absSrc = join(sourceAssetsDir, ent.name);
+      if (plan.bySrc.has(absSrc)) continue;
+      let name = ent.name;
+      if (plan.usedNames.has(name.toLowerCase())) {
+        const ext = extname(name);
+        const stem = name.slice(0, name.length - ext.length);
+        let i = 2;
+        while (plan.usedNames.has(`${stem}-${i}${ext}`.toLowerCase())) i++;
+        name = `${stem}-${i}${ext}`;
+      }
+      plan.usedNames.add(name.toLowerCase());
+      plan.bySrc.set(absSrc, { name });
+    }
+  }
+
+  // 5. Materialise everything under <outDir>/assets/.
+  const assetsDir = join(outDir, "assets");
+  await mkdir(assetsDir, { recursive: true });
+  const written = [];
+  for (const file of extractedHtml) {
+    await writeFile(join(assetsDir, file.relName), file.content, "utf-8");
+    written.push(`assets/${file.relName}`);
+  }
+  for (const [absSrc, { name }] of plan.bySrc) {
+    await copyFile(absSrc, join(assetsDir, name));
+    written.push(`assets/${name}`);
+  }
+  written.sort();
+
+  return { payloadLiveCase: externalCase, assets: written, warnings };
+}
+
 export async function buildSkillHtml({
   irPath,
   snippetsPath = null,
@@ -38,8 +223,17 @@ export async function buildSkillHtml({
   // Overridable so tests can stage probe modules in a temp dir instead of writing into the
   // repo's renderer/ (which from T2.2/T2.3 on holds real committed module files).
   rendererDir = RENDERER_DIR,
+  // T2.4b: "inline" (default, byte-for-byte identical to the pre-T2.4b behaviour) | "external"
+  // (extract oversized HTML + copy referenced media into <outDir>/assets/).
+  assetsMode = "inline",
+  // T2.4b: custom back-link label (e.g. ← 返回「品味与原则」). Written into buildMeta only when
+  // set, so the default payload stays byte-for-byte identical.
+  homeLabel = null,
+  // T2.4b: pre-parsed / pre-processed IR object (e.g. build-batch's copy with related[].href
+  // backfilled). When given it replaces the file contents; irPath still anchors relative paths.
+  irObject = null,
 }) {
-  const ir = JSON.parse(await readFile(irPath, "utf-8"));
+  const ir = irObject ? structuredClone(irObject) : JSON.parse(await readFile(irPath, "utf-8"));
   const snippets = snippetsPath ? JSON.parse(await readFile(snippetsPath, "utf-8")) : {};
   const liveCase = casePath ? JSON.parse(await readFile(casePath, "utf-8")) : null;
 
@@ -71,19 +265,48 @@ export async function buildSkillHtml({
     await Promise.all(extraCssFiles.map((f) => readFile(resolve(rendererDir, f), "utf-8")))
   ).join("\n\n");
 
+  const resolvedOut = outPath || resolve(process.cwd(), "dist", `${ir.meta?.id || "skill"}.html`);
+  const outDir = dirname(resolvedOut);
+
+  // External assets mode: rewrite the live-case payload and materialise assets/ before the
+  // payload is serialised. Inline (default) keeps the exact same objects as before.
+  let payloadLiveCase = liveCase;
+  let assets = [];
+  let assetWarnings = [];
+  if (assetsMode === "external") {
+    const baseDir = dirname(resolve(casePath || irPath)); // paths resolve relative to the JSON sidecar
+    const ext = await applyExternalAssets({ liveCase, ir, baseDir, outDir });
+    payloadLiveCase = ext.payloadLiveCase;
+    assets = ext.assets;
+    assetWarnings = ext.warnings;
+    for (const w of assetWarnings) console.warn(`  [WARN builder] ${w}`);
+  }
+
   const payload = {
     ir,
     layout,
     snippets,
-    liveCase,
+    liveCase: payloadLiveCase,
     builtinGlossary,
     buildMeta: {
       compiler: "PaintSkills v1.0.0",
       hasLiveCase: Boolean(liveCase),
       theme,
       homeHref,
+      ...(homeLabel ? { homeLabel } : {}),
     },
   };
+
+  // Standalone templates page (T2.3 owns the module): compiled only when presets exceed the
+  // standalone threshold. Missing module -> skipped silently; a broken module fails loudly.
+  let templatesOutPath = null;
+  const presetCount = Array.isArray(ir.presets?.items) ? ir.presets.items.length : 0;
+  const threshold = typeof ir.presets?.standalone_threshold === "number" ? ir.presets.standalone_threshold : TEMPLATES_DEFAULT_THRESHOLD;
+  if (presetCount > threshold && existsSync(TEMPLATES_MODULE)) {
+    const mod = await import(pathToFileURL(TEMPLATES_MODULE).href);
+    const res = await mod.buildTemplatesPage({ ir, theme, outDir, homeHref, homeLabel, rendererDir });
+    templatesOutPath = res.outPath;
+  }
 
   const displayName = ir.meta?.name || ir.meta?.slug || "Skill Guide";
   const title = `${displayName} · PaintSkills 交互式说明书`;
@@ -95,8 +318,7 @@ export async function buildSkillHtml({
     .replace("{{DATA_JSON}}", () => safeJsonForScript(payload))
     .replace("{{JS}}", () => [sandboxJs, animatorJs, ...moduleScripts, appJs].join("\n\n"));
 
-  const resolvedOut = outPath || resolve(process.cwd(), "dist", `${ir.meta?.id || "skill"}.html`);
-  await mkdir(dirname(resolvedOut), { recursive: true });
+  await mkdir(outDir, { recursive: true });
   await writeFile(resolvedOut, finalHtml, "utf-8");
 
   let cardResult = null;
@@ -112,5 +334,9 @@ export async function buildSkillHtml({
     theme,
     hasLiveCase: Boolean(liveCase),
     bytes: Buffer.byteLength(finalHtml, "utf-8"),
+    assetsMode,
+    assets,
+    templatesOutPath,
+    warnings: assetWarnings,
   };
 }
