@@ -43,7 +43,9 @@
   }
 
   function annotate(text) {
-    const raw = String(text ?? "");
+    // IR 里的规则文本常常直接引用源文件的实体（&ldquo;、&nbsp;），
+    // 读者要看的是字符本身和它的用途，不是这串字母，所以先把已知实体换成可读写法。
+    const raw = decodeEntities(String(text ?? ""));
     if (!raw || !GLOSSARY.length) return esc(raw);
     const re = new RegExp(`(${GLOSSARY.map((g) => termPattern(g.term)).join("|")})`, "gi");
     const plainByLower = new Map(GLOSSARY.map((g) => [g.term.toLowerCase(), g.plain]));
@@ -55,6 +57,22 @@
         return `<abbr class="term" title="${esc(plain)}">${esc(part)}</abbr>`;
       })
       .join("");
+  }
+
+  const ENTITY_HINTS = {
+    "&ldquo;": "“", "&rdquo;": "”", "&lsquo;": "‘", "&rsquo;": "’",
+    "&mdash;": "—", "&ndash;": "–", "&hellip;": "…",
+    "&times;": "×", "&minus;": "−", "&copy;": "©", "&trade;": "™", "&reg;": "®",
+    "&sect;": "§", "&para;": "¶",
+  };
+
+  function decodeEntities(text) {
+    return text.replace(/&(ldquo|rdquo|lsquo|rsquo|mdash|ndash|hellip|times|minus|copy|trade|reg|sect|para|nbsp|thin sp?);/gi, (m) => {
+      const key = m.toLowerCase().replace(/\s+/g, "");
+      if (key === "&nbsp;") return "␠";
+      if (key === "&thinsp;") return "␣";
+      return ENTITY_HINTS[key] || m;
+    });
   }
 
   function esc(str) {

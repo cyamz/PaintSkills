@@ -60,8 +60,8 @@
         "source_ref": {
           "file": "SKILL.md",
           "lines": [
-            14,
-            52
+            45,
+            51
           ]
         }
       },
@@ -434,27 +434,27 @@
       "items": [
         {
           "code": "01",
-          "title": "图标按钮要有 aria-label",
+          "title": "无障碍：图标按钮和表单控件都要有名字",
           "severity": "rule",
-          "summary": "只有图标的按钮必须能被读屏软件念出来；装饰性图标要藏起来。",
+          "summary": "只有图标的按钮必须有 aria-label；表单控件要有 <label> 或 aria-label；图片要有 alt（纯装饰写空 alt）；装饰性图标加 aria-hidden=\"true\"；异步更新提示（toast、校验消息）要挂 aria-live=\"polite\"；先想语义化 HTML，再谈 ARIA。",
           "source_ref": {
             "file": "references/command.md",
             "lines": [
               14,
-              27
+              28
             ]
           }
         },
         {
           "code": "02",
-          "title": "交互元素要能用键盘",
+          "title": "键盘可达，控件用对语义",
           "severity": "rule",
-          "summary": "键盘能聚焦、能操作；用 button 做动作、用 a 做导航，别拿 div 冒名顶替。",
+          "summary": "交互元素要能响应键盘（onKeyDown / onKeyUp）；动作用 <button>、导航用 <a> 或 <Link>，不要拿 div 的 onClick 顶替；标题层级要连续（h1–h6），主内容配跳转链接；标题锚点加 scroll-margin-top；有意义的媒体要有字幕或文字稿，媒体控件要支持键盘，纯装饰媒体要对辅助技术隐藏。",
           "source_ref": {
             "file": "references/command.md",
             "lines": [
               14,
-              27
+              28
             ]
           }
         },
@@ -547,7 +547,7 @@
     },
     {
       "group_id": "perf",
-      "group_title": "第三段：性能、导航、触控、安全区",
+      "group_title": "第三段：性能、导航、触控、安全区、主题、本地化",
       "short_title": "性能与交互",
       "items": [
         {
@@ -619,12 +619,12 @@
           "code": "14",
           "title": "本地化与水合安全",
           "severity": "rule",
-          "summary": "日期用 Intl.DateTimeFormat、数字用 Intl.NumberFormat；输入框配 onChange，不写死地区格式。",
+          "summary": "日期时间用 Intl.DateTimeFormat、数字和货币用 Intl.NumberFormat，不要写死格式；语言从 Accept-Language / navigator.languages 判断，不要靠 IP；品牌名、代码 token、标识符加 translate=\"no\"，避免被自动翻译搞乱。水合方面：带 value 的输入框必须配 onChange（或改用 defaultValue），日期时间渲染要防服务端和客户端不一致，suppressHydrationWarning 只在确实需要时用。",
           "source_ref": {
             "file": "references/command.md",
             "lines": [
               124,
-              136
+              135
             ]
           }
         },
@@ -663,27 +663,27 @@
         },
         {
           "code": "17",
-          "title": "按文件分组，写 file:line",
+          "title": "输出格式：按文件分组，写 file:line",
           "severity": "gate",
-          "summary": "输出格式：文件名为小标题，每条写 文件:行号 - 问题；通过的文件写 ✓ pass；不写前言。",
+          "summary": "输出按文件分组，每条写成「文件:行号 - 问题」，保持 VS Code 可点；只陈述问题和位置，修法不明显时才补一句解释；通过的文件写 ✓ pass；不要前言。",
           "source_ref": {
             "file": "references/command.md",
             "lines": [
               169,
-              192
+              191
             ]
           }
         },
         {
           "code": "18",
-          "title": "怎么读这份指南",
+          "title": "规则从哪来：随包附带，不联网取",
           "severity": "route",
-          "summary": "先读技能自带的规则文件，再读用户指定的文件；不要从网上取规则。",
+          "summary": "规则随技能打包在 references/command.md 里，每次评审前先读这个文件，不要从网上抓规则；来源固定在上游某个具体 commit，并附 SHA-256 校验值。条目里出现的 $ARGUMENTS 换成用户要评审的文件或模式。",
           "source_ref": {
             "file": "SKILL.md",
             "lines": [
               14,
-              52
+              32
             ]
           }
         }

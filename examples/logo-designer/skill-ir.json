@@ -572,12 +572,12 @@
           "code": "规则 1",
           "title": "viewBox 写大小，宽高别写死",
           "severity": "rule",
-          "summary": "用 viewBox 定比例：图标 512×512，字标和组合标 1024×512。",
+          "summary": "用 viewBox 定比例，不要写死 width/height：图标 512×512，字标和组合标 1024×512。",
           "source_ref": {
             "file": "SKILL.md",
             "lines": [
-              92,
-              102
+              96,
+              96
             ]
           }
         },
@@ -589,8 +589,8 @@
           "source_ref": {
             "file": "SKILL.md",
             "lines": [
-              92,
-              102
+              97,
+              97
             ]
           }
         },
@@ -602,8 +602,8 @@
           "source_ref": {
             "file": "SKILL.md",
             "lines": [
-              92,
-              102
+              99,
+              99
             ]
           }
         },
@@ -615,8 +615,8 @@
           "source_ref": {
             "file": "SKILL.md",
             "lines": [
-              92,
-              102
+              101,
+              101
             ]
           }
         },
@@ -628,8 +628,8 @@
           "source_ref": {
             "file": "SKILL.md",
             "lines": [
-              92,
-              102
+              100,
+              100
             ]
           }
         }
@@ -700,8 +700,8 @@
           "source_ref": {
             "file": "SKILL.md",
             "lines": [
-              400,
-              415
+              390,
+              409
             ]
           }
         },
