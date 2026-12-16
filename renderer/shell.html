@@ -170,12 +170,13 @@
 
     <!-- TAB 4: Optional Live Case Study -->
     <section class="tab-panel" id="tab-case" role="tabpanel">
-      <div class="card case-mode-banner">
+      <div class="card case-mode-banner" id="caseOffBanner">
         <div>
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;">
             <strong style="font-size:14px;">实际效果 · 可选</strong>
             <span class="tag tag-accent">默认关闭，节省 AI 阅读量</span>
           </div>
+          <p style="font-size:12.5px;color:var(--ink-2);">实战案例默认不附，节省 AI 阅读量。需要时让 AI 以 <code>--with-case</code> 执行（Skill 工作流开关），或编译时加 <code>--case &lt;live-case.json&gt;</code>（CLI 参数）。</p>
           <p style="font-size:12.5px;color:var(--ink-2);">这一页只展示两种东西：<strong>附上了 <code>--case</code> 的真实案例</strong>，和页面顶部那份<strong>示例剧本</strong>（AI 写的场景，不是真实执行记录）。真实跑一次完整改造会消耗较多 AI 阅读量（Token），所以示例页面默认没有真实案例。</p>
         </div>
       </div>

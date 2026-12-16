@@ -1094,8 +1094,10 @@
 
   function renderLiveCaseTab() {
     const onPanel = document.getElementById("caseOnPanel");
+    const offBanner = document.getElementById("caseOffBanner");
 
     if (!LIVE_CASE) {
+      if (offBanner) offBanner.hidden = false;
       onPanel.style.display = "none";
       document.getElementById("realCasePanel").hidden = true;
       document.getElementById("caseViewSwitch").hidden = true;
@@ -1104,6 +1106,7 @@
     }
 
     // Attached live-case: populate everything
+    if (offBanner) offBanner.hidden = true;
     onPanel.style.display = "block";
 
     // Say out loud that the only real material here is the attached case.
@@ -1269,10 +1272,12 @@
       });
     });
 
-    document.querySelectorAll(".subtab-btn").forEach((btn) => {
+    // Audit-view subtabs only. The real-case view ([data-rc-tab]) wires its own local
+    // switching inside renderRealCase; keeping the scopes apart stops cross-talk.
+    document.querySelectorAll("#auditCasePanel .subtab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".subtab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-        document.querySelectorAll(".subtab-panel").forEach((p) => p.classList.toggle("active", p.id === btn.dataset.subtab));
+        document.querySelectorAll("#auditCasePanel .subtab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll("#auditCasePanel .subtab-panel").forEach((p) => p.classList.toggle("active", p.id === btn.dataset.subtab));
       });
     });
 
