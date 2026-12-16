@@ -103,7 +103,7 @@ const OLD_REPORT_MARKERS = [
   { re: /01 Setup/, label: "01 Setup" },
 ];
 
-const HEX_COLOR = /^#[0-9a-fA-F]{3,8}$/;
+const HEX_COLOR = /^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 
 function weightedLen(str) {
   let w = 0;
@@ -121,15 +121,20 @@ function tokenTierFor(full) {
   return "heavy";
 }
 
-// A relative asset path inside the output directory; anything else (traversal,
-// absolute, backslash, external URL) is unsafe for the external assets mode (G6).
-function unsafeAssetPath(p) {
-  const s = String(p || "").trim();
+// A relative asset path inside the output directory; anything else (URI schemes,
+// traversal — including percent-encoded — absolute, backslash) is unsafe for the
+// external assets mode (G6/G3). Image fields may carry a small inline data:image
+// thumbnail; every other data:/scheme-prefixed string is rejected.
+function unsafeAssetPath(p, { allowDataImage = false } = {}) {
+  let s = String(p || "").trim();
   if (!s) return null;
-  if (/^https?:\/\//i.test(s)) return "external http(s) URL";
-  if (s.startsWith("//")) return "protocol-relative URL";
-  if (s.includes("\\")) return "backslash in path";
+  if (allowDataImage && /^data:image\//i.test(s)) return null;
   if (/^[a-zA-Z]:/.test(s)) return "absolute Windows path";
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(s)) return "URI scheme is not allowed — use a relative path inside the output folder";
+  if (s.startsWith("//")) return "protocol-relative URL";
+  // Unwrap one layer of percent-encoding before judging traversal/absolute/backslash.
+  try { s = decodeURIComponent(s); } catch { /* keep the raw string */ }
+  if (s.includes("\\")) return "backslash in path";
   if (s.startsWith("/")) return "absolute path";
   if (/(^|\/)\.\.(\/|$)/.test(s)) return `".." path traversal`;
   return null;
@@ -597,9 +602,12 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
         else seenPresetIds.add(p.id);
         if (!p.name || typeof p.name !== "string") fail("G3", `${at}.name`, 'presets item needs a non-empty "name"');
         if (!p.summary || typeof p.summary !== "string") fail("G3", `${at}.summary`, 'presets item needs a non-empty one-sentence "summary"');
-        // Conditional fields per presets.kind (T0.1 ruling).
-        if (ir.presets.kind === "theme_swatches" && !Array.isArray(p.swatches) && !p.preview_tokens) {
-          fail("G3", at, `theme_swatches item "${p.id || iIdx}" needs "swatches" or "preview_tokens"`);
+        // Conditional fields per presets.kind (T0.1 ruling, value-level like the hardened schema:
+        // swatches: [], preview_tokens: {} and null/"" placeholders do not count).
+        const swatchesEmpty = !Array.isArray(p.swatches) || p.swatches.length === 0;
+        const tokensEmpty = !p.preview_tokens || typeof p.preview_tokens !== "object" || Object.keys(p.preview_tokens).length === 0;
+        if (ir.presets.kind === "theme_swatches" && swatchesEmpty && tokensEmpty) {
+          fail("G3", at, `theme_swatches item "${p.id || iIdx}" needs at least one real colour: fill "swatches" (a non-empty HEX array) or "preview_tokens" (colour tokens like bg/ink/accent).`);
         }
         if (ir.presets.kind === "layout_wireframe" && !p.thumb && !p.wireframe) {
           fail("G3", at, `layout_wireframe item "${p.id || iIdx}" needs "thumb" or "wireframe"`);
@@ -618,6 +626,11 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
               fail("G3", `${at}.preview_tokens.${key}`, `Invalid HEX colour "${v}"`);
             }
           }
+        }
+        // The preset thumbnail is an external asset too: same path-safety rule as G6.
+        const thumbReason = unsafeAssetPath(p.thumb);
+        if (thumbReason) {
+          fail("G3", `${at}.thumb`, `Unsafe asset path "${p.thumb}" (${thumbReason}): use a relative path inside the output folder (no "..", no absolute/backslash paths, no external URIs).`);
         }
       });
     }
@@ -652,9 +665,9 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
 
     const lineCountFor = (file) => {
       const o = outlineMap.get(file);
-      if (o && Number.isFinite(o.line_count) && o.line_count > 0) return o.line_count;
+      if (o && Number.isFinite(o.line_count) && o.line_count > 0) return { count: o.line_count, source: "per outline.json" };
       const m = manifestMap ? manifestMap.get(file) : null;
-      if (m && Number.isFinite(m.line_count) && m.line_count > 0) return m.line_count;
+      if (m && Number.isFinite(m.line_count) && m.line_count > 0) return { count: m.line_count, source: "per scan-manifest.json line_count" };
       return null;
     };
 
@@ -711,8 +724,8 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
       }
       const [start, end] = lines;
       const total = lineCountFor(file);
-      if (total !== null && (start < 1 || start > end || end > total)) {
-        fail("G2", `${at}.lines`, `Line range [${start}, ${end}] out of bounds for "${file}" (real file has ${total} lines per outline.json)`);
+      if (total !== null && (start < 1 || start > end || end > total.count)) {
+        fail("G2", `${at}.lines`, `Line range [${start}, ${end}] out of bounds for "${file}" (real file has ${total.count} lines ${total.source})`);
       }
       if (ref.heading || ref.quote) {
         const full = fulltextFor(file);
@@ -771,9 +784,13 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
     if (!hasAudit && !realCases.length) {
       fail("G6", "liveCase", "Live case must provide either subtabs.{before,findings,after,handoff} or a real case block (real / cases[])");
     }
-    // The 3-case cap only protects the inline single-file page; external assets mode lifts it.
-    if (assetsMode !== "external" && realCases.length > 3) {
-      fail("G6", "liveCase.cases", `Too many real cases (${realCases.length}); keep at most 3 so the page stays small`);
+    // The 3-case cap protects the single-file page; only a v1.1 file in external
+    // assets mode lifts it (T0.1 ruling #5: v1.0 keeps the cap even with assets_mode).
+    if (!(lcIsV11 && assetsMode === "external") && realCases.length > 3) {
+      const v10Hint = !lcIsV11 && liveCase.assets_mode === "external"
+        ? ` — assets_mode "external" only lifts the cap in schema_version "1.1"; upgrade the live-case file.`
+        : "";
+      fail("G6", "liveCase.cases", `Too many real cases (${realCases.length}); keep at most 3 so the page stays small${v10Hint}`);
     }
     if (realCases.length && !liveCase.direction_choice) {
       warn("G6", "liveCase.direction_choice", "No record of how the case direction was chosen; set direction_choice to the user's pick or \"default\"");
@@ -807,14 +824,20 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
       if (!liveCase.hero_preview.case_id || typeof liveCase.hero_preview.case_id !== "string") {
         fail("G6", "liveCase.hero_preview.case_id", 'hero_preview requires a "case_id" pointing at one of the cases');
       }
-      const thumbBad = unsafeAssetPath(liveCase.hero_preview.thumb);
-      if (thumbBad) fail("G6", "liveCase.hero_preview.thumb", `Unsafe asset path "${liveCase.hero_preview.thumb}" (${thumbBad}): use a relative path inside the output directory (no "..", no absolute/backslash paths, no external URLs).`);
+      const thumbBad = unsafeAssetPath(liveCase.hero_preview.thumb, { allowDataImage: true });
+      if (thumbBad) fail("G6", "liveCase.hero_preview.thumb", `Unsafe asset path "${liveCase.hero_preview.thumb}" (${thumbBad}): use a relative path inside the output folder (no "..", no absolute/backslash paths, no external URIs).`);
     }
 
     const seenCaseIds = new Set();
     realCases.forEach((real, idx) => {
       const at = (key) => (liveCase.cases?.length ? `liveCase.cases[${idx}].${key}` : `liveCase.real.${key}`);
       const isUnifiedCase = real && typeof real === "object" && real.kind !== undefined;
+
+      // v1.0 only accepts realCase entries; unified cases with "kind" are a v1.1 shape (T0.1 ruling #5).
+      if (!lcIsV11 && isUnifiedCase) {
+        fail("G6", at("kind"), `A v1.0 live-case only accepts realCase entries; cases with "kind" require schema_version "1.1". Upgrade the live-case file.`);
+        return;
+      }
 
       if (isUnifiedCase) {
         // v1.1 unified case: id / kind (6-enum) / title required, ids unique.
@@ -943,26 +966,27 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
       });
 
       // Path safety for every externally referenced asset (html_src / images / video / slides / files / thumb).
+      // [value, jsonPath, isImageField] — image fields may carry a small data:image thumbnail.
       const pathRefs = [];
       if (art) {
-        pathRefs.push([art.html_src, at("artifact.html_src")]);
-        (Array.isArray(art.images) ? art.images : []).forEach((p, pi) => pathRefs.push([p, `${at("artifact.images")}[${pi}]`]));
-        pathRefs.push([art.video, at("artifact.video")]);
-        (Array.isArray(art.slides) ? art.slides : []).forEach((p, pi) => pathRefs.push([p, `${at("artifact.slides")}[${pi}]`]));
-        (Array.isArray(art.files) ? art.files : []).forEach((f, fi) => pathRefs.push([typeof f === "string" ? f : f?.href, `${at("artifact.files")}[${fi}]`]));
+        pathRefs.push([art.html_src, at("artifact.html_src"), false]);
+        (Array.isArray(art.images) ? art.images : []).forEach((p, pi) => pathRefs.push([p, `${at("artifact.images")}[${pi}]`, true]));
+        pathRefs.push([art.video, at("artifact.video"), false]);
+        (Array.isArray(art.slides) ? art.slides : []).forEach((p, pi) => pathRefs.push([p, `${at("artifact.slides")}[${pi}]`, true]));
+        (Array.isArray(art.files) ? art.files : []).forEach((f, fi) => pathRefs.push([typeof f === "string" ? f : f?.href, `${at("artifact.files")}[${fi}]`, false]));
       } else {
-        (Array.isArray(real.images) ? real.images : []).forEach((p, pi) => pathRefs.push([p, `${at("images")}[${pi}]`]));
-        (Array.isArray(real.files) ? real.files : []).forEach((f, fi) => pathRefs.push([typeof f === "string" ? f : f?.href, `${at("files")}[${fi}]`]));
+        (Array.isArray(real.images) ? real.images : []).forEach((p, pi) => pathRefs.push([p, `${at("images")}[${pi}]`, true]));
+        (Array.isArray(real.files) ? real.files : []).forEach((f, fi) => pathRefs.push([typeof f === "string" ? f : f?.href, `${at("files")}[${fi}]`, false]));
       }
       if (real.baseline && typeof real.baseline === "object") {
-        pathRefs.push([real.baseline.html_src, `${at("baseline")}.html_src`]);
-        pathRefs.push([real.baseline.image, `${at("baseline")}.image`]);
+        pathRefs.push([real.baseline.html_src, `${at("baseline")}.html_src`, false]);
+        pathRefs.push([real.baseline.image, `${at("baseline")}.image`, true]);
       }
-      (Array.isArray(real.parts) ? real.parts : []).forEach((p, pi) => pathRefs.push([p?.html_src, `${at("parts")}[${pi}].html_src`]));
-      (Array.isArray(real.process_parts) ? real.process_parts : []).forEach((p, pi) => pathRefs.push([p?.html_src, `${at("process_parts")}[${pi}].html_src`]));
-      pathRefs.forEach(([p, pAt]) => {
-        const reason = unsafeAssetPath(p);
-        if (reason) fail("G6", pAt, `Unsafe asset path "${p}" (${reason}): use a relative path inside the output directory (no "..", no absolute/backslash paths, no external URLs).`);
+      (Array.isArray(real.parts) ? real.parts : []).forEach((p, pi) => pathRefs.push([p?.html_src, `${at("parts")}[${pi}].html_src`, false]));
+      (Array.isArray(real.process_parts) ? real.process_parts : []).forEach((p, pi) => pathRefs.push([p?.html_src, `${at("process_parts")}[${pi}].html_src`, false]));
+      pathRefs.forEach(([p, pAt, isImageField]) => {
+        const reason = unsafeAssetPath(p, { allowDataImage: isImageField });
+        if (reason) fail("G6", pAt, `Unsafe asset path "${p}" (${reason}): use a relative path inside the output folder (no "..", no absolute/backslash paths, no external URIs).`);
       });
     });
   }

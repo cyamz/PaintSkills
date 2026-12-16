@@ -201,6 +201,15 @@ test("G3: presets item required fields, per-kind fields, unique ids and HEX colo
   delete ir.presets.items[0].swatches; // theme_swatches needs swatches or preview_tokens
   assert.ok(validateSkillIr(ir).errors.some((e) => e.gate === "G3" && e.message.includes("preview_tokens")));
 
+  // Value-level: empty swatches / empty tokens do not count (hardened schema b585f4f).
+  ir = mk();
+  ir.presets.items[0].swatches = [];
+  assert.ok(validateSkillIr(ir).errors.some((e) => e.gate === "G3" && e.message.includes("at least one real colour")));
+  ir.presets.items[0].preview_tokens = {};
+  assert.ok(validateSkillIr(ir).errors.some((e) => e.gate === "G3" && e.message.includes("at least one real colour")));
+  ir.presets.items[0].preview_tokens = { bg: "#0F172A" }; // non-empty tokens rescue empty swatches
+  assert.ok(!validateSkillIr(ir).errors.some((e) => e.gate === "G3" && e.message.includes("at least one real colour")));
+
   ir = mk();
   ir.presets.items[0].swatches = ["#0F172A", "orange"];
   assert.ok(validateSkillIr(ir).errors.some((e) => e.gate === "G3" && e.path === "$.presets.items[0].swatches[1]"));
@@ -208,6 +217,28 @@ test("G3: presets item required fields, per-kind fields, unique ids and HEX colo
   ir = mk();
   ir.presets.items[0].preview_tokens = { bg: "#FFF", accent: "#GGGGGG" };
   assert.ok(validateSkillIr(ir).errors.some((e) => e.gate === "G3" && e.path === "$.presets.items[0].preview_tokens.accent"));
+
+  // HEX width: only 3/4/6/8 digits (hardened schema); 5 and 7 digits are rejected.
+  ir = mk();
+  ir.presets.items[0].swatches = ["#12345"];
+  assert.ok(validateSkillIr(ir).errors.some((e) => e.gate === "G3" && e.path === "$.presets.items[0].swatches[0]"), "5-digit HEX must be rejected");
+  ir.presets.items[0].swatches = ["#1234567"];
+  assert.ok(validateSkillIr(ir).errors.some((e) => e.gate === "G3" && e.path === "$.presets.items[0].swatches[0]"), "7-digit HEX must be rejected");
+  for (const hex of ["#123", "#1234", "#123456", "#12345678", "#abcdef", "#ABCDEF"]) {
+    ir.presets.items[0].swatches = [hex];
+    assert.ok(!validateSkillIr(ir).errors.some((e) => e.path === "$.presets.items[0].swatches[0]"), `${hex} must pass`);
+  }
+
+  // presets.items[].thumb is path-checked with the same G6 rule.
+  ir = mk();
+  ir.presets.items[0].thumb = "file:///C:/Users/x/hero.png";
+  assert.ok(validateSkillIr(ir).errors.some((e) => e.gate === "G3" && e.path === "$.presets.items[0].thumb" && e.message.includes("URI scheme")));
+  ir = mk();
+  ir.presets.items[0].thumb = "assets/%2e%2e/secret.png";
+  assert.ok(validateSkillIr(ir).errors.some((e) => e.gate === "G3" && e.path === "$.presets.items[0].thumb" && e.message.includes("traversal")));
+  ir = mk();
+  ir.presets.items[0].thumb = "assets/hero-preview.png";
+  assert.ok(!validateSkillIr(ir).errors.some((e) => e.path === "$.presets.items[0].thumb"));
 
   ir = mk();
   ir.presets.items.push({ id: "t1", name: "重复", summary: "重复 id。", swatches: ["#000000"] });
@@ -272,13 +303,43 @@ test("G6: v1.1 case structure (id/kind/title unique) and unsafe asset paths fail
     assets_mode: "external",
     cases: [{ id: "c1", kind: "artifact", title: "成品", artifact: { medium: "html", html_src: htmlSrc, images } }],
   });
-  for (const bad of ["assets/../secret.html", "https://cdn.example.com/x.html", "//cdn.example.com/x.html", "C:\\evil.html", "/abs/path.html"]) {
+  const badPaths = [
+    "assets/../secret.html",
+    "https://cdn.example.com/x.html",
+    "//cdn.example.com/x.html",
+    "file:///C:/Windows/x.html",
+    "ftp://x/y.png",
+    "javascript:void(0)",
+    "data:text/html;base64,PHNjcmlwdD4=",
+    "C:\\evil.html",
+    "/abs/path.html",
+    "assets/%2e%2e/secret.html", // percent-encoded traversal
+  ];
+  for (const bad of badPaths) {
     const res2 = validateSkillIr(ir, { liveCase: mkLive(bad, []) });
     const hit = res2.errors.find((e) => e.gate === "G6" && e.path === "liveCase.cases[0].artifact.html_src");
     assert.ok(hit, `path "${bad}" must be rejected`);
   }
+  const schemeHit = validateSkillIr(ir, { liveCase: mkLive("ftp://x/y.png", []) })
+    .errors.find((e) => e.path === "liveCase.cases[0].artifact.html_src");
+  assert.ok(schemeHit.message.includes("URI scheme is not allowed"));
+
   const urlImages = validateSkillIr(ir, { liveCase: mkLive("assets/ok.html", ["https://evil.com/pic.png"]) });
   assert.ok(urlImages.errors.some((e) => e.gate === "G6" && e.path === "liveCase.cases[0].artifact.images[0]"));
+  // Image fields (images[] / slides[] / hero_preview.thumb) may carry small data:image URIs;
+  // other data: payloads stay rejected even there.
+  const dataImages = validateSkillIr(ir, {
+    liveCase: {
+      schema_version: "1.1",
+      direction_choice: "default",
+      hero_preview: { case_id: "c1", thumb: "data:image/png;base64,AAAA" },
+      cases: [{ id: "c1", kind: "artifact", title: "成品", artifact: { medium: "html", html_src: "assets/ok.html", images: ["data:image/png;base64,AAAA"], slides: ["data:image/png;base64,BBBB", "data:font/woff2;base64,AA"] } }],
+    },
+  });
+  assert.ok(!dataImages.errors.some((e) => e.path === "liveCase.hero_preview.thumb"), JSON.stringify(dataImages.errors));
+  assert.ok(!dataImages.errors.some((e) => e.path === "liveCase.cases[0].artifact.images[0]"));
+  assert.ok(!dataImages.errors.some((e) => e.path === "liveCase.cases[0].artifact.slides[0]"));
+  assert.ok(dataImages.errors.some((e) => e.gate === "G6" && e.path === "liveCase.cases[0].artifact.slides[1]" && e.message.includes("URI scheme")));
 
   // Safe relative paths pass, and video/slides/files/process_parts are checked too.
   const good = {
@@ -479,4 +540,50 @@ test("v1.0 compatibility: an untouched v1.0 IR only gets upgrade warnings, never
   // And a v1.0 live case with subtabs keeps validating through the same gate.
   const live = JSON.parse(readFileSync(join(REPO_ROOT, "examples/ui-taste/live-case.json"), "utf-8"));
   assert.equal(validateSkillIr(ir, { liveCase: live }).ok, true);
+});
+
+test("G6: a v1.0 live-case keeps the 3-case cap under assets_mode external and rejects unified kind cases", () => {
+  const ir = makeV11Ir();
+  const real = { medium: "html", html: "<p>案例</p>" };
+  const v10External = { schema_version: "1.0", title: "t", direction_choice: "default", assets_mode: "external", cases: [1, 2, 3, 4].map(() => ({ ...real })) };
+  const capHit = validateSkillIr(ir, { liveCase: v10External }).errors.find((e) => e.gate === "G6" && e.message.includes("Too many real cases (4)"));
+  assert.ok(capHit, "v1.0 external must keep the cap");
+  assert.ok(capHit.message.includes('upgrade the live-case file'), "message must hint the 1.1 upgrade");
+
+  // Same shape in v1.1 passes; v1.1 inline still caps.
+  const v11External = { ...v10External, schema_version: "1.1", cases: [1, 2, 3, 4].map((i) => ({ id: `c${i}`, kind: "artifact", title: `案例 ${i}`, artifact: { medium: "html", html_src: `assets/c${i}.html` } })) };
+  assert.equal(validateSkillIr(ir, { liveCase: v11External }).errors.filter((e) => e.gate === "G6").length, 0);
+  const v11Inline = { ...v11External, assets_mode: "inline" };
+  assert.ok(validateSkillIr(ir, { liveCase: v11Inline }).errors.some((e) => e.gate === "G6" && e.message.includes("Too many real cases (4)")));
+
+  // Unified cases with kind are a v1.1 shape; v1.0 must reject them.
+  const v10Mixed = { schema_version: "1.0", title: "t", direction_choice: "default", cases: [{ id: "c1", kind: "artifact", title: "新壳", artifact: { medium: "html", html: "<p>x</p>" } }] };
+  const kindHit = validateSkillIr(ir, { liveCase: v10Mixed }).errors.find((e) => e.gate === "G6" && e.path === "liveCase.cases[0].kind");
+  assert.ok(kindHit, "v1.0 must reject unified kind cases");
+  assert.ok(kindHit.message.includes('schema_version "1.1"'));
+});
+
+test("G2: out-of-bounds message names the line-count source (outline vs manifest fallback)", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "ps-srcmsg-"));
+  try {
+    const outline = { schema_version: "1.1", files: [{ file: "SKILL.md", line_count: 30, headings: [] }], unsupported: [] };
+    await writeFile(join(dir, "outline.json"), JSON.stringify(outline), "utf-8");
+
+    const ir = makeV11Ir();
+    ir.catalog[0].items[0].source_ref = { file: "SKILL.md", lines: [10, 99999] };
+
+    // Line count from outline.json.
+    const rOutline = validateSkillIr(ir, { evidenceDir: dir });
+    assert.ok(rOutline.errors.some((e) => e.gate === "G2" && e.message.includes("30 lines per outline.json")));
+
+    // File missing from outline: falls back to the manifest line_count and says so.
+    ir.catalog[0].items[0].source_ref = { file: "reference/new-work.md", lines: [10, 99999] };
+    const manifest = { token_budget: ir.meta.token_budget, permissions: ["read_fs"], files: [{ path: "reference/new-work.md", role: "reference", line_count: 200 }] };
+    const rManifest = validateSkillIr(ir, { manifest, evidenceDir: dir });
+    const hits = rManifest.errors.filter((e) => e.gate === "G2" && e.path === "$.catalog[0].items[0].source_ref.lines");
+    assert.ok(hits.length >= 2, "both the manifest check and the evidence check fire");
+    assert.ok(hits.some((e) => e.message.includes("200 lines per scan-manifest.json line_count")), hits.map((e) => e.message).join(" | "));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
