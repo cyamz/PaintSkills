@@ -1,0 +1,273 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "t23b-demo",
+    "design_id": "t23b-demo-design",
+    "name": "独立模板页演示",
+    "slug": "demo@t23b",
+    "tagline": "T2.3 独立 templates.html 编译的验证夹具：3 个主题预设，阈值 1。",
+    "archetype": "template_pack",
+    "category": "web",
+    "token_budget": {
+      "entry": 120,
+      "full": 900
+    },
+    "permissions": [
+      "read_fs"
+    ]
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "规则成文",
+      "evidence": "夹具声明了一条 A-01 处理规则，仅供构建管线自检。"
+    },
+    "token_cost": {
+      "tier": "light",
+      "label": "轻量",
+      "note": "全文约 900 token，用于最小化构建验证。"
+    },
+    "setup": {
+      "tier": "zero_dep",
+      "label": "零依赖",
+      "requires": []
+    },
+    "highlight": "预设数超过阈值时自动产出独立 templates.html。",
+    "caveat": "这是一份测试夹具，不对应真实 Skill 的能力声明。",
+    "read_only": true
+  },
+  "env_toggles": [
+    {
+      "id": "with_case",
+      "label": "附带实战表现 (--with-case)",
+      "default": false,
+      "hint": "开启后附带真实案例标签页。"
+    }
+  ],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_a",
+        "stage": "process",
+        "kind": "script",
+        "label": "读取输入",
+        "rules_preview": [],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": null
+      },
+      {
+        "id": "n_b",
+        "stage": "process",
+        "kind": "llm",
+        "label": "套用模板",
+        "rules_preview": [],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": null
+      },
+      {
+        "id": "n_c",
+        "stage": "process",
+        "kind": "script",
+        "label": "写出结果",
+        "rules_preview": [],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": null
+      }
+    ],
+    "edges": [
+      {
+        "id": "eab",
+        "from": "n_a",
+        "to": "n_b"
+      },
+      {
+        "id": "ebc",
+        "from": "n_b",
+        "to": "n_c"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit",
+        "title": "常规处理 (命中)",
+        "action_tag": "read → process → write",
+        "outcome": "hit",
+        "prompt": "把这份演示素材按选定的主题模板转换一遍",
+        "context_files": [],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_a",
+            "edge": null,
+            "action": "读取输入",
+            "detail": "读取素材清单。"
+          },
+          {
+            "node": "n_b",
+            "edge": "eab",
+            "action": "套用模板",
+            "detail": "按选定主题模板转换。"
+          },
+          {
+            "node": "n_c",
+            "edge": "ebc",
+            "action": "写出结果",
+            "detail": "写出结果文件。"
+          }
+        ]
+      },
+      {
+        "id": "sc_miss",
+        "title": "无关请求 (不触发)",
+        "action_tag": "未触发 · 旁路放行",
+        "outcome": "miss",
+        "prompt": "帮我把这个仓库打包发布成 npm 包",
+        "context_files": [],
+        "reject_short": "超出作用域 · 不触发",
+        "reject_reason": "请求与本 Skill 的处理范围无关。",
+        "steps": [
+          {
+            "node": "n_a",
+            "edge": null,
+            "action": "入口作用域判定",
+            "detail": "检测到无关请求。"
+          },
+          {
+            "node": "n_a",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "触发未命中拦截盾牌 → 旁路放行",
+            "detail": "不强行套用模板。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "Skill 未触发",
+          "title": "旁路放行 · 避免误用"
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "这是独立模板页编译的演示夹具：读取输入，按主题模板转换，再写出结果。",
+    "what_it_does": [
+      {
+        "title": "读入并套模板",
+        "body": "把输入素材按选定主题模板转换成目标格式。"
+      }
+    ]
+  },
+  "presets": {
+    "kind": "theme_swatches",
+    "tab_label": "主题图鉴",
+    "intro": "三套内置主题模板，超过独立页阈值，用于验证独立模板页的自动产出。",
+    "standalone_threshold": 1,
+    "filter_groups": [
+      "期刊",
+      "深色"
+    ],
+    "items": [
+      {
+        "id": "paper-warm",
+        "name": "暖纸期刊",
+        "group": "期刊",
+        "summary": "米白纸面配深红标题的杂志式主题，适合长文阅读页。",
+        "tags": [
+          "期刊",
+          "暖色"
+        ],
+        "swatches": [
+          "#8A2E1F",
+          "#F5EFE6",
+          "#3B3B3B"
+        ],
+        "prompt_tpl": "把这份页面改成暖纸期刊风格，标题用深红。"
+      },
+      {
+        "id": "archify-dark",
+        "name": "深空夜航",
+        "group": "深色",
+        "summary": "深蓝夜空配天青强调色的暗色主题，适合监控与数据面板。",
+        "tags": [
+          "深色"
+        ],
+        "swatches": [
+          "#38BDF8",
+          "#0B1220",
+          "#E2E8F0"
+        ],
+        "prompt_tpl": "把这份页面改成深空夜航的暗色风格。"
+      },
+      {
+        "id": "blueprint-cyan",
+        "name": "工程蓝图",
+        "group": "深色",
+        "summary": "蓝图网格配荧光青线条的工程制图主题，适合架构说明页。",
+        "tags": [
+          "深色",
+          "工程"
+        ],
+        "swatches": [
+          "#64FFDA",
+          "#0A192F",
+          "#CCD6F6"
+        ],
+        "prompt_tpl": "把这份页面改成工程蓝图风格。"
+      }
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "rules",
+      "group_title": "处理规则",
+      "short_title": "规则",
+      "items": [
+        {
+          "code": "A-01",
+          "title": "输入必须先核验",
+          "severity": "gate",
+          "summary": "处理前核对素材清单，缺件时明确报错而不是静默跳过。"
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "素材",
+      "plain": "交给这个 Skill 处理的原始文件与说明。"
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "附带实战表现 (--with-case)",
+        "note": "演示夹具不附带真实案例。"
+      }
+    ],
+    "omitted_interactive_demos": [],
+    "live_case_status": "optional_attached"
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 900,
+        "tokens": 120
+      }
+    ]
+  },
+  "related": []
+}
