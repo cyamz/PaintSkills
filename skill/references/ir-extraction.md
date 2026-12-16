@@ -6,7 +6,7 @@ Use this checklist when drafting `.paintskills/skill-ir.json`.
 - `flow.nodes`: **3 to 9 nodes** only. Never turn the canvas into a wall of text.
 - `node.label`: **<= 12 Chinese characters** (or <= 28 ASCII characters).
 - `node.rules_preview`: **max 3 short tags** per node, each **<= 22 Chinese chars**.
-- Keep long explanations inside Tab 2 (`overview`), Tab 3 (`catalog`), and step
+- Keep long explanations inside Tab 1 (`overview`), Tab 3 (`catalog`), and step
   `detail` fields (shown in the expandable timeline drawer).
 - **Position = column + row.** `node.order` is the canvas COLUMN, `node.lane` is
   the ROW inside that column. Nodes with different `order` values are drawn side
@@ -101,12 +101,12 @@ Every value is a fact with a source, never an opinion score.
 
 | Field | Allowed values | Must be backed by |
 | :--- | :--- | :--- |
-| `rigor.tier` | `principles_only` (pure advice) / `structured_rules` (hard standards or checklists) / `script_checked` (automated checks) / `verified_loop` (script or real-render self-check loop) | the rule levels you assigned and the script facts |
-| `rigor.label`, `rigor.evidence` | short label; the facts (rule count, redline count, script count) | `scan-manifest.json` |
-| `token_cost.tier` | `light` (< 2500) / `medium` (2500–8000) / `heavy` (> 8000) | `meta.token_budget.full` — **G1 fails a mismatch** |
+| `rigor.tier` | `principles_only`（纯原则建议） / `structured_rules`（结构化硬标准） / `script_checked`（含自动检查脚本） / `verified_loop`（含脚本或真渲染自检闭环） | the rule levels you assigned and the script facts |
+| `rigor.label`, `rigor.evidence` | short label — start from the bracketed Chinese name of the tier; the facts (rule count, redline count, script count) | `scan-manifest.json` |
+| `token_cost.tier` | `light`（轻，< 2500） / `medium`（中，2500–8000） / `heavy`（重，> 8000） | `meta.token_budget.full` — **G1 fails a mismatch** |
 | `token_cost.label`, `token_cost.note` | e.g. "入口轻 · 全量偏重"; entry vs full tokens in plain words | `meta.token_budget` |
-| `setup.tier` | `zero_dep` / `local_script` / `script_or_browser` / `external_service` | `meta.permissions` — **G1 fails `zero_dep`** when any of `exec_script`, `network`, `exec_browser`, `optional_mcp` is present |
-| `setup.label`, `setup.requires[]` | what must be installed or configured | the Skill's own install steps |
+| `setup.tier` | `zero_dep`（纯 Prompt 零外部依赖） / `local_script`（需本地脚本） / `script_or_browser`（含浏览器或媒体引擎） / `external_service`（需外部 API Key、MCP 或第三方服务） | `meta.permissions` — **G1 fails `zero_dep`** when any of `exec_script`, `network`, `exec_browser`, `optional_mcp` is present |
+| `setup.label`, `setup.requires[]` | short label — start from the bracketed Chinese name; what must be installed or configured | the Skill's own install steps |
 | `highlight` | one sentence, <= 42 Chinese characters | the single best reason to use it |
 | `caveat` | one sentence, <= 42 Chinese characters | a real limitation, or when NOT to use it |
 | `read_only` | `true` / `false` | what the Skill really does to the user's files |
@@ -123,12 +123,14 @@ builds the output and verifies that output (a screenshot comparison, a rebuild
 loop, a headless render check). "There is a validate step" is not a loop.
 
 ### 5.3 Rule levels and do / don't
-`catalog[].items[].level` — one of:
-- `redline` — ONLY where the source itself uses NEVER / MUST NOT / 严禁 / 底线.
-- `checked` — something a script or tool measures automatically (contrast,
-  overflow, state coverage).
-- `required` — a mandatory step or hard gate.
-- `advice` — taste guidance; the default.
+`catalog[].items[].level` — one of (the bracketed Chinese is the canonical
+reader-facing name of each level):
+- `redline`（红线禁令） — ONLY where the source itself uses NEVER / MUST NOT /
+  严禁 / 底线.
+- `checked`（脚本或工具自动机检项） — something a script or tool measures
+  automatically (contrast, overflow, state coverage).
+- `required`（必做步骤或硬门槛） — a mandatory step or hard gate.
+- `advice`（审美建议） — taste guidance; the default.
 
 Never label everything `redline`: redlines that are really preferences make the
 first screen untrustworthy. Add `do_dont: { "dont": "...", "do": "..." }` to every

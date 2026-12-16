@@ -24,14 +24,23 @@ extra for that — just keep every item complete.
 
 ## Three kinds — pick exactly one `presets.kind`
 
-| `kind` | Use for | Each item must carry |
-| :--- | :--- | :--- |
-| `theme_swatches` | Colour palettes, themes, typography presets | `swatches` (HEX) or `preview_tokens` |
-| `layout_wireframe` | Posters, covers, page layouts, diagrams | `thumb` (real image) or `wireframe` (controlled id) |
-| `subskill_matrix` | A suite's sub-skills / slash commands | `command` (or a `summary` that says what it does) |
+| `kind` | 中文 | Use for | Each item must carry |
+| :--- | :--- | :--- | :--- |
+| `theme_swatches` | 色板 / 主题 / 排版预设 | Colour palettes, themes, typography presets | `swatches` (HEX) or `preview_tokens` |
+| `layout_wireframe` | 海报 / 封面 / 版式模板 | Posters, covers, page layouts, diagrams | `thumb` (real image) or `wireframe` (controlled id) |
+| `subskill_matrix` | 套件子命令矩阵 | A suite's sub-skills / slash commands | `command` (or a `summary` that says what it does) |
 
 Common fields for every item: `id`, `name`, `summary` (required), `group`,
 `tags`, `prompt_tpl`, `source_ref`.
+
+**One `kind` per Skill.** `presets` is a single object. A Skill that ships more
+than one family (themes AND sub-commands, say) still picks ONE `kind`: the
+family its archetype names — `skill_suite` → `subskill_matrix`, `template_pack`
+→ the style or layout family — otherwise the family the reader asks about
+first (the larger one on a tie). Never add a second `presets`. The other family
+is described in a few lines of `overview.how_to_use`, and its options become
+`advice` rules in the catalog when they are rules; nothing is dropped (Ground
+Rule 3).
 
 ## `theme_swatches`
 

@@ -18,6 +18,9 @@ to `meta.secondary_archetypes`.
 5. Never blend two archetypes into one page. A rulebook that also ships a
    script is still `taste_filter` with a `checked` level; surface the script as
    a rule level and a `setup.requires` entry, not as a second archetype.
+6. Every card below ends its Detect line with "Not this archetype when …" — the
+   neighbour it is most often confused with. When two cards fit, read those
+   boundary lines before choosing.
 
 ## The seven archetypes at a glance
 
@@ -38,7 +41,9 @@ to `meta.secondary_archetypes`.
 - **Detect:** few or no scripts; dense `NEVER / DO NOT / ALWAYS / MUST NOT /
   严禁`; a style guide, persona, writing standard, or design-taste rulebook.
   Not this archetype when the main content is a set of ready-made styles to
-  pick from (that is `template_pack`).
+  pick from (that is `template_pack`), or when its rules exist to judge work
+  the reader already has rather than to guide new work (that is
+  `audit_critique`).
 - **First screen (`overview` / `verdict`):** state the three core anti-patterns
   it forbids, in plain words. `verdict.rigor.tier` is `structured_rules` (or
   `script_checked` / `verified_loop` only when scripts really check something);
@@ -60,7 +65,10 @@ to `meta.secondary_archetypes`.
 
 - **Detect:** a `templates/`, `themes/`, `presets/` or `styles/` folder; four
   or more parallel style or layout sections; an enumeration table of options.
-  `verdict_signals.preset_candidates.count >= 4` confirms it.
+  `verdict_signals.preset_candidates.count >= 4` confirms it. Not this
+  archetype when the options are sub-commands that do different jobs rather
+  than looks to pick from (that is `skill_suite`), or when the folder offers
+  only one way of doing things (plain rules — `taste_filter`).
 - **First screen:** say how many presets there are and what distinguishes the
   families (light print / dark tech / high-contrast minimal). `presets` is
   MANDATORY (validator G3 fails without it).
@@ -78,7 +86,10 @@ to `meta.secondary_archetypes`.
 
 - **Detect:** several sub `SKILL.md` files, a `commands/` or `subskills/`
   folder, slash-command routing (`/x critique`, `/x polish`), a table of
-  sub-skills.
+  sub-skills. Not this archetype when the "sub-skills" are numbered stages of
+  ONE workflow that nobody runs on its own — that is a single Skill with a
+  `pipeline` topology (usually `taste_filter` or `media_gen`); nor when the
+  options are looks to pick from (`template_pack`).
 - **First screen:** how many sub-skills, which stage each belongs to, and
   which can be used alone. `presets` with `kind: "subskill_matrix"` is
   MANDATORY.
@@ -93,7 +104,10 @@ to `meta.secondary_archetypes`.
 ## 4. `media_gen` — 图像 / 视频 / PPT / SVG 生成
 
 - **Detect:** image / video / slide / SVG engines in the text (`imagegen`,
-  `ffmpeg`, `python-pptx`, `LibreOffice`, `poster`, `cover`, `svg`).
+  `ffmpeg`, `python-pptx`, `LibreOffice`, `poster`, `cover`, `svg`). Not this
+  archetype when the tool only CHECKS a result (a screenshot compared, a
+  contrast ratio measured) — that is a `checked` rule on another archetype —
+  or when what comes out is a page or code rather than media.
 - **First screen:** the quality bar of the output and WHICH external engine it
   needs — say it prominently. `verdict.setup.tier` is usually
   `external_service` or `script_or_browser`; list every key, binary and
@@ -103,49 +117,64 @@ to `meta.secondary_archetypes`.
   guidance.
 - **Live case stage:** `artifact` with the native medium: `images[]` plus a
   `prompt_breakdown` (need / skill / ref / negative) for pictures; `video` for
-  film; `slides[]` plus the `.pptx` in `files[]` for decks.
+  film; `slides[]` plus the `.pptx` in `files[]` for decks. A case that
+  carries pictures, film, slides or downloads is built in `assets_mode:
+  "external"` (`live-case-guide.md`).
 - **Pitfall:** showing the prompt as one blob. The reader learns from seeing
   which part came from the user and which part the Skill injected.
 
 ## 5. `audit_critique` — 评审 / 诊断 / 重构
 
 - **Detect:** `audit`, `critique`, `review`, `finding`, `P0 / P1 / P2`,
-  read-only diagnosis, redesign of an existing project.
+  read-only diagnosis, redesign of an existing project. Not this archetype
+  when the Skill coaches NEW work instead of judging work the reader already
+  has (that is `taste_filter`). When it audits and then rewrites, keep this
+  archetype but set `verdict.read_only: false` and say where the rewrite
+  begins.
 - **First screen:** the read-only / rewrite boundary, stated in one line
   (`verdict.read_only` plus the overview) and the dimensions it checks.
 - **Rule levels:** `required` for the dimensions that must always be checked,
   `checked` for automated checks, `advice` for severity judgement.
 - **Live case stage:** `critique_report` — the reviewed object on one side
   (`baseline` with `markers`), the P0–P3 findings on the other
-  (`findings[]`, each `{ id, severity, note, fix }`).
+  (`findings[]`, each `{ id, severity, note, fix }`). No `artifact`.
 - **Pitfall:** claiming `read_only: true` for a Skill that rewrites code.
   Check what it actually does to the user's files.
 
 ## 6. `tool_bridge` — 工具流 / MCP / CLI 桥接
 
 - **Detect:** MCP servers, CLI tool commands, `API_KEY` / env variables,
-  downloads or calls of external binaries.
+  downloads or calls of external binaries. Not this archetype when the
+  external engine produces the picture / video / deck itself (that is
+  `media_gen`), or when a tool is only mentioned in passing — then it is an
+  `env_toggles` entry and a `setup.requires` item on another archetype.
 - **First screen:** a pre-flight environment checklist — what to install, which
   key to set, which MCP to enable, what permissions it asks for. This block
   sits at the top of "how to use it correctly".
 - **Rule levels:** `required` for setup and auth steps, `checked` for what the
   tool reports back, `redline` for the Skill's own safety bans.
 - **Live case stage:** `terminal_trace` — real commands with real
-  `exit_code`, trimmed `output`, and the `files` each step produced.
+  `exit_code`, trimmed `output`, and the `files` each step produced. No
+  `artifact`.
 - **Pitfall:** hiding the cost. An optional paid dependency must appear in
   `env_toggles` AND in `verdict.setup.requires`.
 
 ## 7. `facilitator` — 访谈 / 引导 / 策略共创
 
 - **Detect:** `ask the user`, `interview`, `wait for confirmation`, 提问, 访谈,
-  多轮; a loop topology with `human` nodes.
+  多轮; a loop topology with `human` nodes. Not this archetype when it asks at
+  most one clarifying question and delivers in the same run, or when the
+  document comes out the same whatever is answered — decide those by what the
+  Skill delivers.
 - **First screen:** how many rounds it asks and what document comes out at the
-  end. `verdict.read_only: true` unless it writes files.
+  end. `verdict.read_only: true` unless it writes files. `verdict.rigor.tier`
+  is usually `structured_rules` (`principles_only` for free-form coaching).
 - **Rule levels:** `required` for the questions that must be asked, `advice`
   for how to probe deeper, `redline` rarely.
 - **Live case stage:** `dialogue_trace` — three to six distilled
-  `dialogue_turns` (`role`, `text`, `doc_delta`) with the finished brief on
-  the right.
+  `dialogue_turns` (`role`, `text`, `doc_delta`); the `doc_delta` lines add up
+  to the finished brief shown on the right. Add `artifact` with
+  `medium: "html"` only when that brief exists as a real page.
 - **Pitfall:** pasting the whole transcript. Distil; the point is how the
   document grew, not the small talk.
 

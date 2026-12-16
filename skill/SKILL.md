@@ -19,9 +19,10 @@ description: >-
 
 # PaintSkills — Deterministic Skill-to-Web Visualizer
 
-You turn any plain-text Agent Skill directory into a deterministic, 5-tab,
-4-theme offline HTML visual specification (`index.html`) plus an optional
-1200x520 README vector card (`card.svg`). The page is written for a reader who
+You turn any plain-text Agent Skill directory into a deterministic, 5-tab
+(6 with the preset catalogue), 4-theme offline HTML visual specification
+(`index.html`) plus an optional 1200x520 README vector card (`card.svg`). The
+page is written for a reader who
 has never heard of the Skill: it answers, in order, "what can it do?", "how well
 does it work?", "is it any good?", "how do I run it?", and "what was not
 verified?".
@@ -94,11 +95,14 @@ verified?".
     preview. More than 12 items automatically produce a standalone
     `templates.html`. `presets` is mandatory for the `template_pack` and
     `skill_suite` archetypes (G3).
-13. **Artifact First in Live Cases.** In `--with-case` mode the main stage
-    (`artifact`) must be the clean deliverable itself: the page, image, video,
-    deck, SVG, dialogue, or terminal output. Never splice process logs, palette
-    worksheets, or execution records into the top of the deliverable HTML; they
-    belong in `process_parts[]`. For taste and redesign Skills, also produce a
+13. **Artifact First in Live Cases.** In `--with-case` mode the FIRST thing the
+    stage shows is the real outcome: the deliverable (`artifact` — the page,
+    image, video, deck or SVG), the dialogue, the diagnosis, or the terminal
+    output. `artifact` is required only where the archetype's card lists it
+    (`references/live-case-guide.md`). Whatever the stage shows must be the
+    clean result itself: never splice process logs, palette worksheets, or
+    execution records into the top of the deliverable HTML; they belong in
+    `process_parts[]`. For taste and redesign Skills, also produce a
     same-brief baseline made WITHOUT the Skill (`baseline`) so the page can
     show an A/B curtain.
 
@@ -225,14 +229,17 @@ live case:
    cases" in the guide.
 4. Pick the stage from the archetype card (`cases[].kind`), execute the real
    end-to-end task following the target Skill's instructions, and package it as
-   the three-piece set: clean `artifact`, optional `baseline`, separate
-   `process_parts[]` (Rule 13). Point `hero_preview.case_id` at the case that
-   shows the effect best.
+   the three-piece set: clean `artifact` (where the stage has one), optional
+   `baseline`, separate `process_parts[]` (Rule 13). Point
+   `hero_preview.case_id` at the case that shows the effect best.
 5. Update `disclosure.live_case_status` to `"optional_attached"` and re-run
    `paintskills validate` with `--case ./.paintskills/live-case.json`.
-6. In `inline` mode keep each case page under 400 KB (strip base64 images and
-   fonts); the validator warns above that size. In `external` mode put the
-   heavy files next to the page and reference them by relative path.
+6. A case that carries pictures, film, slides or downloads is built in
+   `assets_mode: "external"` — `inline` embeds media path strings as written
+   and copies nothing, so a relative path would break. In `inline` mode keep
+   each case page under 400 KB (strip base64 images and fonts); the validator
+   warns above that size. In `external` mode put the heavy files next to
+   `live-case.json` and reference them by relative path.
 
 ### Step 6 — Deterministic Build & Delivery
 Compile the offline HTML and README SVG card:

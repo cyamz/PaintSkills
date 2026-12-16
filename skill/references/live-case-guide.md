@@ -21,6 +21,12 @@ Every live case is a three-piece set instead:
 3. **`process_parts[]`** — setup, dice rolls, contrast worksheets, acceptance
    screenshots: the evidence, kept apart from the first impression.
 
+`artifact` is optional. Only `id`, `kind` and `title` are required on a case: a
+`dialogue_trace` case ends in the brief the rounds produced, a `terminal_trace`
+case ends in the files its commands produced (`terminal_trace[].files[]`), and a
+`critique_report` case ends in the findings. Never invent an artifact to fill
+the field.
+
 ## File shape (`schemas/live-case.schema.json`, v1.1)
 
 ```json
@@ -43,11 +49,11 @@ Every live case is a three-piece set instead:
 | `kind` | The stage: `before_after` / `artifact` / `multi_variant` / `critique_report` / `dialogue_trace` / `terminal_trace`. |
 | `title`, `tags[]`, `brief` | What was asked, in one or two lines. |
 | `preset_used` | `presets.items[].id` when a preset produced it, else `null`. |
-| `artifact` | The deliverable (below). |
+| `artifact` | The deliverable (below). Not needed for `dialogue_trace` / `terminal_trace` / `critique_report`. |
 | `baseline` | The no-Skill output (below). |
 | `findings[]` | `{ id, severity: P0–P3, title, note, fix }` — what is wrong, in plain words, and the smallest fix. |
 | `metrics_table[]` | `{ metric, before, after, better: "higher" | "lower" }` — numbers a reader can verify. |
-| `prompt_breakdown[]` | `{ kind: need / skill / ref / negative, label, text }` — which part of a prompt came from the user and which the Skill injected. |
+| `prompt_breakdown[]` | `{ kind: need / skill / ref / negative, label, text }` — which part of a prompt came from the user and which the Skill injected. 2–4 parts, one line each. |
 | `dialogue_turns[]` | `{ role: ai / user, text, doc_delta }` — 3–6 distilled turns; `doc_delta` is what the round added to the document. |
 | `terminal_trace[]` | `{ cmd, exit_code, output, files[], note }` — real commands with their real exit code and a trimmed output. |
 | `basis[]`, `notes`, `limits`, `prompts[]` | Why each choice was made; what actually happened; what was not verified. |
@@ -61,7 +67,7 @@ Every live case is a three-piece set instead:
 | `medium` | `html` / `image` / `svg` / `video` / `slides` |
 | `html` (inline) or `html_src` (external) | The deliverable page itself. |
 | `default_viewport` | `desktop` (1280) / `tablet` (800) / `mobile` (390) — the width the stage opens at. |
-| `images[]` | Generated pictures, as relative paths. |
+| `images[]` | Generated pictures. `external` mode: relative paths from the folder that holds `live-case.json`. `inline` mode: small data URIs only (see "`inline` vs `external`"). |
 | `video` | Relative path to an `.mp4`, or `null`. |
 | `slides[]` | Per-slide PNG previews, in order. |
 | `files[]` | Downloadable originals (`.pptx`, `.svg`, `.png`): a relative path or `{ href, label }`. |
@@ -79,9 +85,9 @@ put numbered red dots on the picture; each marker points at a `findings[].id`.
 | `template_pack` | `multi_variant` | 2–3 cases sharing one `brief`, each with its own `preset_used` and `tags` |
 | `skill_suite` | `artifact` | run the whole suite on one brief; name the sub-skills actually invoked in `basis[]` |
 | `media_gen` | `artifact` | `artifact` in its native medium; `prompt_breakdown[]` for pictures; `video` for film; `slides[]` + the `.pptx` in `files[]` for decks |
-| `audit_critique` | `critique_report` | the reviewed object in `baseline` with `markers`, the P0–P3 list in `findings[]` |
-| `tool_bridge` | `terminal_trace` | `terminal_trace[]` with real commands, exit codes, outputs, and produced `files[]` |
-| `facilitator` | `dialogue_trace` | `dialogue_turns[]` (3–6) and the finished brief as the artifact |
+| `audit_critique` | `critique_report` | the reviewed object in `baseline` with `markers`, the P0–P3 list in `findings[]`; no `artifact` needed |
+| `tool_bridge` | `terminal_trace` | `terminal_trace[]` with real commands, exit codes, outputs, and the `files[]` each step produced; no `artifact` needed |
+| `facilitator` | `dialogue_trace` | `dialogue_turns[]` (3–6); the `doc_delta` lines add up to the finished brief. Add `artifact` with `medium: "html"` only when that brief exists as a real page |
 
 For `multi_variant`, each variant is its OWN case: the same `brief` copied
 verbatim, `kind: "multi_variant"`, a different `preset_used` and `tags`. The page
@@ -107,11 +113,17 @@ Write the outcome to `live-case.direction_choice` (chosen label or `"default"`).
 
 ## `inline` vs `external`
 - **`inline`** (default — one shareable file): the artifact HTML is embedded in
-  `artifact.html`. Keep each case page under 400 KB and strip base64 images and
-  fonts; the validator warns above that size and on base64 bloat.
+  `artifact.html`. Keep each case page under 400 KB; the validator warns above
+  that size, on an embedded base64 font, and on a base64 image over 100 KB.
+  The builder embeds the `images[]` / `video` / `slides[]` / `files[]` strings
+  UNCHANGED and copies nothing, so a relative path breaks as soon as the single
+  file moves. An inline page therefore carries no media beyond a few small
+  thumbnails written as data URIs; a case with real pictures, film, slides or
+  downloads uses `external`.
 - **`external`** (gallery sites such as PaintSkills-Atlas or
   `design-skills/skills/<id>/`): keep the heavy files beside `live-case.json`
-  (an `assets/` folder) and point at them with relative paths —
+  (an `assets/` folder) and point at them with relative paths, resolved from the
+  folder that holds `live-case.json` —
   `artifact.html_src`, `process_parts[].html_src`, `images[]`, `video`,
   `slides[]`, `files[]`, `hero_preview.thumb`. Build with
   `--assets-mode external`: the builder copies them next to the page and
