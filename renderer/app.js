@@ -1109,6 +1109,12 @@
     if (offBanner) offBanner.hidden = true;
     onPanel.style.display = "block";
 
+    // Host mount point (W2 contract): when the case-stage module is present it owns this tab.
+    if (window.PaintCaseStage && typeof window.PaintCaseStage.mount === "function") {
+      window.PaintCaseStage.mount(onPanel, LIVE_CASE, makeModuleCtx());
+      return;
+    }
+
     // Say out loud that the only real material here is the attached case.
     const modeLine = document.getElementById("caseModeLine");
     if (modeLine) {
@@ -1217,6 +1223,44 @@
     document.getElementById("hoVerified").innerHTML = (ho.verified || []).map((x) => `<li>${esc(x)}</li>`).join("");
     document.getElementById("hoLimits").innerHTML = (ho.limitations || []).map((x) => `<li>${esc(x)}</li>`).join("");
 
+  }
+
+  // ---- Host mount points for optional modules (W2: case-stage.js / presets.js) ----
+  // The builder injects module scripts before app.js when they exist on disk; when they
+  // don't, everything below degrades to the exact previous rendering.
+  function makeModuleCtx() {
+    return {
+      ir: IR,
+      navigate(tabId, caseId) {
+        // Reuse the .main-tab click wiring instead of duplicating tab-switch logic.
+        const tabBtn = document.querySelector(`.main-tab[data-tab="${tabId}"]`);
+        if (tabBtn) tabBtn.click();
+        if (caseId) window.location.hash = `#case=${caseId}`;
+      },
+    };
+  }
+
+  function renderPresetsTab() {
+    const btn = document.querySelector('.main-tab[data-tab="tab-presets"]');
+    const panel = document.getElementById("tab-presets");
+    const host = document.getElementById("presetsHost");
+    if (!btn || !panel || !host) return;
+    if (!IR.presets?.items?.length) {
+      btn.hidden = true;
+      panel.hidden = true;
+      return;
+    }
+    const n = IR.presets.items.length;
+    btn.hidden = false;
+    panel.hidden = false;
+    btn.innerHTML = `${esc(IR.presets.tab_label || "模板图鉴")} <span class="tab-count show">${n}</span>`;
+    if (window.PaintPresets && typeof window.PaintPresets.mount === "function") {
+      window.PaintPresets.mount(host, IR.presets, makeModuleCtx());
+    } else {
+      host.innerHTML = IR.presets.items
+        .map((p) => `<div style="padding:7px 0;border-bottom:1px dashed var(--border);font-size:12.5px;"><strong>${esc(p?.name)}</strong> — ${esc(p?.summary)}</div>`)
+        .join("");
+    }
   }
 
   // ---- Tab 5: Disclosure & Anatomy ----
@@ -1374,6 +1418,7 @@
     renderRuleFilters();
     renderRulesGrid();
     renderLiveCaseTab();
+    renderPresetsTab();
     renderDisclosureAndAnatomy();
     renderDocBox();
     renderFooter();
