@@ -1078,19 +1078,20 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
       return false;
     };
     const quoteInLines = (lines, start, end, quote) => {
-      const needle = String(quote).replace(/\r\n/g, "\n").split("\n").map((s) => s.trim());
-      while (needle.length && !needle[0]) needle.shift();
-      while (needle.length && !needle[needle.length - 1]) needle.pop();
-      if (!needle.length) return true;
-      for (let i = start; i + needle.length - 1 <= end; i++) {
-        let ok = true;
-        for (let j = 0; j < needle.length; j++) {
-          const line = lines.get(i + j);
-          if (line === undefined || line.trim() !== needle[j]) { ok = false; break; }
-        }
-        if (ok) return true;
-      }
-      return false;
+      // A short verbatim excerpt from inside lines (ir-extraction.md §6): collapse every
+      // whitespace run into one space on both sides, then require the normalized quote
+      // to be a substring of the declared range. \s deliberately also swallows
+      // full-width spaces (U+3000) and NBSP: Chinese prose swaps full- and half-width
+      // spaces freely when copy-pasting, so only the words themselves must be verbatim.
+      // A whole-line quote is still a substring, so this only widens what is accepted.
+      // A line missing from the full text becomes a NUL sentinel (\u0000) so a quote
+      // can never silently bridge the gap left by evidence that failed to record it.
+      const norm = (s) => String(s).replace(/\s+/g, " ").trim();
+      const needle = norm(quote);
+      if (!needle) return true;
+      const text = [];
+      for (let i = start; i <= end; i++) text.push(lines.get(i) ?? "\u0000");
+      return norm(text.join("\n")).includes(needle);
     };
 
     for (const [ref, at] of sourceRefs) {
