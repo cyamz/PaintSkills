@@ -296,18 +296,19 @@ export function hasBeforeAfterStructure(html) {
 }
 
 /**
- * 从 startIdx 处的 `<div ...>` 提取配平的 innerHTML（处理嵌套 div）。
+ * 从 startIdx 处的 `<tag ...>` 提取配平的 innerHTML（处理同名标签嵌套）。
  *
  * @param {string} html
- * @param {number} startIdx `<div` 的下标
+ * @param {number} startIdx `<tag` 的下标
+ * @param {string} tag 标签名（如 "div" / "section"）
  * @returns {{ inner: string, end: number } | null}
  * @author cy
  * @since 1.1.0
  */
-function extractBalancedDiv(html, startIdx) {
+function extractBalancedTag(html, startIdx, tag) {
   const innerStart = html.indexOf(">", startIdx);
   if (innerStart === -1) return null;
-  const tagRe = /<\/?div\b[^>]*>/gi;
+  const tagRe = new RegExp(`</?${tag}\\b[^>]*>`, "gi");
   tagRe.lastIndex = innerStart;
   let depth = 1;
   let m;
@@ -318,6 +319,19 @@ function extractBalancedDiv(html, startIdx) {
     }
   }
   return null;
+}
+
+/**
+ * 从 startIdx 处的 `<div ...>` 提取配平的 innerHTML（处理嵌套 div）。
+ *
+ * @param {string} html
+ * @param {number} startIdx `<div` 的下标
+ * @returns {{ inner: string, end: number } | null}
+ * @author cy
+ * @since 1.1.0
+ */
+function extractBalancedDiv(html, startIdx) {
+  return extractBalancedTag(html, startIdx, "div");
 }
 
 /**
@@ -333,6 +347,57 @@ export function extractStageInner(html) {
   const m = s.match(/<div[^>]*class="[^"]*\bstage\b[^"]*"/);
   if (!m) return null;
   const found = extractBalancedDiv(s, m.index);
+  return found ? found.inner : null;
+}
+
+/**
+ * 评审裁决（修复轮 1 · C）：design 旧案例页用 `id="sample"`（样稿对照）与 `id="fixed"`
+ * （修改后成品）承载前后对比的两侧交付物。两者同时存在时各自剥离为可渲染文件。
+ *
+ * @param {string} html
+ * @returns {boolean}
+ * @author cy
+ * @since 1.1.0
+ */
+export function hasSampleFixedContainers(html) {
+  const s = String(html || "");
+  // 闭引号已锚定属性值结束(不会误配 id="sampleX");不要在尾部加 \b —— 它会落在
+  // 闭引号与 ">" 之间(两个非词字符),永远不是词边界。
+  return /\bid="sample"/.test(s) && /\bid="fixed"/.test(s);
+}
+
+/**
+ * 提取页面 head 内全部 `<style>` 块内容（外壳样式与两侧成片样式都定义在那里，
+ * 剥离出的独立成片文件需要带上才能真正可渲染）。
+ *
+ * @param {string} html
+ * @returns {string} 拼接后的 CSS（无 style 块时为空串）
+ * @author cy
+ * @since 1.1.0
+ */
+export function extractHeadStyles(html) {
+  const s = String(html || "");
+  const head = s.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i);
+  const scope = head ? head[1] : "";
+  return (scope.match(/<style\b[^>]*>([\s\S]*?)<\/style>/gi) || [])
+    .map((block) => block.replace(/^<style\b[^>]*>/i, "").replace(/<\/style>$/i, ""))
+    .join("\n\n");
+}
+
+/**
+ * 提取 `id="<id>"` 的配平容器内部 HTML（任意标签名，按同名标签配平）。
+ *
+ * @param {string} html
+ * @param {string} id 容器 id（如 "sample" / "fixed"）
+ * @returns {string | null}
+ * @author cy
+ * @since 1.1.0
+ */
+export function extractIdContainerInner(html, id) {
+  const s = String(html || "");
+  const m = s.match(new RegExp(`<(\\w+)[^>]*\\bid="${id}"[^>]*>`, "i"));
+  if (!m) return null;
+  const found = extractBalancedTag(s, m.index, m[1]);
   return found ? found.inner : null;
 }
 
@@ -416,13 +481,16 @@ export async function copyExampleMedia(skill, designRoot, assetsDir) {
 /**
  * 从 design 的 example 生成 v1.1 统一案例（含旧页过程报告剥离与大字体剥离）。
  *
- * kind 判定（简报 T2.4b §3.3.1）：
+ * kind 判定（简报 T2.4b §3.3.1 + 评审修复轮 1 裁决 C）：
  * - 图像类（medium=image 且带 images[]）→ "artifact" + artifact.medium="image"；
  * - HTML 类、无过程报告标记（纯成品页）→ 整页即 artifact.html，kind="artifact"；
- * - HTML 类、有过程标记且有内嵌交付物容器 → 剥离容器内部为 artifact.html，
- *   完整原过程报告保留为 process_parts[0]，kind="artifact"；
- * - HTML 类、有过程标记、无容器、且是「样稿 vs 修改后」结构 → kind="before_after"，
- *   旧页全文进 process_parts[0]（无明确容器时不强行剥离纯净交付物）；
+ * - HTML 类、有过程标记且有内嵌交付物容器（id="demo"/.stage 等）→ 剥离容器内部为
+ *   artifact.html，完整原过程报告保留为 process_parts[0]，kind="artifact"；
+ * - HTML 类、有过程标记、有 id="sample"+id="fixed" 容器（design 旧页的前后对比两侧）→
+ *   各自剥离为带页面样式的独立 HTML 文件（artifact/baseline 走 html_src），全文进
+ *   process_parts[0]，kind="before_after"；
+ * - HTML 类、有过程标记、无上述容器、且文案是「样稿 vs 修改后」结构 → kind="before_after"，
+ *   旧页全文进 process_parts[0]（不强行剥离）；
  * - 其余（有过程标记、无容器、无前后对比）→ 整页作为 artifact 并在 limits 交代。
  *
  * @param {object} skill design 技能
@@ -430,7 +498,8 @@ export async function copyExampleMedia(skill, designRoot, assetsDir) {
  * @param {string} [options.snapshotDate]
  * @param {{ images?: string[], files?: Array }} [options.media] copyExampleMedia 的结果
  * @param {string} [options.artifactHtmlOverride] 测试注入
- * @returns {object|null} live-case（v1.1 形状），无 example 时返回 null
+ * @returns {object|null} { liveCasePart, fonts, extraFiles? }，无 example 时返回 null；
+ *   extraFiles 为需调用方写入样例 assets/ 的独立 HTML 文件（before_after 两侧成片）
  * @author cy
  * @since 1.1.0
  */
@@ -506,8 +575,43 @@ export function buildV11Case(skill, { snapshotDate = "", media = null, artifactH
     return { liveCasePart: case_, fonts: stripped.fonts };
   }
 
+  if (hasSampleFixedContainers(html)) {
+    // 评审裁决（修复轮 1 · C）：design 旧案例页用 id="sample"（样稿对照）与 id="fixed"
+    // （修改后成品）承载前后对比两侧。各自剥离为带页面样式的独立 HTML 文件（html_src +
+    // external），全文原页仍进 process_parts[0]；hero_preview 由 importDesignSkill 指向本案例。
+    const styles = extractHeadStyles(html);
+    const sampleInner = extractIdContainerInner(html, "sample");
+    const fixedInner = extractIdContainerInner(html, "fixed");
+    if (sampleInner != null && fixedInner != null) {
+      const styleBlock = styles ? `<style>\n${styles}\n</style>\n` : "";
+      const toStandalone = (inner, label) =>
+        `<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${skill.name} ${label}</title>\n${styleBlock}</head>\n<body>\n${inner}\n</body>\n</html>\n`;
+      case_.kind = "before_after";
+      case_.artifact = { medium: "html", html_src: `assets/${caseId}-artifact.html`, files };
+      case_.baseline = {
+        label: "样稿（启用前对照）",
+        html_src: `assets/${caseId}-baseline.html`,
+      };
+      case_.process_parts = [{ id: "process", label: "完整执行记录与核验", html }];
+      if (limitsNote) case_.limits = `${case_.limits}${case_.limits ? " " : ""}${limitsNote}`;
+      return {
+        liveCasePart: case_,
+        fonts: stripped.fonts,
+        extraFiles: [
+          { filename: `${caseId}-artifact.html`, content: toStandalone(fixedInner, "修改后成品") },
+          { filename: `${caseId}-baseline.html`, content: toStandalone(sampleInner, "样稿对照") },
+        ],
+      };
+    }
+    // 容器存在但配平提取失败：退回全文兜底，limits 注明（不静默）。
+    case_.kind = "before_after";
+    case_.process_parts = [{ id: "process", label: "完整执行记录与核验", html }];
+    case_.limits = `${case_.limits}${case_.limits ? " " : ""}检测到样稿/修改后容器但配平提取失败，纯净交付物未能剥离；阅读完整执行记录查看两侧版本。${limitsNote ? ` ${limitsNote}` : ""}`;
+    return { liveCasePart: case_, fonts: stripped.fonts };
+  }
+
   if (hasBeforeAfterStructure(html)) {
-    // 前后对比过程页（如 ui-taste 的样稿 vs 修改后）：无明确容器，不强行剥离；
+    // 前后对比过程页（文案判定，无任何容器）：不强行剥离；
     // kind=before_after，全文作为「完整执行记录与核验」保留。
     case_.kind = "before_after";
     case_.process_parts = [{ id: "process", label: "完整执行记录与核验", html }];
@@ -557,17 +661,22 @@ export async function importDesignSkill({ irPath, casePath = null, designRoot, i
   // 1) 复制 example 引用的媒体（缺失明确报错）。
   const media = await copyExampleMedia(skill, designRoot, assetsDir);
 
-  // 2) 生成 v1.1 案例（含字体剥离；字体文件写入 assets/）。
+  // 2) 生成 v1.1 案例（含字体剥离；字体文件与 before_after 两侧成片写入 assets/）。
   let importedCase = null;
   let fontFiles = [];
+  let extraFiles = [];
   const built = buildV11Case(skill, { snapshotDate, media });
   if (built) {
     importedCase = built.liveCasePart;
     fontFiles = built.fonts;
-    if (fontFiles.length) {
+    extraFiles = built.extraFiles || [];
+    if (fontFiles.length || extraFiles.length) {
       await mkdir(assetsDir, { recursive: true });
       for (const f of fontFiles) {
         await writeFile(join(assetsDir, f.filename), f.buffer);
+      }
+      for (const f of extraFiles) {
+        await writeFile(join(assetsDir, f.filename), f.content, "utf-8");
       }
     }
   }
@@ -615,11 +724,12 @@ export async function importDesignSkill({ irPath, casePath = null, designRoot, i
     hasRealCase: Boolean(importedCase),
     caseKind: importedCase?.kind ?? null,
     docBytes: enriched.doc?.html?.length || 0,
-    assetsDir: (media.images.length || media.files.length || fontFiles.length) ? assetsDir : null,
+    assetsDir: (media.images.length || media.files.length || fontFiles.length || extraFiles.length) ? assetsDir : null,
     assets: [
       ...media.images,
       ...media.files.map((f) => (typeof f === "string" ? f : f.href)),
       ...fontFiles.map((f) => `assets/${f.filename}`),
+      ...extraFiles.map((f) => `assets/${f.filename}`),
     ],
   };
 }

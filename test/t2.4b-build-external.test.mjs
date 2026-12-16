@@ -13,6 +13,10 @@ import {
   hasDeliverableContainer,
   extractStageInner,
   wrapStandaloneHtml,
+  hasSampleFixedContainers,
+  extractHeadStyles,
+  extractIdContainerInner,
+  importDesignSkill,
 } from "../src/design-import.mjs";
 
 const REPO_ROOT = resolve(import.meta.dirname, "..");
@@ -408,4 +412,272 @@ test("design-import：大字体剥离、容器检测与成品包装的工具函�
   const wrapped = wrapStandaloneHtml(inner, "成品<title>");
   assert.ok(wrapped.startsWith("<!DOCTYPE html>"));
   assert.ok(wrapped.includes("&lt;title&gt;"), "title is escaped");
+});
+
+// ---------------------------------------------------------------------------
+// 修复轮 1(评审 A/C/D/G/H)
+// ---------------------------------------------------------------------------
+
+test("修复A:templates 钩子在 mkdir(outDir) 之后执行,桩模块可安全写文件", async () => {
+  const { tmp, dir } = await stageExtSkill();
+  try {
+    // 桩模块往 outDir 写文件(修复前钩子在 mkdir 之前被调用而 ENOENT)。
+    const stubPath = join(tmp, "stub-templates-page.mjs");
+    const stub = [
+      "export async function buildTemplatesPage({ outDir }) {",
+      `  const { writeFile, mkdir } = await import("node:fs/promises");`,
+      `  const { join } = await import("node:path");`,
+      "  await mkdir(outDir, { recursive: true });",
+      `  const outPath = join(outDir, "templates.html");`,
+      `  await writeFile(outPath, "<!doctype html><title>stub templates</title>", "utf-8");`,
+      "  return { outPath, bytes: 46 };",
+      "}",
+      "",
+    ].join("\n");
+    await writeFile(stubPath, stub);
+    // outDir 故意还不存在。
+    const res = await buildSkillHtml({
+      irPath: join(dir, "skill-ir.json"),
+      casePath: join(dir, "live-case.json"),
+      outPath: join(tmp, "deep", "new-dir", "index.html"),
+      assetsMode: "external",
+      templatesModulePath: stubPath,
+    });
+    const expected = join(tmp, "deep", "new-dir", "templates.html");
+    assert.equal(res.templatesOutPath, expected);
+    assert.ok(existsSync(expected), "stub module must be able to write into outDir");
+    assert.ok(existsSync(join(tmp, "deep", "new-dir", "index.html")));
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test("修复D:两个 caseId 清洗后同名时,抽离文件名走消歧表不互相覆盖", async () => {
+  const { tmp, dir } = await stageExtSkill();
+  try {
+    // "big/page" 清洗后与第一个案例的 "big-page" 同名。
+    const lc = JSON.parse(await readFile(join(dir, "live-case.json"), "utf-8"));
+    lc.cases.push({
+      id: "big/page",
+      kind: "artifact",
+      title: "同名清洗案例",
+      artifact: { medium: "html", html: "<!doctype html><p>" + "别".repeat(12000) + "</p>" },
+    });
+    await writeFile(join(dir, "live-case.json"), JSON.stringify(lc, null, 2));
+
+    const res = await buildSkillHtml({
+      irPath: join(dir, "skill-ir.json"),
+      casePath: join(dir, "live-case.json"),
+      outPath: join(tmp, "site", "d", "index.html"),
+      assetsMode: "external",
+    });
+    const payload = payloadOf(await readFile(res.outPath, "utf-8"));
+    const src1 = payload.liveCase.cases.find((c) => c.id === "big-page").artifact.html_src;
+    const src2 = payload.liveCase.cases.find((c) => c.id === "big/page").artifact.html_src;
+    assert.notEqual(src1, src2, "same sanitised case ids must get different asset files");
+    assert.equal(src1, "./assets/big-page-artifact.html");
+    assert.equal(src2, "./assets/big-page-artifact-2.html");
+    const content2 = await readFile(join(tmp, "site", "d", src2.slice(2)), "utf-8");
+    assert.ok(content2.includes("别".repeat(50)), "second file keeps its own content");
+    assert.ok(existsSync(join(tmp, "site", "d", src1.slice(2))));
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test("修复G:external 模式遇 http(s):// 引用单独报「不支持外链资源」", async () => {
+  const { tmp, dir } = await stageExtSkill();
+  try {
+    const lc = JSON.parse(await readFile(join(dir, "live-case.json"), "utf-8"));
+    lc.cases[1].artifact.images.push("https://cdn.example.com/hero.png");
+    await writeFile(join(dir, "live-case.json"), JSON.stringify(lc, null, 2));
+    await assert.rejects(
+      () =>
+        buildSkillHtml({
+          irPath: join(dir, "skill-ir.json"),
+          casePath: join(dir, "live-case.json"),
+          outPath: join(tmp, "out", "index.html"),
+          assetsMode: "external",
+        }),
+      (err) => {
+        assert.match(err.message, /does not support remote asset references/);
+        assert.match(err.message, /https:\/\/cdn\.example\.com\/hero\.png/);
+        assert.doesNotMatch(err.message, /Missing required asset file/);
+        return true;
+      }
+    );
+
+    // 缩略图(非必需)遇外链 → 降级为警告,构建照常。撤掉第一段写入的必需外链,单独验证。
+    const lc2 = JSON.parse(await readFile(join(dir, "live-case.json"), "utf-8"));
+    lc2.cases[1].artifact.images.pop();
+    lc2.hero_preview.thumb = "http://cdn.example.com/thumb.png";
+    await writeFile(join(dir, "live-case.json"), JSON.stringify(lc2, null, 2));
+    const warnings = [];
+    const origWarn = console.warn;
+    console.warn = (s) => warnings.push(String(s));
+    let res;
+    try {
+      res = await buildSkillHtml({
+        irPath: join(dir, "skill-ir.json"),
+        casePath: join(dir, "live-case.json"),
+        outPath: join(tmp, "out2", "index.html"),
+        assetsMode: "external",
+      });
+    } finally {
+      console.warn = origWarn;
+    }
+    assert.ok(res.warnings.some((w) => w.includes("remote asset references")), "remote thumbnail warns instead of failing");
+    const payload = payloadOf(await readFile(res.outPath, "utf-8"));
+    assert.equal(payload.liveCase.hero_preview.thumb, "http://cdn.example.com/thumb.png", "left as-is");
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test("修复H:baseline.html_src 纳入外置复制并重写路径", async () => {
+  const { tmp, dir } = await stageExtSkill();
+  try {
+    const res = await buildSkillHtml({
+      irPath: join(dir, "skill-ir.json"),
+      casePath: join(dir, "live-case.json"),
+      outPath: join(tmp, "site", "h", "index.html"),
+      assetsMode: "external",
+    });
+    const payload = payloadOf(await readFile(res.outPath, "utf-8"));
+    const baseline = payload.liveCase.cases[0].baseline;
+    assert.equal(baseline.html_src, "./assets/doc.txt", "baseline page is copied and rewritten like other assets");
+    assert.equal(baseline.label, "样稿（未启用 Skill 对照）");
+    assert.ok(existsSync(join(tmp, "site", "h", "assets", "doc.txt")));
+    // files[] 与 baseline.html_src 指向同一源文件:只复制一份,不重复。
+    assert.equal(payload.liveCase.cases[0].artifact.files[0].href, "./assets/doc.txt");
+    assert.equal(res.assets.filter((a) => a.endsWith("doc.txt")).length, 1);
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test("修复C:sample/fixed 容器剥离为可渲染的 baseline/artifact 独立文件(端到端)", async () => {
+  const tmp = await mkdtemp(join(tmpdir(), "ps-t24b-samplefix-"));
+  try {
+    // 仿 design 旧案例页结构的小夹具:外壳 + basis-bar + ①样稿 + ②问题清单 + ③修改后 + ④交接。
+    const miniHtml = [
+      "<!DOCTYPE html>",
+      '<html lang="zh-CN">',
+      "<head>",
+      '<meta charset="utf-8">',
+      "<title>案例 · 演示</title>",
+      "<style>",
+      ".basis-bar{background:#F7F2E4;padding:8px}",
+      ".wrap{max-width:1100px}",
+      "#sample .s-hero{color:#1E2430;font-size:14px}",
+      "#fixed .f-hero{color:#0F172A;font-size:15px}",
+      "</style>",
+      "</head>",
+      "<body>",
+      '<div class="basis-bar">产出依据:演示 Skill · 需求:做一个演示页</div>',
+      '<div class="wrap">',
+      '<section class="block" id="sample"><h2>样稿</h2><div class="s-hero"><p>' + "样".repeat(30) + "稿内容</p></div></section>",
+      '<section class="block" id="findings"><h2>问题清单</h2><p>诊断说明</p></section>',
+      '<section class="block" id="fixed"><h2>修改后版本</h2><div class="f-hero"><p>' + "改".repeat(30) + "后内容</p></div></section>",
+      '<section class="block" id="handoff"><h2>交接说明</h2><p>收尾</p></section>',
+      "</div>",
+      "</body>",
+      "</html>",
+      "",
+    ].join("\n");
+    // 假 design 仓:mini skills.js,skill 带上述 example.html。
+    const designRoot = join(tmp, "design");
+    await mkdir(join(designRoot, "data"), { recursive: true });
+    const skill = {
+      id: "demo-sh-sample-fixed",
+      slug: "demo.sh@sample-fixed",
+      name: "样稿对照演示",
+      group: "taste",
+      tier: "core",
+      tags: [],
+      labels: [],
+      summary: "",
+      install: "",
+      url: "",
+      gh: "",
+      owner: "demo",
+      source: "01-taste.json",
+      whenToUse: [],
+      guide: { lead: "", howItWorks: [], deps: "", notFor: [], quotes: [] },
+      related: [],
+      forks: [],
+      example: { medium: "html", brief: "做一个演示页", basis: [], notes: "", limits: "", prompts: [], html: miniHtml },
+    };
+    const atlas = { meta: { snapshotDate: "2026-12-17" }, groups: [{ group: "taste", title: "品味与原则", skills: [skill] }] };
+    await writeFile(join(designRoot, "data", "skills.js"), "window.ATLAS_DATA = " + JSON.stringify(atlas) + ";\n");
+    const irSeed = join(tmp, "seed", "skill-ir.json");
+    await mkdir(join(tmp, "seed"), { recursive: true });
+    await cp(join(REPO_ROOT, "test/fixtures/t2.4b/batch-alpha/skill-ir.json"), irSeed);
+
+    const outDir = join(tmp, "sample");
+    const res = await importDesignSkill({ irPath: irSeed, designRoot, id: "demo-sh-sample-fixed", outDir });
+
+    // live-case 是 before_after,两侧走 html_src,全文进 process_parts,hero 指向该案例。
+    const lc = JSON.parse(await readFile(res.casePath, "utf-8"));
+    assert.equal(lc.schema_version, "1.1");
+    assert.equal(lc.assets_mode, "external");
+    assert.equal(lc.hero_preview.case_id, "example");
+    const c = lc.cases[0];
+    assert.equal(c.kind, "before_after");
+    assert.equal(c.artifact.html_src, "assets/example-artifact.html");
+    assert.equal(c.artifact.html, undefined);
+    assert.equal(c.baseline.html_src, "assets/example-baseline.html");
+    assert.ok(c.baseline.label);
+    assert.equal(c.process_parts[0].id, "process");
+    assert.ok(c.process_parts[0].html.includes("basis-bar"), "full original page stays in process_parts");
+
+    // 两侧独立文件真正可渲染:各自内容正确,且带上了页面 head 样式。
+    const artifactFile = await readFile(join(outDir, "assets", "example-artifact.html"), "utf-8");
+    const baselineFile = await readFile(join(outDir, "assets", "example-baseline.html"), "utf-8");
+    assert.ok(artifactFile.includes("改".repeat(30)));
+    assert.ok(artifactFile.includes(".f-hero"), "artifact file carries the page styles");
+    assert.ok(!artifactFile.includes("样".repeat(30)), "artifact must not contain the baseline content");
+    assert.ok(baselineFile.includes("样".repeat(30)));
+    assert.ok(baselineFile.includes(".s-hero"));
+    assert.ok(!baselineFile.includes("问题清单"), "sections outside the container stay out");
+
+    // external 构建:两侧文件被复制,payload 重写为 ./assets/…。
+    const built = await buildSkillHtml({
+      irPath: join(outDir, "skill-ir.json"),
+      casePath: join(outDir, "live-case.json"),
+      outPath: join(tmp, "site", "demo-sh-sample-fixed", "index.html"),
+      assetsMode: "external",
+    });
+    const payload = payloadOf(await readFile(built.outPath, "utf-8"));
+    const bc = payload.liveCase.cases[0];
+    assert.equal(bc.artifact.html_src, "./assets/example-artifact.html");
+    assert.equal(bc.baseline.html_src, "./assets/example-baseline.html");
+    assert.ok(existsSync(join(tmp, "site", "demo-sh-sample-fixed", "assets", "example-artifact.html")));
+    assert.ok(existsSync(join(tmp, "site", "demo-sh-sample-fixed", "assets", "example-baseline.html")));
+    assert.ok(built.assets.includes("assets/example-baseline.html"));
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test("修复C 工具:sample/fixed 检测、head 样式提取与按 id 配平提取", () => {
+  const html = [
+    "<!DOCTYPE html><html><head>",
+    "<style>.a{color:red}</style>",
+    "<style>.b{color:blue}</style>",
+    "</head><body>",
+    '<section class="block" id="sample"><div><p>S1</p></div></section>',
+    '<section id="fixed"><p>F1</p></section>',
+    "</body></html>",
+  ].join("");
+  assert.equal(hasSampleFixedContainers(html), true);
+  assert.equal(hasSampleFixedContainers('<div id="sample">只一侧</div>'), false);
+  const styles = extractHeadStyles(html);
+  assert.ok(styles.includes(".a") && styles.includes(".b"));
+  assert.equal(extractHeadStyles("<html><body><style>.x{}</style></body></html>"), "", "styles outside head are not taken");
+  const s = extractIdContainerInner(html, "sample");
+  assert.ok(s.includes("S1") && !s.includes("F1"));
+  const f = extractIdContainerInner(html, "fixed");
+  assert.ok(f.includes("F1") && !f.includes("S1"));
+  assert.equal(extractIdContainerInner(html, "missing"), null);
 });

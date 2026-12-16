@@ -32,6 +32,10 @@
         ],
         "default_viewport": "desktop"
       },
+      "baseline": {
+        "label": "样稿（未启用 Skill 对照）",
+        "html_src": "media-one/doc.txt"
+      },
       "basis": [
         "第 1 步锁定风格预设 03，色板与留白节奏未漂移。"
       ],
