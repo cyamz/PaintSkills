@@ -5,9 +5,10 @@ skill run: the pictures and the clip are gradients, the pages are small hand-wri
 
 - `skill-ir.json` — v1.1 IR derived from `examples/impeccable` (archetype `taste_filter`, three
   `theme_swatches` presets with `level` on every item).
-- `live-case.json` — v1.1, `assets_mode: "external"`, nine cases: `artifact` × html / inline SVG /
-  video / slides, `before_after`, `multi_variant` (three cases sharing one brief), `critique_report`,
-  `dialogue_trace`, `terminal_trace`. `hero_preview` points at `night-dashboard`.
+- `live-case.json` — v1.1, `assets_mode: "external"`, eleven cases: `artifact` × html / inline SVG /
+  video / slides, `before_after`, `multi_variant` (three poster cases that share one brief, so the stage
+  shows them as one navigation item), `critique_report`, `dialogue_trace`, `terminal_trace`. Nine
+  navigation items in all. `hero_preview` points at `night-dashboard`.
 - `assets/` — the files the cases reference. `night-dashboard.html`, `landing-after.html` and
   `night-process.html` are loaded through `html_src`, so a build needs external mode to copy them:
 

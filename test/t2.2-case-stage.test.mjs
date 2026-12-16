@@ -104,6 +104,71 @@ test("case-stage.css is scoped: every selector carries the cs- namespace, and th
   const withoutWhere = parts.map((p) => p.replace(/:where\([^)]*\)/g, ""));
   const resets = withoutWhere.filter((p) => /^\.cs-root\s*[>+~]\s*[a-z]/i.test(p) || /^\.cs-root\s+[a-z]/i.test(p));
   assert.deepEqual(resets, [], `root-wide element resets must use :where(): ${resets.join(" | ")}`);
+  // "加高" toggles the class on the rendered case, not on the root; the rule has to match where it lands.
+  assert.match(css, /\.cs-case\.is-tall\s*\{/, "the taller A/B height is keyed on .cs-case.is-tall");
+  assert.doesNotMatch(css, /\.cs-root\.is-tall/, "a rule keyed on .cs-root.is-tall would never match");
+});
+
+// ---- the security gates (the only lock at render time; G6 is the first) ------------------------------------
+
+test("safeUrl fails closed: control characters, protocol-relative, shares and unknown schemes are dropped", async () => {
+  const { safeUrl, safePic } = await loadStage();
+  const ok = ["assets/hero.png", "./assets/hero.png", "../x/y.png", "page.html#top", "a b.png", "https://example.com/a.png", "HTTP://example.com", "mailto:a@b.c"];
+  for (const u of ok) assert.equal(safeUrl(u), u.trim(), `must pass: ${u}`);
+  // Browsers ignore tabs / newlines inside URLs and treat "//host" like the page's own scheme.
+  const bad = ["javascript:alert(1)", "JAVASCRIPT:alert(1)", "java\tscript:alert(1)", "java\nscript:alert(1)", "\tjavascript:alert(1)", "jav\rascript:alert(1)",
+    "vbscript:x", "data:text/html,<b>", "data:image/png;base64,AAAA", "blob:https://x", "file:///C:/x", "ftp://x/y", "//evil.example/x.png", "\\\\host\\share\\x.png", "a\u0000b.png", "", "   "];
+  for (const u of bad) assert.equal(safeUrl(u), "", `must be refused: ${JSON.stringify(u)}`);
+  // Pictures may be a data:image/ URL; it never passes as a frame source or a link.
+  assert.equal(safePic("data:image/png;base64,AAAA"), "data:image/png;base64,AAAA");
+  assert.equal(safePic("data:image/svg+xml;charset=utf-8,%3Csvg%3E"), "data:image/svg+xml;charset=utf-8,%3Csvg%3E");
+  assert.equal(safePic("data:image/svg+xml,x\ny"), "", "a control character inside a data URL is still refused");
+  assert.equal(safePic("data:text/html,<b>"), "");
+  assert.equal(safePic("assets/hero.png"), "assets/hero.png");
+  assert.equal(safePic("javascript:alert(1)"), "");
+});
+
+test("the height agent goes before the LAST </body>, found on the original string", async () => {
+  const { injectHeightAgent } = await loadStage();
+  const agent = injectHeightAgent("<html><body><p>x</p></body></html>", "cs-1:page");
+  assert.ok(agent.indexOf("<p>x</p><scr") > 0 && agent.endsWith("</body></html>"), "inserted right before the closing tag");
+  assert.ok(agent.includes('id:"cs-1:page"'), "the message carries the frame's own id");
+  // An artifact's own script may hold the literal in a string: the real tag still wins.
+  const tricky = '<html><body><script>var s = "</body>";</script><p>x</p></BODY></html>';
+  const out = injectHeightAgent(tricky, "cs-1:page");
+  assert.ok(out.startsWith('<html><body><script>var s = "</body>";</script><p>x</p><scr'), "not injected inside the script, but before the real upper-case tag");
+  assert.ok(out.endsWith("</BODY></html>"), "the upper-case closing tag is kept as the tail");
+  // Lower-casing first would move the index: İ grows to two code units.
+  const dotted = "<html><body>İstanbul<p>x</p></body></html>";
+  assert.ok(injectHeightAgent(dotted, "cs-1:page").endsWith("</body></html>"));
+  assert.equal(injectHeightAgent("<p>no body</p>", "cs-1:page").indexOf("<p>no body</p><scr"), 0, "without a body tag it is appended");
+  // And the module still never holds a literal script tag of its own.
+  const src = await source();
+  assert.ok(!/<script/i.test(src) && !/<\/script/i.test(src));
+});
+
+test("a metric row without `better` only says that it changed; with it, better or worse", async () => {
+  const { deltaKind } = await loadStage();
+  assert.deepEqual(deltaKind({ before: "5", after: "1", better: "lower" }), { up: false, improved: true, cls: "is-ok", word: "更好" });
+  assert.deepEqual(deltaKind({ before: "5", after: "9", better: "lower" }), { up: true, improved: false, cls: "is-bad", word: "变差" });
+  assert.deepEqual(deltaKind({ before: "2.31", after: "8.9", better: "higher" }), { up: true, improved: true, cls: "is-ok", word: "更好" });
+  assert.deepEqual(deltaKind({ before: "12", after: "0" }), { up: false, improved: null, cls: "is-neut", word: "变化" }, "no `better`: no verdict");
+  assert.equal(deltaKind({ before: "4", after: "4" }), null);
+  assert.equal(deltaKind({ before: "n/a", after: "1" }), null);
+  assert.deepEqual(deltaKind({ before: "4%", after: "1%" }), { up: false, improved: null, cls: "is-neut", word: "变化" });
+});
+
+test("v1.0 markers follow their finding id, not their position in the list", async () => {
+  const { normalizeCases } = await loadStage();
+  const [c] = normalizeCases({
+    schema_version: "1.0", title: "t",
+    subtabs: {
+      before: { isolated_html: "<p></p>", markers: [{ no: 2, finding_id: "b", x: 10, y: 20 }, { no: 1, finding_id: "a", selector: ".x" }] },
+      findings: [{ id: "a", no: 1, priority: "P1", title: "A" }, { id: "b", no: 2, priority: "P2", title: "B" }],
+      after: { isolated_html: "<p></p>" },
+    },
+  });
+  assert.deepEqual(c.baseline.markers, [{ no: 2, finding: "b", x: 10, y: 20 }, { no: 1, finding: "a", selector: ".x" }]);
 });
 
 // ---- normalizeCases ----------------------------------------------------------------------------------------------
@@ -125,7 +190,7 @@ test("v1.0 subtabs become one before_after case (baseline, findings, metrics, ha
   assert.equal(c.kind, "before_after");
   assert.equal(c.brief, "睡眠追踪首页");
   assert.equal(c.baseline.isolated_html, '<button data-mk="1"></button>');
-  assert.deepEqual(c.baseline.markers, [{ no: 1, finding_id: "f1" }]);
+  assert.deepEqual(c.baseline.markers, [{ no: 1, finding: "f1" }], "v1.0 { no, finding_id } markers are mapped to the v1.1 `finding` key");
   assert.equal(c.baseline.caption, "点红点");
   assert.equal(c.findings[0].severity, "P1");
   assert.equal(c.findings[0].no, 1);

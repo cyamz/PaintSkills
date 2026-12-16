@@ -6,7 +6,7 @@
    panel below the stage, process pages in a drawer) and never in front of it.
 
    Classic script (no ES module) so a page opens from file://. Registers
-     window.PaintCaseStage = { normalizeCases(liveCase), mount(host, liveCase, ctx) }
+     window.PaintCaseStage = { normalizeCases(liveCase), mount(host, liveCase, ctx), …pure helpers }
    normalizeCases turns v1.0 data (real / subtabs) into v1.1 cases[]; mount owns
    host.innerHTML and never touches DOM outside host. ctx = { ir, navigate }.
    ========================================================================== */
@@ -50,20 +50,70 @@
     arr.forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); });
     return out;
   }
+  // The case the URL names: "#case=<id>", also as a second parameter ("#tab=case&case=<id>").
+  function hashCase() {
+    var m = /[#&]case=([^&]+)/.exec(window.location.hash || "");
+    if (!m) return "";
+    try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
+  }
+  // Every stage that is still in the document, served by ONE set of window listeners: a host may
+  // mount again after re-rendering its page. Stages whose root left the document are dropped and
+  // their observer disconnected. Height messages carry the stage's own random id — the frames are
+  // opaque-origin, so e.source is not a reliable way to tell them apart.
+  var live = [];
+  var wired = false;
+  function pruneLive() {
+    for (var i = live.length; i--;) {
+      if (live[i].root.isConnected) continue;
+      if (live[i].ro) live[i].ro.disconnect();
+      live.splice(i, 1);
+    }
+  }
+  function wireWindow() {
+    if (wired) return;
+    wired = true;
+    window.addEventListener("message", function (e) {
+      var d = e.data;
+      if (!d || typeof d !== "object" || !d.__paintCaseHeight) return;
+      var h = Number(d.__paintCaseHeight);
+      if (!isFinite(h) || h <= 0) return;
+      pruneLive();
+      for (var i = 0; i < live.length; i++) {
+        if (live[i].wantsHeight() && String(d.id || "").indexOf(live[i].heightId + ":") === 0) live[i].fit(h);
+      }
+    });
+    window.addEventListener("hashchange", function () {
+      var id = hashCase();
+      if (!id) return;
+      pruneLive();
+      for (var i = 0; i < live.length; i++) live[i].show(id);
+    });
+  }
   function num(v) {
     if (typeof v === "number") return isFinite(v) ? v : null;
     if (typeof v !== "string" || !v.trim()) return null;
     var n = Number(v.replace(/[%,\s]/g, ""));
     return isFinite(n) ? n : null;
   }
-  // Data URLs are validated by G6; this is only a second lock in front of src/href. Anything that
-  // carries a scheme is refused unless it is a link scheme or a picture data URL.
+  // Second lock in front of every src / href that comes from the data (G6 is the first).
+  // Browsers ignore tabs and newlines inside URLs, so "java\tscript:" IS javascript: to them;
+  // a control character, a protocol-relative "//host" or a "\\host" share, and any scheme other
+  // than the link schemes are refused outright rather than cleaned. "Fail closed": nothing is
+  // repaired, it is dropped.
+  var URL_CTRL = /[\u0000-\u001f\u007f]/;
   function safeUrl(u) {
     var s = text(u).trim();
+    if (!s || URL_CTRL.test(s) || s.indexOf("//") === 0 || s.indexOf("\\\\") === 0) return "";
     var m = /^([a-z][a-z0-9+.-]*):/i.exec(s);
     if (!m) return s;
     var scheme = m[1].toLowerCase();
-    return scheme === "http" || scheme === "https" || scheme === "mailto" || /^data:image\//i.test(s) ? s : "";
+    return scheme === "http" || scheme === "https" || scheme === "mailto" ? s : "";
+  }
+  // Pictures may additionally be a data:image/ URL (R-R): as an <img> source an SVG never runs
+  // scripts and never fetches anything. Frames and links never take it.
+  function safePic(u) {
+    var s = text(u).trim();
+    return /^data:image\//i.test(s) && !URL_CTRL.test(s) ? s : safeUrl(s);
   }
   function baseName(u) {
     var m = /([^\/\\#?]+)(?:[?#].*)?$/.exec(text(u));
@@ -76,16 +126,33 @@
     if (s === "MEDIUM" || s === "MID" || s === "中等") return "P2";
     return "P2";
   }
-  function withHeightAgent(html, id) {
+  // Offset of the LAST closing body tag, matched on the original string: lower-casing first
+  // would move the index whenever a letter changes length when lower-cased.
+  function lastCloseBody(html) {
+    var re = /<\/body(?=[\s>\/])/gi, m, at = -1;
+    while ((m = re.exec(html))) at = m.index;
+    return at;
+  }
+  function injectHeightAgent(html, id) {
     // The agent only reports the document height; it is injected into srcdoc frames
     // so "fit to content" can size the device. Assembled in two pieces so the module never
     // holds a literal script tag (and the closing tag is written <\/script> on purpose).
     var agent = "<scr" + "ipt>(function(){function r(){try{parent.postMessage({__paintCaseHeight:Math.ceil(document.documentElement.scrollHeight),id:" +
       JSON.stringify(id) + '},"*")}catch(e){}}addEventListener("load",r);setTimeout(r,300);setTimeout(r,1200);try{new ResizeObserver(r).observe(document.body)}catch(e){}})()<\/script>';
     // Insert before the LAST </body>: an artifact's own scripts may hold that literal in a string.
-    var at = html.toLowerCase().lastIndexOf("</body>");
+    var at = lastCloseBody(html);
     if (at < 0) at = html.length;
     return html.slice(0, at) + agent + html.slice(at);
+  }
+  var withHeightAgent = injectHeightAgent;
+  // How a metric row changed: { cls, word, up } or null when the numbers do not differ.
+  // Without `better` the direction says nothing about quality, so it only says "changed".
+  function deltaKind(r) {
+    var b = num(r.before), a = num(r.after);
+    if (b === null || a === null || a === b) return null;
+    var up = a > b;
+    var improved = r.better === "higher" ? up : r.better === "lower" ? !up : null;
+    return { up: up, improved: improved, cls: improved === null ? "is-neut" : improved ? "is-ok" : "is-bad", word: improved === null ? "变化" : improved ? "更好" : "变差" };
   }
 
   // ---- normalizeCases ------------------------------------------------------
@@ -139,7 +206,17 @@
     var baseline = { label: "无 Skill 默认输出" };
     if (before.isolated_html != null) { baseline.isolated_css = text(before.isolated_css); baseline.isolated_html = before.isolated_html; }
     ["html_src", "image"].forEach(function (k) { if (before[k] != null) baseline[k] = before[k]; });
-    if (Array.isArray(before.markers)) baseline.markers = before.markers;
+    if (Array.isArray(before.markers)) {
+      // v1.0 markers are { no, finding_id }; v1.1 reads `finding`. Map, keep the geometry.
+      baseline.markers = list(before.markers).filter(function (m) { return m && typeof m === "object"; }).map(function (m) {
+        var o = {};
+        ["x", "y", "selector"].forEach(function (k) { if (m[k] != null) o[k] = m[k]; });
+        if (m.no != null) o.no = m.no;
+        var fid = m.finding_id != null ? m.finding_id : m.finding;
+        if (fid != null) o.finding = fid;
+        return o;
+      });
+    }
     if (before.caption != null) baseline.caption = before.caption;
     var artifact = { medium: "html" };
     if (after.isolated_html != null) { artifact.isolated_css = text(after.isolated_css); artifact.isolated_html = after.isolated_html; }
@@ -284,7 +361,7 @@
       }).filter(function (f) { return f && f.href; });
     }
     function hasVisual(v) {
-      return Boolean(v && (typeof v.isolated_html === "string" || safeUrl(v.html_src) || (typeof v.html === "string" && v.html.trim()) || safeUrl(v.image) || list(v.images).length));
+      return Boolean(v && (typeof v.isolated_html === "string" || safeUrl(v.html_src) || (typeof v.html === "string" && v.html.trim()) || safePic(v.image) || list(v.images).length));
     }
     function hasEvidence(c) {
       return Boolean(strList(c.basis).length || text(c.notes) || text(c.limits) || strList(c.prompts).length ||
@@ -307,7 +384,7 @@
       if (typeof v.html === "string" && v.html.trim()) {
         return '<iframe class="cs-frame' + cls + '" sandbox="allow-scripts" srcdoc="' + esc(withHeightAgent(v.html, S.heightId + ":" + (o.key || "page"))) + '" title="' + esc(label) + '"></iframe>';
       }
-      var img = safeUrl(v.image || list(v.images)[0]);
+      var img = safePic(v.image || list(v.images)[0]);
       if (img) return '<img class="cs-img' + cls + '" src="' + esc(img) + '" alt="' + esc(label) + '" loading="lazy">';
       return '<div class="cs-empty' + cls + '">' + esc(o.empty || "这里没有可展示的内容") + "</div>";
     }
@@ -405,20 +482,13 @@
       if (!rows.length) return "";
       var hasHow = rows.some(function (r) { return r.how != null; });
       var body = rows.map(function (r) {
-        var b = num(r.before);
-        var a = num(r.after);
         var afterCls = "cs-num-after";
         var delta = "";
-        if (b !== null && a !== null && a !== b) {
-          var up = a > b;
-          var improved = r.better === "higher" ? up : r.better === "lower" ? !up : null;
-          var cls = improved === null ? "is-neut" : improved ? "is-ok" : "is-bad";
-          var word = improved === null ? "变化" : improved ? "更好" : "变差";
-          delta = ' <span class="cs-delta ' + cls + '">' + (up ? "↑" : "↓") + " " + word + "</span>";
-          if (improved === false) afterCls = "cs-num-after is-worse";
-        } else if (b !== null && a !== null) {
-          afterCls = "cs-num-same";
-        }
+        var d = deltaKind(r);
+        if (d) {
+          delta = ' <span class="cs-delta ' + d.cls + '">' + (d.up ? "↑" : "↓") + " " + d.word + "</span>";
+          if (d.improved === false) afterCls = "cs-num-after is-worse";
+        } else if (num(r.before) !== null && num(r.after) !== null) afterCls = "cs-num-same";
         return "<tr><td>" + esc(r.metric) + (r.target != null ? '<span class="cs-cell-sub">要求：' + esc(r.target) + "</span>" : "") + "</td>" +
           '<td class="num cs-num-before">' + esc(r.before) + "</td>" + '<td class="cs-arrow">→</td>' +
           '<td class="num ' + afterCls + '">' + esc(r.after) + delta + "</td>" +
@@ -472,7 +542,7 @@
       var src = inline ? "" : safeUrl(a.html_src);
       if (!inline && !src) return '<div class="cs-empty">这个案例没有附上页面成品。</div>';
       var auto = S.vp === "auto";
-      var frame = '<iframe class="cs-frame cs-device" sandbox="allow-scripts"' + (inline ? ' srcdoc="' + esc(withHeightAgent(a.html, S.heightId + ":page")) + '"' : ' src="' + esc(src) + '"') +
+      var frame = '<iframe class="cs-frame cs-device" sandbox="allow-scripts"' + (inline ? ' srcdoc="' + esc(withHeightAgent(a.html, S.heightId + ":page")) + '"' : ' src="' + esc(src) + '" loading="lazy"') +
         ' title="' + esc(c.title || "成品页面") + '"></iframe>';
       return '<div class="cs-vp-bar">' +
           '<div class="cs-seg" role="group" aria-label="预览宽度">' + seg("vp", "desktop", "桌面 1280") + seg("vp", "tablet", "平板 800") + seg("vp", "mobile", "手机 390") + seg("vp", "auto", "自适应") + "</div>" +
@@ -499,7 +569,7 @@
     }
 
     function imageStage(a, c) {
-      var imgs = list(a.images).map(safeUrl).filter(Boolean);
+      var imgs = list(a.images).map(safePic).filter(Boolean);
       if (!imgs.length) return '<div class="cs-empty">图片还没有生成。</div>';
       var caps = list(a.image_prompts);
       var cls = imgs.length === 1 ? " is-1" : imgs.length >= 3 ? " is-3up" : "";
@@ -513,18 +583,20 @@
 
     function svgStage(a) {
       var inline = typeof a.html === "string" && a.html.trim();
-      // Shown through <img>, where an SVG's scripts never run; the same URL serves the download link.
-      var src = inline ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(a.html) : "";
-      if (!src) src = list(a.images).concat(filesOf(a).map(function (f) { return f.href; })).map(safeUrl).filter(function (u) { return /\.svg(\?|#|$)/i.test(u); })[0] || "";
+      var picks = list(a.images).concat(filesOf(a).map(function (f) { return f.href; })).filter(function (u) { return /\.svg(\?|#|$)/i.test(text(u)); });
+      // The download link only ever points at a file; a data: picture is fine for the <img>, where
+      // an SVG's scripts never run, but is not something to navigate to.
+      var fileSrc = picks.map(safeUrl).filter(Boolean)[0] || "";
+      var src = inline ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(a.html) : picks.map(safePic).filter(Boolean)[0] || "";
       if (!src) return '<div class="cs-empty">这个案例没有附上 SVG 文件。</div>';
       return '<div class="cs-svg-stage"><div class="cs-tools">' +
           '<div class="cs-seg" role="group" aria-label="底色">' + seg("bg", "checker", "透明棋盘格") + seg("bg", "light", "浅色底") + seg("bg", "dark", "深色底") + "</div>" +
           '<button class="cs-btn cs-btn-sm" data-cs-act="zoom-out">缩小</button><span class="cs-zoom-val" data-cs-zoom-val>100%</span><button class="cs-btn cs-btn-sm" data-cs-act="zoom-in">放大</button>' +
           '<button class="cs-btn cs-btn-sm" data-cs-act="zoom-reset">复位</button>' +
           '<button class="cs-btn cs-btn-sm" data-cs-act="svg-code" aria-expanded="false">查看源码</button>' +
-          '<a class="cs-btn" href="' + esc(src) + '" download="artifact.svg">下载 SVG</a></div>' +
+          (inline || fileSrc ? '<a class="cs-btn" href="' + esc(inline ? src : fileSrc) + '" download="artifact.svg">下载 SVG</a>' : "") + "</div>" +
         '<div class="cs-svg-view is-checker" data-cs-svg-view><img src="' + esc(src) + '" alt="SVG 成品"></div>' +
-        '<pre class="cs-src" data-cs-svg-src' + (inline ? "" : ' data-src="' + esc(src) + '"') + " hidden></pre></div>";
+        '<pre class="cs-src" data-cs-svg-src' + (fileSrc ? ' data-src="' + esc(fileSrc) + '"' : "") + " hidden></pre></div>";
     }
 
     function videoStage(a) {
@@ -534,7 +606,7 @@
     }
 
     function slidesStage(a) {
-      var slides = list(a.slides).map(safeUrl).filter(Boolean);
+      var slides = list(a.slides).map(safePic).filter(Boolean);
       if (!slides.length) return '<div class="cs-empty">这个案例没有附上幻灯片预览。</div>' + downloads(a);
       return '<div class="cs-slides" data-cs-slides><div class="cs-slide-main" data-cs-slide-main></div>' +
         '<div class="cs-slide-nav"><button class="cs-btn" data-cs-act="slide-prev">上一页</button><span class="cs-slide-count" data-cs-slide-count></span><button class="cs-btn" data-cs-act="slide-next">下一页</button></div>' +
@@ -565,7 +637,7 @@
         return '<span class="cs-device-box" data-cs-mini-box><iframe class="cs-frame cs-device" sandbox="allow-scripts"' +
           (inline ? ' srcdoc="' + esc(a.html) + '"' : ' src="' + esc(safeUrl(a.html_src)) + '"') + ' loading="lazy" title="' + esc(text(v.title) || "预览") + '" tabindex="-1"></iframe></span>';
       }
-      var img = safeUrl(a.image || list(a.images)[0]);
+      var img = safePic(a.image || list(a.images)[0]);
       if (img) return '<img class="cs-img" src="' + esc(img) + '" alt="" loading="lazy">';
       return '<div class="cs-empty">没有可预览的成品</div>';
     }
@@ -699,12 +771,12 @@
       var hp = lc.hero_preview || {};
       var heroIdx = S.cases.map(function (c) { return c.id; }).indexOf(text(hp.case_id));
       var item = S.nav[S.navIndex] || { ids: [] };
-      if (heroIdx < 0 || item.ids.indexOf(heroIdx) >= 0 || !(text(hp.summary) || text(hp.metric_highlight) || safeUrl(hp.thumb))) {
+      if (heroIdx < 0 || item.ids.indexOf(heroIdx) >= 0 || !(text(hp.summary) || text(hp.metric_highlight) || safePic(hp.thumb))) {
         heroEl.hidden = true;
         heroEl.innerHTML = "";
         return;
       }
-      var thumb = safeUrl(hp.thumb);
+      var thumb = safePic(hp.thumb);
       heroEl.hidden = false;
       heroEl.innerHTML = (thumb ? '<img class="cs-hero-thumb" src="' + esc(thumb) + '" alt="">' : "") +
         '<span class="cs-hero-text"><span class="cs-hero-kicker">效果最好的案例 · 点击查看</span>' +
@@ -944,7 +1016,7 @@
       var host = root.querySelector("[data-cs-slides]");
       if (!host) return;
       var c = cur();
-      var slides = list(c.artifact && c.artifact.slides).map(safeUrl).filter(Boolean);
+      var slides = list(c.artifact && c.artifact.slides).map(safePic).filter(Boolean);
       S.slide = Math.max(0, Math.min(slides.length - 1, i));
       var main = host.querySelector("[data-cs-slide-main]");
       if (main) main.innerHTML = '<img src="' + esc(slides[S.slide]) + '" alt="第 ' + (S.slide + 1) + ' 页" loading="lazy">';
@@ -1003,6 +1075,7 @@
     [drawer, zoomDlg].forEach(function (d) {
       d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
     });
+    zoomDlg.addEventListener("close", function () { S.lb = null; });
     zoomDlg.addEventListener("keydown", function (e) {
       if (!S.lb || S.lb.images.length < 2) return;
       if (e.key === "ArrowLeft") stepLightbox(-1);
@@ -1024,8 +1097,8 @@
     }
     // Pictures (and an inline SVG) open in the centred lightbox; anything else in the large dialog box.
     function enlarge(title, view) {
-      var imgs = list(view && view.images).map(safeUrl).filter(Boolean);
-      var one = view ? safeUrl(view.image) : "";
+      var imgs = list(view && view.images).map(safePic).filter(Boolean);
+      var one = view ? safePic(view.image) : "";
       if (one) imgs.unshift(one);
       if (view && typeof view.html === "string" && /^\s*<svg[\s>]/i.test(view.html)) {
         imgs.unshift("data:image/svg+xml;charset=utf-8," + encodeURIComponent(view.html));
@@ -1078,12 +1151,6 @@
       }
       return true;
     }
-    function hashCase() {
-      var m = /[#&]case=([^&]+)/.exec(window.location.hash || "");
-      if (!m) return "";
-      try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
-    }
-
     // ---- one delegated click handler for every [data-cs-act] ----
     function sourceText(c) {
       var a = c.artifact || {};
@@ -1183,7 +1250,7 @@
           break;
         }
         case "img": {
-          var imgs = list(a.images).map(safeUrl).filter(Boolean);
+          var imgs = list(a.images).map(safePic).filter(Boolean);
           if (imgs.length) { S.lb = { images: imgs, index: Math.max(0, Math.min(imgs.length - 1, Number(val) || 0)), title: c.title || "生成结果" }; renderLightbox(); openDialog(zoomDlg); }
           break;
         }
@@ -1285,20 +1352,15 @@
       });
     }
 
-    // Embedded pages report their height; it only drives the "fit to content" height.
-    window.addEventListener("message", function (e) {
-      var d = e.data;
-      if (!d || typeof d !== "object" || !d.__paintCaseHeight || !root.isConnected) return;
-      var frame = [].slice.call(root.querySelectorAll("iframe.cs-device")).filter(function (f) { return f.contentWindow === e.source; })[0];
-      if (!frame || !S.fit) return;
-      var h = Number(d.__paintCaseHeight);
-      if (isFinite(h) && h > 0) { S.fitH = Math.max(240, Math.min(6000, h)); applyAllDevices(); }
-    });
-    window.addEventListener("hashchange", function () {
-      var id = hashCase();
-      if (id) showCase(id);
-    });
     if (ro) ro.observe(root);
+    // Registered with the shared window listeners (see wireWindow).
+    pruneLive();
+    live.push({
+      root: root, ro: ro, heightId: S.heightId, show: showCase,
+      wantsHeight: function () { return S.fit && root.isConnected; },
+      fit: function (h) { S.fitH = Math.max(240, Math.min(6000, h)); applyAllDevices(); },
+    });
+    wireWindow();
 
     // First screen: the case the hash names, else the case hero_preview points at, else the first.
     var start = 0;
@@ -1319,5 +1381,13 @@
     return { show: showCase, cases: cases };
   }
 
-  window.PaintCaseStage = { normalizeCases: normalizeCases, mount: mount };
+  window.PaintCaseStage = {
+    normalizeCases: normalizeCases,
+    mount: mount,
+    // Pure helpers, exported so the tests can reach them and the host can reuse the same gates.
+    safeUrl: safeUrl,
+    safePic: safePic,
+    injectHeightAgent: injectHeightAgent,
+    deltaKind: deltaKind,
+  };
 })();

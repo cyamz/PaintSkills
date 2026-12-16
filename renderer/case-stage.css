@@ -30,7 +30,8 @@
   --cs-on-dark-2: var(--ink-2);
   --cs-on-status: var(--cs-dark);
 }
-.cs-root.is-tall { --cs-ab-h: min(86vh, 1100px); }
+/* The class sits on the rendered case (the stage is re-rendered per case), so the taller A/B height follows the case. */
+.cs-case.is-tall { --cs-ab-h: min(86vh, 1100px); }
 
 .cs-root *, .cs-root *::before, .cs-root *::after { box-sizing: border-box; }
 .cs-root [hidden] { display: none !important; }
