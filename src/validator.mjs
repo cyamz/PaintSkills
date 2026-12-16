@@ -615,7 +615,7 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
         if (ir.presets.kind === "subskill_matrix" && !p.command && !p.summary) {
           fail("G3", at, `subskill_matrix item "${p.id || iIdx}" needs "command" or "summary"`);
         }
-        // Colours must be valid HEX (T0.1: ^#[0-9a-fA-F]{3,8}$).
+        // Colours must be valid HEX: 3, 4, 6 or 8 digits, the same pattern as the hardened schema.
         (Array.isArray(p.swatches) ? p.swatches : []).forEach((c, cIdx) => {
           if (!HEX_COLOR.test(String(c))) fail("G3", `${at}.swatches[${cIdx}]`, `Invalid HEX colour "${c}"`);
         });
