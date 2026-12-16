@@ -1,18 +1,18 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://paintskills.dev/schemas/live-case.v1.json",
-  "title": "PaintSkills Optional Live Case Sidecar (v1.0)",
+  "title": "PaintSkills Optional Live Case Sidecar (v1.0 / v1.1)",
+  "description": "v1.0 files (real / subtabs) keep validating unchanged. v1.1 unifies everything into cases[] with a kind that selects the stage; assets_mode external lifts the 3-case cap and moves heavy assets into files. The hand-written validator (src/validator.mjs G6) mirrors this file and remains the fail-closed gate.",
   "type": "object",
   "required": [
-    "schema_version",
-    "title",
-    "lead",
-    "meta_cards",
-    "subtabs"
+    "schema_version"
   ],
   "properties": {
     "schema_version": {
-      "const": "1.0"
+      "enum": [
+        "1.0",
+        "1.1"
+      ]
     },
     "title": {
       "type": "string"
@@ -24,22 +24,61 @@
       "type": "array"
     },
     "subtabs": {
-      "type": "object"
+      "type": "object",
+      "description": "v1.0 only: the old before / after sub-tab structure. v1.1 pages use cases[] with kind before_after instead."
     },
     "direction_choice": {
       "type": "string",
       "description": "Which case direction the user picked before execution (a direction label, or \"default\" for the Skill's main path)."
     },
+    "assets_mode": {
+      "enum": [
+        "inline",
+        "external"
+      ],
+      "default": "inline",
+      "description": "inline: everything embedded in one shareable HTML file (artifact under 400 KB per case, no base64 fonts or large images). external: artifact HTML, process pages, images, video and slides are copied next to the page and referenced by relative path (html_src); the 3-case cap is lifted."
+    },
+    "hero_preview": {
+      "type": "object",
+      "required": [
+        "case_id"
+      ],
+      "properties": {
+        "case_id": {
+          "type": "string",
+          "description": "The case shown on the first screen as the effect-at-a-glance card."
+        },
+        "summary": {
+          "type": "string",
+          "description": "One sentence: what changed thanks to the Skill."
+        },
+        "thumb": {
+          "type": "string",
+          "description": "Relative path to a thumbnail image (external assets mode copies it)."
+        },
+        "metric_highlight": {
+          "type": "string",
+          "description": "The headline metric, e.g. 强调色 5 → 1 · 对比度 2.31 → 7.47."
+        }
+      }
+    },
     "real": {
       "$ref": "#/$defs/realCase",
-      "description": "Single real case."
+      "description": "v1.0 single real case. Still accepted; the renderer presents it as an artifact stage."
     },
     "cases": {
       "type": "array",
-      "maxItems": 3,
-      "description": "Several real cases (same brief with different templates/styles). Takes precedence over real.",
+      "description": "v1.0: up to 3 realCase entries (same brief, different templates). v1.1: unified case objects with a kind; more than 3 only when assets_mode is external.",
       "items": {
-        "$ref": "#/$defs/realCase"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/case"
+          },
+          {
+            "$ref": "#/$defs/realCase"
+          }
+        ]
       }
     }
   },
@@ -50,6 +89,9 @@
         "medium"
       ],
       "properties": {
+        "id": {
+          "type": "string"
+        },
         "title": {
           "type": "string"
         },
@@ -100,12 +142,516 @@
           }
         },
         "files": {
-          "type": "array"
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fileRef"
+          }
+        },
+        "parts": {
+          "type": "array",
+          "description": "Process pages attached to a v1.0 case.",
+          "items": {
+            "$ref": "#/$defs/processPart"
+          }
         },
         "source": {
           "type": "object"
         }
       }
+    },
+    "case": {
+      "type": "object",
+      "description": "v1.1 unified case. kind selects the stage; fields that the stage does not use may be omitted or empty.",
+      "required": [
+        "id",
+        "kind",
+        "title"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique inside this file. Used by hero_preview.case_id, presets.items[].case_id and the #case=<id> deep link."
+        },
+        "kind": {
+          "enum": [
+            "before_after",
+            "artifact",
+            "multi_variant",
+            "critique_report",
+            "dialogue_trace",
+            "terminal_trace"
+          ],
+          "description": "before_after A/B 对比舞台 / artifact 纯净成品舞台 / multi_variant 同题多风格 / critique_report 评审诊断联动 / dialogue_trace 访谈演进双栏 / terminal_trace 终端轨迹."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "brief": {
+          "type": "string",
+          "description": "The real request given to the Skill, in one or two lines."
+        },
+        "preset_used": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "presets.items[].id when the case was produced with a preset, else null."
+        },
+        "artifact": {
+          "$ref": "#/$defs/artifact"
+        },
+        "baseline": {
+          "$ref": "#/$defs/baseline"
+        },
+        "findings": {
+          "type": "array",
+          "description": "Diagnosis list for before_after / critique_report; each finding can be tied to a marker on the picture.",
+          "items": {
+            "$ref": "#/$defs/finding"
+          }
+        },
+        "metrics_table": {
+          "type": "array",
+          "description": "Quantified before / after table shown under an A/B stage.",
+          "items": {
+            "$ref": "#/$defs/metric"
+          }
+        },
+        "prompt_breakdown": {
+          "type": "array",
+          "description": "For generated images / video: the prompt split into parts so the reader sees what came from the user and what the Skill injected.",
+          "items": {
+            "$ref": "#/$defs/promptPart"
+          }
+        },
+        "dialogue_turns": {
+          "type": "array",
+          "description": "3-6 distilled turns for facilitator Skills.",
+          "items": {
+            "$ref": "#/$defs/dialogueTurn"
+          }
+        },
+        "terminal_trace": {
+          "type": "array",
+          "description": "Real commands with exit codes for tool_bridge Skills.",
+          "items": {
+            "$ref": "#/$defs/terminalStep"
+          }
+        },
+        "basis": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "2-3 sentence plain-language reasons per item, naming the step number."
+        },
+        "notes": {
+          "type": "string",
+          "description": "How it was really run, and any substitute handling."
+        },
+        "limits": {
+          "type": "string",
+          "description": "What was not verified, and deviations. State them honestly."
+        },
+        "prompts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "process_parts": {
+          "type": "array",
+          "description": "Process evidence (setup, dice rolls, contrast worksheets, acceptance screenshots) kept apart from the deliverable.",
+          "items": {
+            "$ref": "#/$defs/processPart"
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "description": "The clean deliverable itself. Never mix process logs, palette tables or execution records into it.",
+      "properties": {
+        "medium": {
+          "enum": [
+            "html",
+            "image",
+            "svg",
+            "video",
+            "slides"
+          ]
+        },
+        "html": {
+          "type": "string",
+          "description": "inline mode: the full HTML of the deliverable."
+        },
+        "html_src": {
+          "type": "string",
+          "description": "external mode: relative path to the deliverable HTML, e.g. assets/case-artifact.html."
+        },
+        "isolated_css": {
+          "type": "string"
+        },
+        "isolated_html": {
+          "type": "string",
+          "description": "Script-free isolated snippet (validator G6 forbids script / inline handlers / CDN here)."
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Relative paths to the generated images."
+        },
+        "video": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Relative path to an .mp4 file, or null."
+        },
+        "slides": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Relative paths to per-slide preview images (PNG), in order."
+        },
+        "files": {
+          "type": "array",
+          "description": "Downloadable originals (.pptx, .svg, .png ...).",
+          "items": {
+            "$ref": "#/$defs/fileRef"
+          }
+        },
+        "default_viewport": {
+          "enum": [
+            "desktop",
+            "tablet",
+            "mobile"
+          ],
+          "description": "Initial width of the HTML stage: desktop 1280 / tablet 800 / mobile 390."
+        }
+      }
+    },
+    "baseline": {
+      "type": "object",
+      "description": "The same brief produced without the Skill, for the A/B curtain.",
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "e.g. 未启用 Skill（默认生成）."
+        },
+        "caption": {
+          "type": "string",
+          "description": "e.g. 点击红点 1–13 查看诊断依据与修正方案."
+        },
+        "isolated_css": {
+          "type": "string"
+        },
+        "isolated_html": {
+          "type": "string"
+        },
+        "html_src": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "image": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Relative path to a baseline image, or null."
+        },
+        "markers": {
+          "type": "array",
+          "description": "Red dots on the baseline, each tied to a finding id.",
+          "items": {
+            "type": "object",
+            "required": [
+              "finding"
+            ],
+            "properties": {
+              "finding": {
+                "type": "string",
+                "description": "findings[].id this marker explains."
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "selector": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Marker number, e.g. \"1\"."
+        },
+        "severity": {
+          "enum": [
+            "P0",
+            "P1",
+            "P2",
+            "P3"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string",
+          "description": "What is wrong, in plain words."
+        },
+        "fix": {
+          "type": "string",
+          "description": "The smallest correction."
+        }
+      }
+    },
+    "metric": {
+      "type": "object",
+      "required": [
+        "metric",
+        "before",
+        "after"
+      ],
+      "properties": {
+        "metric": {
+          "type": "string",
+          "description": "e.g. 强调色数量 / 对比度."
+        },
+        "before": {
+          "type": "string"
+        },
+        "after": {
+          "type": "string"
+        },
+        "better": {
+          "enum": [
+            "higher",
+            "lower"
+          ],
+          "description": "Which direction counts as an improvement."
+        }
+      }
+    },
+    "promptPart": {
+      "type": "object",
+      "required": [
+        "kind",
+        "text"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "need",
+            "skill",
+            "ref",
+            "negative"
+          ],
+          "description": "need 来自用户需求 / skill 由 Skill 注入的风格锁 / ref 参考图或参考风格 / negative 负向约束."
+        },
+        "label": {
+          "type": "string",
+          "description": "Short human label of this part."
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "dialogueTurn": {
+      "type": "object",
+      "required": [
+        "role",
+        "text"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "ai",
+            "user"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "description": "The distilled question or answer."
+        },
+        "doc_delta": {
+          "type": "string",
+          "description": "What this round added to the brief / document being written."
+        }
+      }
+    },
+    "terminalStep": {
+      "type": "object",
+      "required": [
+        "cmd"
+      ],
+      "properties": {
+        "cmd": {
+          "type": "string",
+          "description": "The command exactly as it was run."
+        },
+        "exit_code": {
+          "type": "integer",
+          "description": "Real exit code; 0 means success."
+        },
+        "output": {
+          "type": "string",
+          "description": "Trimmed output excerpt."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Files this step produced."
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "processPart": {
+      "type": "object",
+      "required": [
+        "id",
+        "label"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "description": "Tab label, e.g. 执行日志与核验表."
+        },
+        "html": {
+          "type": "string",
+          "description": "inline mode: the page content."
+        },
+        "html_src": {
+          "type": "string",
+          "description": "external mode: relative path to the page, e.g. assets/case-process.html."
+        }
+      }
+    },
+    "fileRef": {
+      "description": "A download: a relative path, or an object with href and label.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "required": [
+            "href"
+          ],
+          "properties": {
+            "href": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "e.g. uizze.sh@ui-taste."
+        },
+        "snapshot_date": {
+          "type": "string",
+          "description": "When the Skill was read, e.g. 2026-12-08."
+        }
+      }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          }
+        },
+        "required": [
+          "schema_version"
+        ]
+      },
+      "then": {
+        "properties": {
+          "cases": {
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/$defs/realCase"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "anyOf": [
+          {
+            "required": [
+              "assets_mode"
+            ],
+            "properties": {
+              "assets_mode": {
+                "const": "inline"
+              }
+            }
+          },
+          {
+            "not": {
+              "required": [
+                "assets_mode"
+              ]
+            }
+          }
+        ]
+      },
+      "then": {
+        "properties": {
+          "cases": {
+            "maxItems": 3
+          }
+        }
+      }
+    }
+  ]
 }

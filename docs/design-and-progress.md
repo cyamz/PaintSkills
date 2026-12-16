@@ -193,3 +193,32 @@ M2 候选与依赖：
 | 内建术语表放独立 JSON，不放代码里 | 渲染层与校验层是两份消费者，任何一份手抄都会漂移 |
 | 术语检查只覆盖内建表之外的词 | 内建词渲染层一定会解释，重复检查只会产生噪音 |
 | design 只做补充材料 | 旧 design 回答"是什么、怎么装"，本工具回答"怎么运转"，问题不同 |
+| v1.1 的「必填」只在 `schema_version` 为 `"1.1"` 时生效 | 现有 v1.0 文件一个字节都不能改；必填与兼容只能靠条件表达两全 |
+| live-case schema 的 v1.0 必填从 5 个放宽到只剩 `schema_version` | 旧 schema 要求的 `title` / `lead` / `meta_cards` / `subtabs` 在 3 份真实样例里有 2 份没有；过严的 schema 没人能用，手写的校验器才是真正的闸门 |
+
+## 10. v1.1 契约与拆仓定案（2026-12-16 定案，2026-12-17 落 schema）
+
+总控计划在 `E:\my\paintskills-upgrade-plan`，契约正文见其 `01-contract-v1.1.md`。本节只记结论。
+
+### 10.1 IR / LiveCase v1.1 要点
+
+| 主题 | 定案 |
+| --- | --- |
+| 能力原型 | `meta.archetype` 七选一：`taste_filter` / `template_pack` / `skill_suite` / `media_gen` / `audit_critique` / `tool_bridge` / `facilitator`；v1.1 必填，决定页面强化哪一块 |
+| 领域分类 | `meta.category`：前 11 个取值对齐 design 站的 11 个分组，另有 6 个通用工程 / 效率类 |
+| 五维速判 | `verdict`：硬核度、上下文负担、开箱门槛三组档位枚举，加一句话亮点、一句话注意、是否只读；v1.1 必填，每个档位必须有扫描事实或原文依据，禁止主观打分 |
+| 规则分级 | `catalog[].items[].level`：`redline` / `checked` / `required` / `advice`；关键规则补 `do_dont` 正反例 |
+| 模板图鉴 | `presets`：`theme_swatches` / `layout_wireframe` / `subskill_matrix` 三种；原型为 `template_pack` 或 `skill_suite` 时必填；超过 12 项另出独立 `templates.html` |
+| 统一实战 | `live-case.json` 收敛为 `cases[]`，`kind` 六选一决定舞台；`assets_mode` 为 `external` 时解除 3 案例上限并外置资源 |
+| 兼容 | 全部新增字段对 v1.0 可选；`schema_version` 允许 `"1.0"` 与 `"1.1"`；v1.1 的必填用 `if / then` 表达，只在 `"1.1"` 时生效 |
+
+Schema 位置不变：`schemas/skill-ir.schema.json`、`schemas/live-case.schema.json`（draft 2020-12）。现有 8 个样例原样通过。校验逻辑仍由 `src/validator.mjs` 手写实现，schema 是它的对照物，不参与运行时。
+
+### 10.2 方案 A 拆仓
+
+- `PaintSkills` 瘦身为「Skill 本体 + 零依赖编译器」，只留 2 个轻量样例，体积 < 1 MB。
+- 外部案例、实战包与画廊站迁入新仓 `PaintSkills-Atlas`，通过消费 `paintskills` CLI 编译发布。
+
+### 10.3 design-skills 混合路由清单
+
+`design-skills/data/paintskills-manifest.json` 由 `paintskills build-batch` 自动产出：键为 design 的 `skill.id`，值为独立页地址、模板页地址、原型、案例数、模板数、亮点与更新日期。命中的技能跳独立页，未命中的回退站内详情页，随时可发布、零死链。
