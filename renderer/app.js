@@ -1094,8 +1094,10 @@
 
   function renderLiveCaseTab() {
     const onPanel = document.getElementById("caseOnPanel");
+    const offBanner = document.getElementById("caseOffBanner");
 
     if (!LIVE_CASE) {
+      if (offBanner) offBanner.hidden = false;
       onPanel.style.display = "none";
       document.getElementById("realCasePanel").hidden = true;
       document.getElementById("caseViewSwitch").hidden = true;
@@ -1104,7 +1106,14 @@
     }
 
     // Attached live-case: populate everything
+    if (offBanner) offBanner.hidden = true;
     onPanel.style.display = "block";
+
+    // Host mount point (W2 contract): when the case-stage module is present it owns this tab.
+    if (window.PaintCaseStage && typeof window.PaintCaseStage.mount === "function") {
+      window.PaintCaseStage.mount(onPanel, LIVE_CASE, makeModuleCtx());
+      return;
+    }
 
     // Say out loud that the only real material here is the attached case.
     const modeLine = document.getElementById("caseModeLine");
@@ -1216,6 +1225,54 @@
 
   }
 
+  // ---- Host mount points for optional modules (W2: case-stage.js / presets.js) ----
+  // The builder injects module scripts before app.js when they exist on disk; when they
+  // don't, everything below degrades to the exact previous rendering.
+  function makeModuleCtx() {
+    return {
+      ir: IR,
+      navigate(tabId, caseId) {
+        // Reuse the .main-tab click wiring instead of duplicating tab-switch logic.
+        const tabBtn = document.querySelector(`.main-tab[data-tab="${tabId}"]`);
+        if (tabBtn) tabBtn.click();
+        if (caseId) window.location.hash = `#case=${caseId}`;
+      },
+    };
+  }
+
+  function renderPresetsTab() {
+    const btn = document.querySelector('.main-tab[data-tab="tab-presets"]');
+    const panel = document.getElementById("tab-presets");
+    const host = document.getElementById("presetsHost");
+    if (!btn || !panel || !host) return;
+    if (!IR.presets?.items?.length) {
+      btn.hidden = true;
+      panel.hidden = true;
+      return;
+    }
+    const n = IR.presets.items.length;
+    btn.hidden = false;
+    panel.hidden = false;
+    // Same badge convention as tabCaseCount in hydrateHeader: textContent + .show toggle.
+    const badge = document.getElementById("tabPresetsCount");
+    if (badge) {
+      badge.textContent = String(n);
+      badge.classList.toggle("show", n > 0);
+      badge.title = `${n} 个模板`;
+    }
+    // Update the button's leading text node (the label) without touching the badge span.
+    if (btn.firstChild && btn.firstChild.nodeType === Node.TEXT_NODE) {
+      btn.firstChild.nodeValue = `${IR.presets.tab_label || "模板图鉴"} `;
+    }
+    if (window.PaintPresets && typeof window.PaintPresets.mount === "function") {
+      window.PaintPresets.mount(host, IR.presets, makeModuleCtx());
+    } else {
+      host.innerHTML = IR.presets.items
+        .map((p) => `<div style="padding:7px 0;border-bottom:1px dashed var(--border);font-size:12.5px;"><strong>${esc(p?.name)}</strong> — ${esc(p?.summary)}</div>`)
+        .join("");
+    }
+  }
+
   // ---- Tab 5: Disclosure & Anatomy ----
   function renderDisclosureAndAnatomy() {
     const disc = IR.disclosure || {};
@@ -1269,10 +1326,12 @@
       });
     });
 
-    document.querySelectorAll(".subtab-btn").forEach((btn) => {
+    // Audit-view subtabs only. The real-case view ([data-rc-tab]) wires its own local
+    // switching inside renderRealCase; keeping the scopes apart stops cross-talk.
+    document.querySelectorAll("#auditCasePanel .subtab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".subtab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-        document.querySelectorAll(".subtab-panel").forEach((p) => p.classList.toggle("active", p.id === btn.dataset.subtab));
+        document.querySelectorAll("#auditCasePanel .subtab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll("#auditCasePanel .subtab-panel").forEach((p) => p.classList.toggle("active", p.id === btn.dataset.subtab));
       });
     });
 
@@ -1369,6 +1428,7 @@
     renderRuleFilters();
     renderRulesGrid();
     renderLiveCaseTab();
+    renderPresetsTab();
     renderDisclosureAndAnatomy();
     renderDocBox();
     renderFooter();

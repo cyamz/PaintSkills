@@ -41,6 +41,7 @@
         <button class="main-tab active" data-tab="tab-overview" role="tab" aria-selected="true" title="全景速读：它是什么、怎么用、产出什么">① 一眼看懂</button>
         <button class="main-tab" data-tab="tab-flow" role="tab" aria-selected="false" title="交互流转：一步步看它如何处理你的请求">② 怎么运转</button>
         <button class="main-tab" data-tab="tab-rules" role="tab" aria-selected="false" title="全量规则：它遵守的所有规则，可搜索">③ 规则清单</button>
+        <button class="main-tab" data-tab="tab-presets" role="tab" aria-selected="false" title="模板图鉴：该 Skill 内置的模板与选项一览" hidden>模板图鉴 <span class="tab-count" id="tabPresetsCount"></span></button>
         <button class="main-tab" data-tab="tab-case" role="tab" aria-selected="false" title="实战表现：真实跑一次的例子和前后对比">④ 实际效果 <span class="tab-count" id="tabCaseCount"></span></button>
         <button class="main-tab" data-tab="tab-disclosure" role="tab" aria-selected="false" title="透明交代：哪些是模拟的、哪些省略了、文件和阅读量构成">⑤ 哪些没验证</button>
       </nav>
@@ -168,14 +169,20 @@
       <div class="rules-grid" id="rulesGrid"></div>
     </section>
 
+    <!-- TAB: Presets Gallery (only shown when IR.presets has items; host for the presets module) -->
+    <section class="tab-panel" id="tab-presets" role="tabpanel">
+      <div id="presetsHost"></div>
+    </section>
+
     <!-- TAB 4: Optional Live Case Study -->
     <section class="tab-panel" id="tab-case" role="tabpanel">
-      <div class="card case-mode-banner">
+      <div class="card case-mode-banner" id="caseOffBanner">
         <div>
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;">
             <strong style="font-size:14px;">实际效果 · 可选</strong>
             <span class="tag tag-accent">默认关闭，节省 AI 阅读量</span>
           </div>
+          <p style="font-size:12.5px;color:var(--ink-2);">实战案例默认不附，节省 AI 阅读量。需要时让 AI 以 <code>--with-case</code> 执行（Skill 工作流开关），或编译时加 <code>--case &lt;live-case.json&gt;</code>（CLI 参数）。</p>
           <p style="font-size:12.5px;color:var(--ink-2);">这一页只展示两种东西：<strong>附上了 <code>--case</code> 的真实案例</strong>，和页面顶部那份<strong>示例剧本</strong>（AI 写的场景，不是真实执行记录）。真实跑一次完整改造会消耗较多 AI 阅读量（Token），所以示例页面默认没有真实案例。</p>
         </div>
       </div>
