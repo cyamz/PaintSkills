@@ -35,8 +35,9 @@ Commands:
         --out <path>          Output HTML path (default: ./dist/<id>.html)
         --home <href>         "返回首页" target (default: ../index.html)
         --card <path>         Optional static README card SVG path
-        --assets-mode <mode>  inline (default) | external — external copies oversized
-                              case HTML and referenced media into <out>/assets/
+        --assets-mode <mode>  inline | external — external copies oversized case HTML and
+                              referenced media into <out>/assets/. Default: follow the
+                              assets_mode the live-case itself declares, else inline.
         --home-label <text>   Custom back-link label written into buildMeta
 
   paintskills build-batch <ir-root-dir> [options]
@@ -52,8 +53,13 @@ Commands:
         --home-template <tmpl>  Back-link href template; "{group}" is replaced with
                                 meta.category (default: "../../index.html#{group}")
 
-  paintskills gallery <examples-dir> [--out <site-dir>]
-      Validate and compile all examples into a static GitHub Pages gallery.
+  paintskills gallery <examples-dir> [options]
+      Validate and compile all examples into a static GitHub Pages gallery
+      (assets-mode external by default; writes gallery-index.json for the home page).
+      Options:
+        --out <dir>           Output site directory (default: ./site)
+        --title <text>        Site title for <title>/brand/h1 (default: PaintSkills)
+        --assets-mode <mode>  external (default) | inline | auto — passed to every build
 
   paintskills import-design <skill-ir.json> [options]
       Merge design-site data (install/links, guide, SKILL.md HTML, real case)
@@ -161,7 +167,8 @@ async function main() {
       console.error("[PaintSkills] Error: missing <skill-ir.json>.");
       process.exit(1);
     }
-    const assetsMode = flags["assets-mode"] === "external" ? "external" : "inline";
+    // 缺省不传模式：builder 自动跟随 live-case 自己声明的 assets_mode，否则 inline。
+    const assetsMode = flags["assets-mode"] === "external" ? "external" : flags["assets-mode"] === "inline" ? "inline" : undefined;
     const result = await buildSkillHtml({
       irPath: resolve(irPath),
       snippetsPath: flags.snippets ? resolve(flags.snippets) : null,
@@ -341,7 +348,10 @@ async function main() {
   if (cmd === "gallery") {
     const examplesDir = positionals[1] || "./examples";
     const outDir = flags.out || "./site";
-    const res = await buildGallery(examplesDir, outDir);
+    const title = typeof flags.title === "string" ? flags.title : undefined;
+    const rawMode = flags["assets-mode"];
+    const assetsMode = rawMode === "external" || rawMode === "inline" || rawMode === "auto" ? rawMode : undefined;
+    const res = await buildGallery(examplesDir, outDir, { title, assetsMode });
     console.log(`[PaintSkills] Built static gallery (${res.count} skills) -> ${res.indexPath}`);
     return;
   }

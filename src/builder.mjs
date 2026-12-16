@@ -263,9 +263,12 @@ export async function buildSkillHtml({
   // Overridable so tests can stage probe modules in a temp dir instead of writing into the
   // repo's renderer/ (which from T2.2/T2.3 on holds real committed module files).
   rendererDir = RENDERER_DIR,
-  // T2.4b: "inline" (default, byte-for-byte identical to the pre-T2.4b behaviour) | "external"
-  // (extract oversized HTML + copy referenced media into <outDir>/assets/).
-  assetsMode = "inline",
+  // T2.4b: "inline" | "external" (extract oversized HTML + copy referenced media into
+  // <outDir>/assets/). T2.4c: the default null means "auto" — a live-case that declares
+  // `assets_mode` "inline"/"external" gets exactly what it declares, anything else stays
+  // "inline" (byte-for-byte identical to the pre-T2.4b behaviour). An explicit argument
+  // always wins over the declaration.
+  assetsMode = null,
   // T2.4b: custom back-link label (e.g. ← 返回「品味与原则」). Written into buildMeta only when
   // set, so the default payload stays byte-for-byte identical.
   homeLabel = null,
@@ -311,12 +314,21 @@ export async function buildSkillHtml({
   const resolvedOut = outPath || resolve(process.cwd(), "dist", `${ir.meta?.id || "skill"}.html`);
   const outDir = dirname(resolvedOut);
 
+  // (T2.4c a) Resolve the effective assets mode: explicit argument wins; otherwise follow
+  // the live-case's own `assets_mode` declaration; otherwise inline.
+  const effectiveAssetsMode =
+    assetsMode === "inline" || assetsMode === "external"
+      ? assetsMode
+      : liveCase?.assets_mode === "inline" || liveCase?.assets_mode === "external"
+        ? liveCase.assets_mode
+        : "inline";
+
   // External assets mode: rewrite the live-case payload and materialise assets/ before the
   // payload is serialised. Inline (default) keeps the exact same objects as before.
   let payloadLiveCase = liveCase;
   let assets = [];
   let assetWarnings = [];
-  if (assetsMode === "external") {
+  if (effectiveAssetsMode === "external") {
     const baseDir = dirname(resolve(casePath || irPath)); // paths resolve relative to the JSON sidecar
     const ext = await applyExternalAssets({ liveCase, ir, baseDir, outDir });
     payloadLiveCase = ext.payloadLiveCase;
@@ -360,7 +372,9 @@ export async function buildSkillHtml({
   const threshold = typeof ir.presets?.standalone_threshold === "number" ? ir.presets.standalone_threshold : TEMPLATES_DEFAULT_THRESHOLD;
   if (presetCount > threshold && existsSync(templatesModulePath)) {
     const mod = await import(pathToFileURL(templatesModulePath).href);
-    const res = await mod.buildTemplatesPage({ ir, theme, outDir, homeHref, homeLabel, rendererDir });
+    // (T2.4c b) pageHref: filename of the main page, so the standalone page can link back to
+    // it (batch builds name it index.html, single builds may name it anything).
+    const res = await mod.buildTemplatesPage({ ir, theme, outDir, homeHref, homeLabel, rendererDir, pageHref: basename(resolvedOut) });
     templatesOutPath = res.outPath;
   }
 
@@ -379,9 +393,12 @@ export async function buildSkillHtml({
     theme,
     hasLiveCase: Boolean(liveCase),
     bytes: Buffer.byteLength(finalHtml, "utf-8"),
-    assetsMode,
+    assetsMode: effectiveAssetsMode, // the mode that actually took effect (T2.4c a)
     assets,
     templatesOutPath,
     warnings: assetWarnings,
+    // (T2.4c c) The live-case payload that actually went into the page: in external mode the
+    // path-rewritten copy, in inline mode the original parsed object.
+    payloadLiveCase,
   };
 }
