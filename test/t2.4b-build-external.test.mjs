@@ -173,7 +173,11 @@ test("external：必需文件缺失明确报错；缩略图缺失降级为警告
       console.warn = origWarn;
     }
     assert.ok(res.warnings.some((w) => w.includes("hero_preview.thumb") && w.includes("missing-thumb.png")), "missing thumbnail must warn, not fail");
-    assert.equal(res.warnings.length, warnings.length, "console.warn mirrors returned warnings");
+    // T2.3 落地后：ext-skill 夹具（13 预设 > 12 阈值）会触发 templates 钩子，仓库 renderer/ 尚无
+    // templates-shell.html 时 T2.3 模块会额外 console.warn 一行（这是它的降级契约）。这里只统计
+    // builder 自己的警告（固定前缀 [WARN builder]），镜像断言的本意不变。
+    const builderWarns = warnings.filter((s) => s.includes("[WARN builder]"));
+    assert.equal(res.warnings.length, builderWarns.length, "console.warn mirrors returned warnings");
 
     // 源 assets/ 里的额外文件（模拟 design 导入器外置的字体）也被 build 带走。
     await mkdir(join(dir, "assets"), { recursive: true });
@@ -191,15 +195,18 @@ test("external：必需文件缺失明确报错；缩略图缺失降级为警告
   }
 });
 
-test("templates-page.mjs 不存在时构建照常（presets 超阈值只跳过钩子）", async () => {
+test("templates-page.mjs 缺失时构建照常（presets 超阈值只跳过钩子）", async () => {
   const { tmp, dir } = await stageExtSkill();
   try {
-    assert.equal(existsSync(join(REPO_ROOT, "src", "templates-page.mjs")), false, "T2.3's module is not in this worktree");
+    // T2.3 已落地：仓库的 src/templates-page.mjs 现在存在，「模块缺失则静默跳过」分支改用
+    // templatesModulePath 注入一个不存在的路径来覆盖（该参数本就是为此设计的，与 rendererDir 同款）。
+    assert.equal(existsSync(join(REPO_ROOT, "src", "templates-page.mjs")), true, "T2.3's module ships with the repo now");
     const res = await buildSkillHtml({
       irPath: join(dir, "skill-ir.json"),
       casePath: join(dir, "live-case.json"),
       outPath: join(tmp, "index.html"),
       assetsMode: "external",
+      templatesModulePath: join(tmp, "no-such-templates-page.mjs"),
     });
     assert.equal(res.templatesOutPath, null, "missing templates-page module must be skipped silently");
     const html = await readFile(res.outPath, "utf-8");

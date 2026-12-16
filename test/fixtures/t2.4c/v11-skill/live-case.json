@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.1",
+  "title": "画廊索引演示 Skill 实战检验",
+  "lead": "直接看按模板生成的落地页成片与色板图，全部外置存放。",
+  "assets_mode": "external",
+  "direction_choice": "default",
+  "hero_preview": {
+    "case_id": "ga-cover",
+    "summary": "用模板 01 生成的「山雾茶室」落地页成片，成片与色板图外置存放。",
+    "thumb": "media/hero.png",
+    "metric_highlight": "模板 2 套 · 红线 3 条入索引"
+  },
+  "cases": [
+    {
+      "id": "ga-cover",
+      "kind": "artifact",
+      "title": "落地页封面成片",
+      "tags": [
+        "落地页",
+        "桌面端"
+      ],
+      "brief": "用模板 01 为「山雾茶室」生成一张落地页封面。",
+      "preset_used": "style-01",
+      "artifact": {
+        "medium": "html",
+        "html_src": "pages/cover.html",
+        "default_viewport": "desktop"
+      },
+      "basis": [
+        "第 1 步锁定模板 01，版式与色板未漂移。"
+      ],
+      "notes": "离线样例：成片为静态 HTML，不接外部引擎。",
+      "limits": "未在真实外部引擎上复跑，仅验证编译与外置链路。",
+      "prompts": [
+        "用模板 01 生成一张落地页封面"
+      ],
+      "source": {
+        "label": "demo/gallery-v11",
+        "snapshot_date": "2026-12-17"
+      }
+    },
+    {
+      "id": "ga-photo",
+      "kind": "artifact",
+      "title": "主题色板四联图",
+      "tags": [
+        "图像",
+        "落地页"
+      ],
+      "brief": "同一主题用图像引擎生成色板四联图。",
+      "preset_used": null,
+      "artifact": {
+        "medium": "image",
+        "images": [
+          "media/hero.png"
+        ]
+      },
+      "basis": [
+        "第 2 步按提示词顺序出图，四联图一一对应。"
+      ],
+      "notes": "与 hero_preview 共用同一张占位图，验证同源文件只复制一份。",
+      "limits": "图片为 1x1 占位文件，仅验证外置复制链路。",
+      "prompts": [
+        "用模板 02 生成色板四联图"
+      ],
+      "source": {
+        "label": "demo/gallery-v11",
+        "snapshot_date": "2026-12-17"
+      }
+    }
+  ]
+}
