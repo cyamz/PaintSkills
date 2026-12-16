@@ -44,7 +44,8 @@ test("Built page carries the case-stage module: script before app.js, stylesheet
     assert.ok(idx(STAGE_MARKER) > -1 && idx(STAGE_MARKER) < idx(APP_MARKER), "case-stage.js must precede app.js");
     // Only a closing tag can end the bundle early; the module writes its own as <\/script>. (app.js still
     // carries one literal opening tag in its own height agent, so opening tags are counted per source below.)
-    assert.equal((html.match(/<\/script>/g) || []).length, 2, "no stray </script> inside the bundle");
+    // Three script elements since T2.1: the theme-memory snippet in <head>, the data, and the bundle.
+    assert.equal((html.match(/<\/script>/g) || []).length, 3, "no stray </script> inside the bundle");
     assert.ok(html.includes("window.PaintCaseStage.mount(onPanel"), "host still mounts the module through the W2 contract");
   } finally {
     await rm(tmp, { recursive: true, force: true });

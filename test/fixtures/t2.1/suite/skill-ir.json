@@ -1,0 +1,376 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "t23a-matrix",
+    "design_id": "t23a-matrix-design",
+    "name": "子命令矩阵演示",
+    "slug": "demo@t23a-matrix",
+    "tagline": "T2.3a 夹具：7 条子命令，三个使用阶段 + 一条未归组。",
+    "archetype": "skill_suite",
+    "category": "web",
+    "token_budget": {
+      "entry": 120,
+      "full": 900
+    },
+    "permissions": [
+      "read_fs"
+    ]
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "规则成文",
+      "evidence": "夹具声明了一条 A-01 处理规则，仅供构建管线自检。"
+    },
+    "token_cost": {
+      "tier": "light",
+      "label": "轻量",
+      "note": "全文约 900 token，用于最小化构建验证。"
+    },
+    "setup": {
+      "tier": "zero_dep",
+      "label": "零依赖",
+      "requires": []
+    },
+    "highlight": "每条子命令标明能否单独使用，按使用阶段分组排布。",
+    "caveat": "命令与说明是为测试编的，不对应任何真实 Skill。",
+    "read_only": true
+  },
+  "env_toggles": [
+    {
+      "id": "with_case",
+      "label": "附带实战表现 (--with-case)",
+      "default": false,
+      "hint": "开启后附带真实案例标签页。"
+    }
+  ],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_a",
+        "stage": "process",
+        "kind": "script",
+        "label": "读取输入",
+        "rules_preview": [],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": null
+      },
+      {
+        "id": "n_b",
+        "stage": "process",
+        "kind": "llm",
+        "label": "套用模板",
+        "rules_preview": [],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": null
+      },
+      {
+        "id": "n_c",
+        "stage": "process",
+        "kind": "script",
+        "label": "写出结果",
+        "rules_preview": [],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": null
+      }
+    ],
+    "edges": [
+      {
+        "id": "eab",
+        "from": "n_a",
+        "to": "n_b"
+      },
+      {
+        "id": "ebc",
+        "from": "n_b",
+        "to": "n_c"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit",
+        "title": "常规处理 (命中)",
+        "action_tag": "read → process → write",
+        "outcome": "hit",
+        "prompt": "/studio polish 把这页再打磨一遍",
+        "context_files": [],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_a",
+            "edge": null,
+            "action": "读取输入",
+            "detail": "读取素材清单。"
+          },
+          {
+            "node": "n_b",
+            "edge": "eab",
+            "action": "套用模板",
+            "detail": "交给对应的子命令处理。"
+          },
+          {
+            "node": "n_c",
+            "edge": "ebc",
+            "action": "写出结果",
+            "detail": "写出结果文件。"
+          }
+        ]
+      },
+      {
+        "id": "sc_miss",
+        "title": "无关请求 (不触发)",
+        "action_tag": "未触发 · 旁路放行",
+        "outcome": "miss",
+        "prompt": "帮我把这个仓库打包发布成 npm 包",
+        "context_files": [],
+        "reject_short": "超出作用域 · 不触发",
+        "reject_reason": "请求与本 Skill 的处理范围无关。",
+        "steps": [
+          {
+            "node": "n_a",
+            "edge": null,
+            "action": "入口作用域判定",
+            "detail": "检测到无关请求。"
+          },
+          {
+            "node": "n_a",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "触发未命中拦截盾牌 → 旁路放行",
+            "detail": "不强行套用模板。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "Skill 未触发",
+          "title": "旁路放行 · 避免误用"
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "这是子命令矩阵的演示夹具：读入请求，分派给对应子命令，再写出结果。",
+    "what_it_does": [
+      {
+        "title": "读入并套模板",
+        "body": "把输入素材按选定主题模板转换成目标格式。"
+      }
+    ]
+  },
+  "presets": {
+    "kind": "subskill_matrix",
+    "tab_label": "子命令矩阵",
+    "intro": "七条子命令按使用阶段排列：先初始化，再创建与改造，最后评审与打磨；标「可单用」的能独立完成一件事，标「建议串联」的接在上一步后面用。",
+    "standalone_threshold": 12,
+    "filter_groups": [
+      "初始化",
+      "创建与改造",
+      "评审与打磨"
+    ],
+    "items": [
+      {
+        "id": "init",
+        "name": "初始化项目",
+        "group": "初始化",
+        "command": "/studio init",
+        "standalone_usable": true,
+        "summary": "在当前目录建立配置与目录骨架，后续命令都依赖它。",
+        "tags": [
+          "脚手架"
+        ],
+        "href": null,
+        "case_id": null,
+        "prompt_tpl": "请用设计工坊的「初始化项目」在这个目录建好项目。",
+        "source_ref": {
+          "file": "commands/init.md",
+          "lines": [
+            1,
+            30
+          ]
+        }
+      },
+      {
+        "id": "audit",
+        "name": "现状体检",
+        "group": "初始化",
+        "command": "/studio audit",
+        "standalone_usable": true,
+        "summary": "扫描现有页面的排版、配色与可读性问题，出一份诊断单。",
+        "tags": [
+          "只读",
+          "诊断"
+        ],
+        "href": "../studio-audit/index.html",
+        "case_id": null,
+        "prompt_tpl": "请用设计工坊的「现状体检」检查这个页面。",
+        "source_ref": {
+          "file": "commands/audit.md",
+          "lines": [
+            1,
+            44
+          ]
+        }
+      },
+      {
+        "id": "landing",
+        "name": "落地页",
+        "group": "创建与改造",
+        "command": "/studio landing",
+        "standalone_usable": true,
+        "summary": "根据一句产品介绍生成整页落地页，含首屏、卖点与页脚。",
+        "tags": [
+          "生成"
+        ],
+        "href": null,
+        "case_id": null,
+        "prompt_tpl": "请用设计工坊的「落地页」为这个产品做一页介绍。",
+        "source_ref": {
+          "file": "commands/landing.md",
+          "lines": [
+            1,
+            58
+          ]
+        }
+      },
+      {
+        "id": "polish",
+        "name": "细节打磨",
+        "group": "创建与改造",
+        "command": "/studio polish",
+        "standalone_usable": false,
+        "summary": "对已有页面逐项收紧间距、层级与对比度，需要先有初稿。",
+        "tags": [
+          "改造"
+        ],
+        "href": null,
+        "case_id": null,
+        "prompt_tpl": "请用设计工坊的「细节打磨」把这页再收一遍。",
+        "source_ref": {
+          "file": "commands/polish.md",
+          "lines": [
+            1,
+            36
+          ]
+        }
+      },
+      {
+        "id": "refactor",
+        "name": "结构重排",
+        "group": "创建与改造",
+        "command": "/studio refactor",
+        "standalone_usable": false,
+        "summary": "在不改文案的前提下重排版式与信息顺序，需要先有初稿。",
+        "tags": [
+          "改造",
+          "版式"
+        ],
+        "href": "../studio-refactor/index.html",
+        "case_id": null,
+        "prompt_tpl": "请用设计工坊的「结构重排」重排这一页。",
+        "source_ref": {
+          "file": "commands/refactor.md",
+          "lines": [
+            1,
+            41
+          ]
+        }
+      },
+      {
+        "id": "critique",
+        "name": "评审",
+        "group": "评审与打磨",
+        "command": "/studio critique",
+        "standalone_usable": true,
+        "summary": "按严重程度列出问题与最小修正建议，不改动任何文件。",
+        "tags": [
+          "只读",
+          "评审"
+        ],
+        "href": "../studio-critique/index.html",
+        "case_id": null,
+        "prompt_tpl": "请用设计工坊的「评审」给这页列一份问题清单。",
+        "source_ref": {
+          "file": "commands/critique.md",
+          "lines": [
+            1,
+            63
+          ]
+        }
+      },
+      {
+        "id": "handoff",
+        "name": "交付说明",
+        "command": "/studio handoff",
+        "standalone_usable": true,
+        "summary": "生成交接文档：改了什么、验证了什么、还没验证什么。",
+        "tags": [
+          "交付"
+        ],
+        "href": null,
+        "case_id": null,
+        "prompt_tpl": "请用设计工坊的「交付说明」写一份交接文档。",
+        "source_ref": {
+          "file": "commands/handoff.md",
+          "lines": [
+            1,
+            27
+          ]
+        }
+      }
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "rules",
+      "group_title": "处理规则",
+      "short_title": "规则",
+      "items": [
+        {
+          "code": "A-01",
+          "title": "输入必须先核验",
+          "severity": "gate",
+          "summary": "处理前核对素材清单，缺件时明确报错而不是静默跳过。"
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "素材",
+      "plain": "交给这个 Skill 处理的原始文件与说明。"
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "附带实战表现 (--with-case)",
+        "note": "演示夹具不附带真实案例。"
+      }
+    ],
+    "omitted_interactive_demos": [],
+    "live_case_status": "optional_attached"
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 900,
+        "tokens": 120
+      }
+    ]
+  },
+  "related": []
+}
