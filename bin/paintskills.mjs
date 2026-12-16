@@ -11,9 +11,11 @@ function printHelp() {
 PaintSkills CLI v1.0.0 — Zero-Dependency Agent Skill Visualizer
 
 Commands:
-  paintskills scan <skill-dir> [-o <out-dir>]
+  paintskills scan <skill-dir> [-o <out-dir>] [--full-text]
       Static directory scanner: extracts Frontmatter, token budgets, permissions,
-      topology recommendation, scan-manifest.json and snippets.json.
+      topology recommendation, archetype scores and verdict signals. Writes
+      scan-manifest.json, snippets.json, outline.json and coverage.json.
+      --full-text also writes fulltext/<safe-path>.txt (line-numbered full text).
 
   paintskills validate <skill-ir.json> [--manifest <scan-manifest.json>] [--case <live-case.json>]
       Fail-Closed G1-G6 validator: schema, anti-hallucination file/line bounds,
@@ -50,6 +52,8 @@ function parseArgs(argv) {
     const token = argv[i];
     if (token === "-h" || token === "--help") {
       flags.help = true;
+    } else if (token === "--full-text") {
+      flags["full-text"] = true;
     } else if (token === "-o") {
       flags.out = argv[++i];
     } else if (token.startsWith("--")) {
@@ -84,13 +88,20 @@ async function main() {
       process.exit(1);
     }
     const outDir = flags.out || "./.paintskills";
-    const res = await scanSkillDir(targetDir, { outDir });
+    const fullText = flags["full-text"] === true;
+    const res = await scanSkillDir(targetDir, { outDir, fullText });
     console.log(`[PaintSkills] Scanned ${res.manifest.files.length} files -> ${res.manifestPath}`);
     console.log(`  Skill ID  : ${res.manifest.skill_id}`);
     console.log(`  Tokens    : entry=${res.manifest.token_budget.entry}, full=${res.manifest.token_budget.full}`);
     console.log(`  Topology  : recommended=${res.manifest.recommended_topology} (${JSON.stringify(res.manifest.topology_scores)})`);
+    console.log(`  Archetype : recommended=${res.manifest.recommended_archetype} (${JSON.stringify(res.manifest.archetype_scores)})`);
     console.log(`  Perms     : ${res.manifest.permissions.join(", ")}`);
     console.log(`  Snippets  : ${res.snippetsPath}`);
+    console.log(`  Outline   : ${res.outlinePath} (${res.outline.files.length} md files, ${res.outline.unsupported.length} unsupported)`);
+    console.log(`  Coverage  : ${res.coveragePath} (${res.coverage.summary.files_total} files, ${res.coverage.summary.headings_total} headings)`);
+    if (fullText) {
+      console.log(`  FullText  : ${resolve(outDir, "fulltext")}`);
+    }
     return;
   }
 
