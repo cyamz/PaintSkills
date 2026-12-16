@@ -78,6 +78,60 @@ function truncate(str, max) {
   return s.length > max ? `${s.slice(0, max - 1)}…` : s;
 }
 
+// Like truncate(), but counts code points so a surrogate pair is never split in half.
+function truncateCodePoints(str, max) {
+  const s = String(str ?? "");
+  const chars = Array.from(s);
+  return chars.length > max ? `${chars.slice(0, max - 1).join("")}…` : s;
+}
+
+// ---- Card header layout (title + id badge + right-hand stats boxes) ----
+// x where the header title text starts.
+const HEADER_TITLE_X = 76;
+// Left edge of the right-hand stats box group (TOKENS / TOPOLOGY boxes).
+const HEADER_STATS_X = 880;
+// Breathing room the badge must keep from the stats boxes.
+const HEADER_STATS_GAP = 12;
+// Gap between the title text and the id badge.
+const BADGE_GAP = 10;
+// Inner padding of the badge text inside its rect, on each side.
+const BADGE_PAD = 10;
+// Codepoints above this are full-width (CJK / fullwidth punctuation) and count as a full em.
+const FULLWIDTH_MIN = 0x2e7f;
+
+function charWidth(ch, fontSize) {
+  const cp = ch.codePointAt(0);
+  // Emoji common blocks render clearly wider than a plain glyph.
+  if (cp >= 0x1f000 || (cp >= 0x2600 && cp <= 0x27bf)) return fontSize * 1.25;
+  // Full-width (CJK / fullwidth punctuation): one em.
+  if (cp > FULLWIDTH_MIN) return fontSize;
+  // Uppercase Latin runs visibly wider than lowercase.
+  if (cp >= 0x41 && cp <= 0x5a) return fontSize * 0.72;
+  return fontSize * 0.6;
+}
+
+// Rough per-character rendered width: full-width chars one em, everything else 0.6 em.
+function textWidth(str, fontSize) {
+  let w = 0;
+  for (const ch of String(str ?? "")) w += charWidth(ch, fontSize);
+  return Math.round(w * 100) / 100;
+}
+
+// Truncate str with an ellipsis so its rendered width fits maxWidth.
+function fitWidth(str, fontSize, maxWidth) {
+  const ell = "…";
+  const ellW = textWidth(ell, fontSize);
+  let out = "";
+  let w = 0;
+  for (const ch of String(str ?? "")) {
+    const cw = charWidth(ch, fontSize);
+    if (w + cw > maxWidth - ellW) break;
+    out += ch;
+    w += cw;
+  }
+  return { text: out + ell, width: Math.round((w + ellW) * 100) / 100 };
+}
+
 export function generateCardSvg(ir, { theme = null } = {}) {
   const themeKey = theme || ir.theme_default || "paper";
   const t = CARD_THEMES[themeKey] || CARD_THEMES.paper;
@@ -143,6 +197,21 @@ export function generateCardSvg(ir, { theme = null } = {}) {
   const tokFull = ir.meta?.token_budget?.full ?? 0;
   const totalRules = (ir.catalog || []).reduce((a, g) => a + (g.items?.length || 0), 0);
 
+  // Header: size the id badge from its real text width, sit it right after the title,
+  // and truncate the title with an ellipsis when the pair would run into the stats boxes.
+  const title = ir.meta?.name || "Skill";
+  const badgeText = truncateCodePoints(ir.meta?.slug || ir.meta?.id, 20);
+  const badgeW = textWidth(badgeText, 11.5) + BADGE_PAD * 2;
+  let headerTitle = title;
+  let titleW = textWidth(title, 20);
+  const maxTitleW = HEADER_STATS_X - HEADER_STATS_GAP - badgeW - BADGE_GAP - HEADER_TITLE_X;
+  if (titleW > maxTitleW) {
+    const fitted = fitWidth(title, 20, maxTitleW);
+    headerTitle = fitted.text;
+    titleW = fitted.width;
+  }
+  const badgeX = HEADER_TITLE_X + titleW + BADGE_GAP;
+
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escXml(ir.meta?.name || "PaintSkills Card")}">
   <defs>
@@ -170,13 +239,13 @@ export function generateCardSvg(ir, { theme = null } = {}) {
     <circle cx="24.5" cy="24.5" r="4.5" fill="${t.bg}" />
   </g>
 
-  <text x="76" y="40" font-family="-apple-system, PingFang SC, Microsoft YaHei, sans-serif" font-size="20" font-weight="800" fill="${t.ink1}">${escXml(ir.meta?.name || "Skill")}</text>
-  <rect x="${Math.min(460, 92 + (ir.meta?.name || "").length * 14)}" y="21" width="176" height="24" rx="5" fill="${t.accentSoft}" stroke="${t.accent}" stroke-width="1" />
-  <text x="${Math.min(460, 92 + (ir.meta?.name || "").length * 14) + 10}" y="37" font-family="ui-monospace, Menlo, monospace" font-size="11.5" font-weight="700" fill="${t.accent}">${escXml(truncate(ir.meta?.slug || ir.meta?.id, 20))}</text>
+  <text x="${HEADER_TITLE_X}" y="40" font-family="-apple-system, PingFang SC, Microsoft YaHei, sans-serif" font-size="20" font-weight="800" fill="${t.ink1}">${escXml(headerTitle)}</text>
+  <rect x="${badgeX}" y="21" width="${badgeW}" height="24" rx="5" fill="${t.accentSoft}" stroke="${t.accent}" stroke-width="1" />
+  <text x="${badgeX + BADGE_PAD}" y="37" font-family="ui-monospace, Menlo, monospace" font-size="11.5" font-weight="700" fill="${t.accent}">${escXml(badgeText)}</text>
   <text x="76" y="64" font-family="-apple-system, PingFang SC, Microsoft YaHei, sans-serif" font-size="13" fill="${t.ink2}">${escXml(truncate(ir.meta?.tagline || "", 58))}</text>
 
   <!-- Right Header Badges -->
-  <g transform="translate(880, 22)">
+  <g transform="translate(${HEADER_STATS_X}, 22)">
     <rect width="142" height="38" rx="6" fill="${t.subtle}" stroke="${t.border}" />
     <text x="12" y="16" font-family="ui-monospace, Menlo, monospace" font-size="9.5" fill="${t.ink3}">TOKENS (ENTRY / FULL)</text>
     <text x="12" y="31" font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="700" fill="${t.ink1}">${tokEntry} / ${tokFull}</text>
