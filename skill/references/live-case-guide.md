@@ -59,11 +59,26 @@ rule into one Chinese sentence and cite the step number instead of pasting the
 quote; name a script by what it does ("抽方向的脚本"), not by file name; keep
 each `basis` item to 2–3 sentences; put execution trivia (seeds, checksums,
 byte sizes, exit codes) in the embedded process page, not in these texts.
-- `title` (for `cases[]`), `brief` (the request given to the Skill, one paragraph)
+- `title` (for `cases[]`), `tags[]` (short filter labels for `cases[]`, e.g. style or
+  template name), `brief` (the request given to the Skill, one paragraph)
 - `basis[]` (each item = one rule or quote the Skill followed, with its source)
 - `notes` (what actually happened, deviations), `limits` (what was not verified)
 - `medium` (`"html"` | `"image"`), `html` or `images[]`, `prompts[]`, `files[]`
 - `source{label, snapshot_date}` (which version of the Skill was run)
+
+## Adding a case the user ran later
+
+When the user says a result they got after using the Skill is good and asks to add
+it to the page, do NOT re-run the Skill:
+- Append that real output as a new entry at the end of `live-case.json` → `cases[]`.
+  If the file only has `real`, move it unchanged to `cases[0]` and append after it
+  (still at most 3). Each entry also needs its own `title`.
+- Give the entry its own `title`, `tags[]`, `brief`, `basis[]`, `notes`, `limits`,
+  `source{label, snapshot_date}` and its `medium` / `html` / `images[]`.
+- `tags[]` are short filter labels (for example 网页 / 海报 / 深色). With 2+ cases
+  that carry tags the page shows a tag selector; a tag filters to the cases whose
+  `tags` include it.
+- Validate and build again; never rewrite the existing cases' text.
 
 ## Security & Offline Rules (Enforced by Gate G6)
 - NEVER include `<script>` tags, inline `on*="..."` handlers, or `javascript:`

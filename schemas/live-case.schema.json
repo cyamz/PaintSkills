@@ -53,6 +53,13 @@
         "title": {
           "type": "string"
         },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Short filter labels for cases[] (e.g. style or template name). With 2+ tagged cases the page shows a tag selector."
+        },
         "brief": {
           "type": "string"
         },

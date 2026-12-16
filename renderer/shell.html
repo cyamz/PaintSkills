@@ -38,18 +38,18 @@
 
     <div class="tab-bar-wrap">
       <nav class="tab-bar" role="tablist" aria-label="主功能标签页">
-        <button class="main-tab active" data-tab="tab-flow" role="tab" aria-selected="true" title="交互流转：一步步看它如何处理你的请求">① 怎么运转</button>
-        <button class="main-tab" data-tab="tab-overview" role="tab" aria-selected="false" title="全景速读：它是什么、怎么用、产出什么">② 一眼看懂</button>
+        <button class="main-tab active" data-tab="tab-overview" role="tab" aria-selected="true" title="全景速读：它是什么、怎么用、产出什么">① 一眼看懂</button>
+        <button class="main-tab" data-tab="tab-flow" role="tab" aria-selected="false" title="交互流转：一步步看它如何处理你的请求">② 怎么运转</button>
         <button class="main-tab" data-tab="tab-rules" role="tab" aria-selected="false" title="全量规则：它遵守的所有规则，可搜索">③ 规则清单</button>
-        <button class="main-tab" data-tab="tab-case" role="tab" aria-selected="false" title="实战表现：真实跑一次的例子和前后对比">④ 实际效果 <span class="tab-pill" id="tabCasePill">可选 · 省流量</span></button>
+        <button class="main-tab" data-tab="tab-case" role="tab" aria-selected="false" title="实战表现：真实跑一次的例子和前后对比">④ 实际效果 <span class="tab-count" id="tabCaseCount"></span></button>
         <button class="main-tab" data-tab="tab-disclosure" role="tab" aria-selected="false" title="透明交代：哪些是模拟的、哪些省略了、文件和阅读量构成">⑤ 哪些没验证</button>
       </nav>
     </div>
   </header>
 
   <main class="workspace">
-    <!-- TAB 1: Interactive Flow Studio -->
-    <section class="tab-panel active" id="tab-flow" role="tabpanel">
+    <!-- TAB ②: Interactive Flow Studio -->
+    <section class="tab-panel" id="tab-flow" role="tabpanel">
       <div class="card">
         <div class="flow-topbar">
           <div class="sc-pills" id="scenarioPills"></div>
@@ -109,8 +109,8 @@
       </div>
     </section>
 
-    <!-- TAB 2: Panoramic Overview -->
-    <section class="tab-panel" id="tab-overview" role="tabpanel">
+    <!-- TAB ①: Panoramic Overview -->
+    <section class="tab-panel active" id="tab-overview" role="tabpanel">
       <div class="source-strip" id="sourceStrip"></div>
       <div class="overview-grid">
         <article class="card ov-card">
@@ -195,9 +195,12 @@
       </div>
 
       <div id="caseOnPanel">
-        <div style="margin-bottom:12px;">
-          <h2 id="caseTitle" style="font-size:18px;margin-bottom:4px;"></h2>
-          <p id="caseLead" style="font-size:13px;color:var(--ink-2);"></p>
+        <div class="case-head-row">
+          <div>
+            <h2 id="caseTitle" style="font-size:18px;margin-bottom:4px;"></h2>
+            <p id="caseLead" style="font-size:13px;color:var(--ink-2);"></p>
+          </div>
+          <span class="case-count-badge" id="caseCountBadge" hidden></span>
         </div>
         <div class="case-meta-grid" id="caseMetaGrid"></div>
 

@@ -82,6 +82,7 @@
     previewStateIdx: 0,
     caseView: "",
     realIdx: 0,
+    realTag: "",
     realTab: "brief",
     ruleGroup: "all",
     ruleQuery: "",
@@ -242,9 +243,12 @@
       });
     });
 
-    const casePill = document.getElementById("tabCasePill");
-    if (casePill) {
-      casePill.textContent = LIVE_CASE ? "已附实际案例" : "可选 · 省流量";
+    const tabCaseCount = document.getElementById("tabCaseCount");
+    if (tabCaseCount) {
+      const n = realCaseList().length;
+      tabCaseCount.textContent = n ? String(n) : "";
+      tabCaseCount.classList.toggle("show", n > 0);
+      tabCaseCount.title = n ? `${n} 个实际案例` : "";
     }
   }
 
@@ -790,7 +794,10 @@
       return;
     }
     host.hidden = false;
-    if (state.realIdx >= list.length) state.realIdx = 0;
+    const allTags = [...new Set(list.flatMap((c) => (Array.isArray(c.tags) ? c.tags : [])).filter((t) => typeof t === "string" && t.trim()))];
+    if (state.realTag && !allTags.includes(state.realTag)) state.realTag = "";
+    const shown = list.map((c, i) => i).filter((i) => !state.realTag || (list[i].tags || []).includes(state.realTag));
+    if (!shown.includes(state.realIdx)) state.realIdx = shown[0] ?? 0;
     const real = list[state.realIdx];
 
     const prompts = real.prompts || [];
@@ -821,8 +828,12 @@
 
     host.innerHTML = `
       <div class="real-case">
-        ${list.length > 1 ? `<div class="sc-pills rc-cases" id="rcCases">${list
-          .map((c, i) => `<button class="sc-pill ${i === state.realIdx ? "active" : ""}" data-rc-case="${i}">${esc(c.title || `案例 ${i + 1}`)}</button>`)
+        ${allTags.length && list.length > 1 ? `<div class="sc-pills rc-tag-filter" id="rcTagFilter" role="group" aria-label="按标签筛选案例">
+          <button class="sc-pill ${state.realTag === "" ? "active" : ""}" data-rc-filter="">全部</button>
+          ${allTags.map((t) => `<button class="sc-pill ${state.realTag === t ? "active" : ""}" data-rc-filter="${esc(t)}">${esc(t)}</button>`).join("")}
+        </div>` : ""}
+        ${list.length > 1 ? `<div class="sc-pills rc-cases" id="rcCases">${shown
+          .map((i) => `<button class="sc-pill ${i === state.realIdx ? "active" : ""}" data-rc-case="${i}">${esc(list[i].title || `案例 ${i + 1}`)}</button>`)
           .join("")}</div>` : ""}
         <div class="subtab-bar" role="tablist">
           ${tab("brief", "需求与依据")}
@@ -915,6 +926,14 @@
         renderRealCase();
       });
     });
+    host.querySelectorAll("[data-rc-filter]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.realTag = b.dataset.rcFilter;
+        state.realIdx = 0;
+        state.realTab = "brief";
+        renderRealCase();
+      });
+    });
 
     if (isHtml) {
       document.getElementById("btnRealTall")?.addEventListener("click", (e) => {
@@ -943,7 +962,7 @@
     const realHost = document.getElementById("realCasePanel");
     const auditHost = document.getElementById("auditCasePanel");
     if (!realHost || !auditHost) return;
-    const hasReal = Boolean(LIVE_CASE?.real);
+    const hasReal = realCaseList().length > 0;
     const hasAudit = Boolean(LIVE_CASE?.subtabs?.before && LIVE_CASE?.subtabs?.after);
     realHost.hidden = !hasReal || state.caseView !== "real";
     auditHost.hidden = !hasAudit || state.caseView !== "audit";
@@ -1055,6 +1074,12 @@
 
     document.getElementById("caseTitle").textContent = LIVE_CASE.title || "实战表现";
     document.getElementById("caseLead").textContent = LIVE_CASE.lead || "";
+    const countBadge = document.getElementById("caseCountBadge");
+    if (countBadge) {
+      const n = realCaseList().length;
+      countBadge.hidden = !n;
+      countBadge.textContent = `共 ${n} 个案例`;
+    }
     document.getElementById("caseMetaGrid").innerHTML = (LIVE_CASE.meta_cards || [])
       .map((m) => `
         <div class="card case-meta-box">

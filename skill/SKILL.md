@@ -155,6 +155,10 @@ live case:
    several cases" in the guide.
 4. Execute the real end-to-end task following the target Skill's instructions
    and package it (see the guide for the `real` / `cases[]` block shape).
+   Optional `tags[]` on each case gives the page a tag filter (2+ cases only).
+   Later, when the user wants to add a good case they ran themselves, append it
+   to `cases[]` (do not re-run the Skill); see "Adding a case the user ran later"
+   in the guide.
 5. Update `disclosure.live_case_status` to `"optional_attached"` and re-run
    `paintskills validate` with `--case ./.paintskills/live-case.json`.
 6. Keep every embedded case page under 400 KB (strip base64 images and fonts);

@@ -464,6 +464,9 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null } = {}) {
       if (real.medium === "image" && !Array.isArray(real.images)) {
         fail("G6", at("images"), 'real.medium="image" requires an images array');
       }
+      if (real.tags !== undefined && (!Array.isArray(real.tags) || real.tags.some((t) => typeof t !== "string" || !t.trim()))) {
+        fail("G6", at("tags"), "real.tags must be an array of non-empty strings");
+      }
       if (real.medium === "html" && Buffer.byteLength(String(real.html || ""), "utf-8") > 400_000) {
         warn("G6", at("html"), "Real case HTML is over 400 KB; strip embedded images/fonts before embedding so the page stays light");
       }

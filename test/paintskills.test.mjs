@@ -274,6 +274,15 @@ test("Live case: several cases are accepted up to 3, direction choice is recorde
   const english = cases(1);
   english.cases[0].basis = ["Do these in order and fix every FAIL before moving on"];
   assert.ok(validateSkillIr(ir, { liveCase: english }).warnings.some((w) => w.gate === "G6" && w.message.includes("untranslated English sentence")));
+
+  // Optional tags for multi-case filtering.
+  const tagged = cases(2);
+  tagged.cases[0].tags = ["网页"];
+  tagged.cases[1].tags = ["海报"];
+  assert.equal(validateSkillIr(ir, { liveCase: tagged }).errors.filter((e) => e.gate === "G6").length, 0);
+  const badTags = cases(1);
+  badTags.cases[0].tags = "网页";
+  assert.ok(validateSkillIr(ir, { liveCase: badTags }).errors.some((e) => e.gate === "G6" && e.path === "liveCase.cases[0].tags"));
 });
 
 test("Builder + Card SVG + Gallery end-to-end build produces pure offline assets", async () => {
@@ -287,6 +296,11 @@ test("Builder + Card SVG + Gallery end-to-end build produces pure offline assets
       cardPath: join(tmp, "ui-taste-card.svg"),
     });
     assert.ok(built.bytes > 50_000);
+    const builtHtml = await readFile(built.outPath, "utf-8");
+    assert.ok(builtHtml.includes('id="tabCaseCount"'));
+    assert.ok(!builtHtml.includes('id="tabCasePill"'));
+    assert.ok(builtHtml.includes("data-rc-filter"));
+    assert.ok(builtHtml.indexOf('data-tab="tab-overview"') < builtHtml.indexOf('data-tab="tab-flow"'), "一眼看懂 should come before 怎么运转");
     const svgText = await readFile(built.cardOutPath, "utf-8");
     assert.ok(svgText.includes('viewBox="0 0 1200 520"'));
 
