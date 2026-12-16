@@ -1,0 +1,344 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "gallery-v11-demo",
+    "design_id": "gallery-v11-demo-design",
+    "name": "画廊索引演示 Skill",
+    "slug": "demo@gallery-v11",
+    "tagline": "T2.4c 画廊索引字段扩展验证样例：模板包 + 外置实战案例",
+    "category": "web",
+    "archetype": "template_pack",
+    "secondary_archetypes": [
+      "taste_filter"
+    ],
+    "tier": "pro",
+    "installs": 4200,
+    "installs_text": "4.2k",
+    "tags": [
+      "落地页",
+      "组件",
+      "品牌"
+    ],
+    "summary": "把设计系统变成可一键预览的主题模板包。",
+    "snapshot_date": "2026-12-17",
+    "token_budget": {
+      "entry": 150,
+      "full": 1400
+    },
+    "permissions": [
+      "read_fs"
+    ]
+  },
+  "env_toggles": [
+    {
+      "id": "with_case",
+      "label": "附带实战表现 (--with-case)",
+      "default": false,
+      "hint": "开启后展示外置存放的落地页成片与过程页。"
+    }
+  ],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_pick",
+        "stage": "process",
+        "kind": "script",
+        "label": "选模板",
+        "rules_preview": [
+          "先定版式再填内容"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": null
+      },
+      {
+        "id": "n_fill",
+        "stage": "process",
+        "kind": "llm",
+        "label": "套内容",
+        "rules_preview": [
+          "品牌令牌优先"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": null
+      },
+      {
+        "id": "n_check",
+        "stage": "process",
+        "kind": "script",
+        "label": "核验交付",
+        "rules_preview": [
+          "断行与对比度"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": null
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "n_pick",
+        "to": "n_fill"
+      },
+      {
+        "id": "e2",
+        "from": "n_fill",
+        "to": "n_check"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit",
+        "title": "用模板 01 生成落地页 (命中)",
+        "action_tag": "pick → fill → deliver",
+        "outcome": "hit",
+        "prompt": "用模板 01 给「山雾茶室」做一张落地页",
+        "context_files": [],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_pick",
+            "edge": null,
+            "action": "选定模板",
+            "detail": "确认版式与色板方向。"
+          },
+          {
+            "node": "n_fill",
+            "edge": "e1",
+            "action": "套入内容",
+            "detail": "按品牌令牌填充文案与图片。"
+          },
+          {
+            "node": "n_check",
+            "edge": "e2",
+            "action": "核验并交付",
+            "detail": "过断行与对比度检查后交付成片。"
+          }
+        ]
+      },
+      {
+        "id": "sc_miss",
+        "title": "要求写后端接口 (不触发)",
+        "action_tag": "未触发 · 旁路放行",
+        "outcome": "miss",
+        "prompt": "帮我写一个订单系统的 REST API",
+        "context_files": [],
+        "reject_short": "非页面模板需求 · 不触发",
+        "reject_reason": "目标请求与页面模板无关，超出本 Skill 作用域。",
+        "steps": [
+          {
+            "node": "n_pick",
+            "edge": null,
+            "action": "入口作用域判定",
+            "detail": "检测到请求不是页面模板任务。"
+          },
+          {
+            "node": "n_pick",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "触发未命中拦截盾牌 → 旁路放行",
+            "detail": "不强行套用模板。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "Skill 未触发",
+          "title": "旁路放行 · 避免误用"
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "先选模板、再套内容：两步把设计系统变成可交付的落地页。",
+    "what_it_does": [
+      {
+        "title": "按模板出页",
+        "body": "从 2 套模板里选一套，锁定版式与色板后生成落地页。"
+      }
+    ],
+    "how_to_use": [
+      {
+        "title": "选模板",
+        "body": "在模板图鉴里挑一套，把品牌令牌与文案填进提示词模板。"
+      }
+    ],
+    "quality_and_output": [
+      {
+        "title": "产物核验",
+        "body": "成片先过对比度与断行核验，再交付。"
+      }
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "rules",
+      "group_title": "红线与步骤",
+      "short_title": "规则",
+      "items": [
+        {
+          "code": "R-01",
+          "title": "红线一：先锁版式再动笔",
+          "severity": "gate",
+          "level": "redline",
+          "summary": "生成前必须声明使用的模板编号，禁止自由发挥版式。"
+        },
+        {
+          "code": "R-02",
+          "title": "红线二：品牌令牌优先于个人口味",
+          "severity": "gate",
+          "level": "redline",
+          "summary": "任何颜色与字体选择必须来自品牌令牌表，不得凭感觉新造。"
+        },
+        {
+          "code": "R-03",
+          "title": "红线三：禁止装饰性渐变堆叠",
+          "severity": "gate",
+          "level": "redline",
+          "summary": "渐变只允许出现在既有令牌定义的位置。"
+        },
+        {
+          "code": "R-04",
+          "title": "红线四：交付前必过断行检查",
+          "severity": "gate",
+          "level": "redline",
+          "summary": "390px 视口下出现断行即视为不合格，必须修正后交付。"
+        },
+        {
+          "code": "A-01",
+          "title": "建议：留白按 8pt 网格取值",
+          "severity": "rule",
+          "level": "advice",
+          "summary": "留白节奏建议对齐 8pt 网格，特殊场景可放宽。"
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "模板",
+      "plain": "提前定好的版式组合：栅格、色板与字体，选中即可复用。"
+    }
+  ],
+  "presets": {
+    "kind": "theme_swatches",
+    "tab_label": "风格图鉴",
+    "intro": "内置 2 套开箱即用的落地页模板，点选任意模板即可复制对应提示词。",
+    "filter_groups": [
+      "全部",
+      "浅色印刷",
+      "深色科技"
+    ],
+    "items": [
+      {
+        "id": "style-01",
+        "name": "模板 01 · 暖纸期刊",
+        "group": "浅色印刷",
+        "summary": "第 1 套落地页模板：纸感底面、衬线标题与克制的强调色。",
+        "tags": [
+          "浅色",
+          "演示"
+        ],
+        "swatches": [
+          "#ECEAE4",
+          "#FFFFFF",
+          "#1A1A1A",
+          "#8A2E1F"
+        ],
+        "thumb": null,
+        "command": null,
+        "standalone_usable": true,
+        "href": null,
+        "case_id": null,
+        "prompt_tpl": "请用模板 01 为我生成一张落地页。"
+      },
+      {
+        "id": "style-02",
+        "name": "模板 02 · 深色科技",
+        "group": "深色科技",
+        "summary": "第 2 套落地页模板：深色底面、单色强调与紧凑栅格。",
+        "tags": [
+          "深色",
+          "演示"
+        ],
+        "swatches": [
+          "#0B0E14",
+          "#131823",
+          "#F1F5F9",
+          "#38BDF8"
+        ],
+        "thumb": null,
+        "command": null,
+        "standalone_usable": true,
+        "href": null,
+        "case_id": null,
+        "prompt_tpl": "请用模板 02 为我生成一张落地页。"
+      }
+    ]
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "script_checked",
+      "label": "带产物核验脚本",
+      "evidence": "成片用对比度与断行脚本核验，2 套模板全部走同一核验清单。"
+    },
+    "token_cost": {
+      "tier": "light",
+      "label": "全程轻量",
+      "note": "常驻约 150 tok；按需读模板明细约 1400 tok。"
+    },
+    "setup": {
+      "tier": "local_script",
+      "label": "需本地脚本核验",
+      "requires": [
+        "Node.js 18+",
+        "Chrome（截图核验）",
+        "Node.js 18+"
+      ]
+    },
+    "highlight": "2 套模板即选即用，成片先过核验脚本再交付。",
+    "caveat": "只覆盖单页落地页，多页站点与本分层导航不在本 Skill 作用域内。",
+    "read_only": false
+  },
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "附带实战表现 (--with-case)",
+        "note": "在案例舞台中展示外置的落地页成片与过程页。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "真实外部页面引擎调用",
+        "where_documented": "本样例仅离线演示，不接外部引擎。"
+      }
+    ],
+    "live_case_status": "optional_attached"
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 900,
+        "tokens": 150
+      },
+      {
+        "path": "references/templates.md",
+        "role": "reference",
+        "bytes": 700,
+        "tokens": 350
+      }
+    ]
+  }
+}
