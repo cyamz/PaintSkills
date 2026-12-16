@@ -69,12 +69,15 @@ export async function buildTemplatesPage({
   const shellHtml = await readFile(shellPath, "utf-8");
   const themesCss = await readFile(resolve(rendererDir, "themes.css"), "utf-8");
 
-  // Optional module files: absent -> empty string, the page still compiles.
+  // Optional module files: absent -> empty string, the page still compiles. Only a missing file
+  // counts as absent — anything else (a directory where the file should be, no read permission)
+  // is a broken renderer and throws, like an unreadable shell does.
   const readOptional = async (name) => {
     try {
       return await readFile(resolve(rendererDir, name), "utf-8");
-    } catch {
-      return "";
+    } catch (err) {
+      if (err && err.code === "ENOENT") return "";
+      throw err;
     }
   };
   const presetsCss = await readOptional("presets.css");

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="{{THEME}}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{TITLE}}</title>
+  <!-- The remembered theme goes on before the first paint, so the page never flashes. -->
+  <script>(function(){try{var t=localStorage.getItem("paintskills_theme");if(/^(paper|archify|blueprint|swiss)$/.test(t||""))document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+  <style>{{CSS}}</style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-top pz-shell-top">
+      <a class="btn home-btn" href="{{HOME_HREF}}">{{HOME_LABEL}}</a>
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 18 18" fill="none">
+            <rect x="2" y="2" width="6" height="6" rx="1.2" fill="currentColor" />
+            <rect x="10" y="2" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.6" />
+            <rect x="2" y="10" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.6" />
+            <circle cx="13" cy="13" r="3" fill="currentColor" />
+          </svg>
+        </div>
+        <span class="brand-name">PaintSkills</span>
+        <a class="skill-badge pz-skill" id="pzSkill" hidden></a>
+      </div>
+      <div class="theme-switcher pz-themes" id="pzThemes" role="group" aria-label="视觉风格切换"></div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Until the module mounts, this one quiet line is all the page shows. -->
+    <div id="templatesHost">
+      <p class="pz-quiet">模板图鉴没有加载出来，请回到详情页的「模板图鉴」标签页查看。</p>
+    </div>
+  </main>
+
+  <footer class="page-foot pz-page-foot">
+    <span>模板、指令与出处均摘自 Skill 源文件</span>
+    <span>PaintSkills</span>
+  </footer>
+
+  <script>window.__PAINTSKILLS_DATA__ = {{DATA_JSON}};</script>
+  <script>{{JS}}</script>
+  <script>
+    (function () {
+      try {
+        var DATA = window.__PAINTSKILLS_DATA__, P = window.PaintPresets;
+        // Module absent (older build, files removed): the quiet line above stays, nothing throws.
+        if (!DATA || !P || typeof P.mountStandalone !== "function") return;
+        var meta = (DATA.ir && DATA.ir.meta) || {};
+        // Only a link the module's own URL lock accepts may be navigated to.
+        var page = (typeof P.safeUrl === "function" ? P.safeUrl(DATA.pageHref) : "") || "./index.html";
+        var badge = document.getElementById("pzSkill");
+        if (badge) {
+          badge.textContent = meta.name || meta.slug || "Skill";
+          badge.href = page;
+          badge.title = "回到详情页";
+          badge.hidden = false;
+        }
+        if (typeof P.mountThemes === "function") P.mountThemes(document.getElementById("pzThemes"), { theme: DATA.theme });
+        P.mountStandalone(document.getElementById("templatesHost"), (DATA.ir && DATA.ir.presets) || null, {
+          ir: DATA.ir,
+          // Back to the detail page, straight at the case this template was produced with.
+          navigate: function (tabId, id) { window.location.href = page + "#case=" + encodeURIComponent(id); },
+        });
+      } catch (e) {
+        console.error("[templates] 模板图鉴未能渲染：", e);
+      }
+    })();
+  </script>
+</body>
+</html>
