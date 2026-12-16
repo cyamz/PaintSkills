@@ -16,3 +16,19 @@ strict anti-slop rulebook):
 - Pick the dominant structural flow (`router`) for `flow.topology`.
 - Surface the secondary rules as `rules_preview` on the gate/filter node and
   document every single law completely inside Tab 3 (`catalog`).
+
+## Archetypes vs Topologies (v1.1)
+The seven capability archetypes (`meta.archetype`) and the four topologies
+(`flow.topology`) answer two different questions. Decide them independently:
+
+| | `meta.archetype` | `flow.topology` |
+| :--- | :--- | :--- |
+| Question it answers | What KIND of Skill is it, and what does the reader want to know first? | In what SHAPE does its work flow? |
+| Decides | first-screen emphasis, rule `level` guidance, the live-case stage | how the flow diagram is drawn |
+| Chosen with | `archetype-playbook.md` | the table above |
+
+They correlate only loosely. A `template_pack` can be a `router` (a hub that
+dispatches to each template) or a `pipeline` (pick → fill → verify). A
+`taste_filter` is usually drawn as `filter` but a heavy one with a real check
+script may be a `pipeline`. A `facilitator` is almost always a `loop`. Never
+infer one from the other, and never list a topology as an archetype.
