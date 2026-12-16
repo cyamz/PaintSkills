@@ -56,8 +56,9 @@ test("Built page carries the presets module: script before app.js (after the cas
     assert.ok(idx(MODULE_MARKER) > -1 && idx(MODULE_MARKER) < idx(APP_MARKER), "presets.js must precede app.js");
     assert.ok(idx("PaintSkills Case Stage") > -1 && idx("PaintSkills Case Stage") < idx(MODULE_MARKER), "…and follow case-stage.js");
     assert.ok(html.includes("window.PaintPresets.mount(host"), "host still mounts the module through the W2 contract");
-    // Only a closing tag can end the bundle early; the module must never write one.
-    assert.equal(count(html, "</script>"), 2, "no stray </script> inside the bundle");
+    // Only a closing tag can end the bundle early; the module must never write one. Three script
+    // elements since T2.1 put a theme-memory snippet into <head>: snippet, data, bundle.
+    assert.equal(count(html, "</script>"), 3, "no stray </script> inside the bundle");
     assert.ok(!/<\/?script/i.test(await source("presets.js")), "presets.js never spells out a script tag (not even in a comment)");
     assert.ok(!/<!--/.test(await source("presets.js")), "presets.js never opens an HTML comment (it would change how the parser reads the bundle)");
   });

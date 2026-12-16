@@ -9,13 +9,13 @@
   const LIVE_CASE = DATA.liveCase || null;
 
   const KIND_META = {
-    gate: { badge: "判断", title: "判断节点：在这里决定走哪条路", color: "var(--accent)" },
-    llm: { badge: "AI 思考", title: "由 AI 完成的步骤", color: "var(--accent)" },
+    gate: { badge: "判断", title: "判断节点：在这里决定走哪条路", color: "var(--accent-ink)" },
+    llm: { badge: "AI 思考", title: "由 AI 完成的步骤", color: "var(--accent-ink)" },
     script: { badge: "脚本", title: "由脚本自动完成", color: "var(--ok)" },
-    ref: { badge: "查资料", title: "查阅参考文件", color: "var(--accent)" },
-    human: { badge: "人来定", title: "需要人来确认", color: "var(--accent-2)" },
-    filter: { badge: "筛选", title: "过滤或筛选内容", color: "var(--accent)" },
-    ext: { badge: "可选", title: "可选的外部能力", color: "var(--accent-2)" },
+    ref: { badge: "查资料", title: "查阅参考文件", color: "var(--accent-ink)" },
+    human: { badge: "人来定", title: "需要人来确认", color: "var(--accent-2-ink)" },
+    filter: { badge: "筛选", title: "过滤或筛选内容", color: "var(--accent-ink)" },
+    ext: { badge: "可选", title: "可选的外部能力", color: "var(--accent-2-ink)" },
   };
 
   // Single source of truth: renderer/builtin-glossary.json, injected by the builder.
@@ -83,8 +83,98 @@
       .replace(/"/g, "&quot;");
   }
 
+  // ---- v1.1 host: navigation, theme memory, URL lock (T2.1) ----
+  const THEME_KEY = "paintskills_theme";
+  const THEMES = ["paper", "archify", "blueprint", "swiss"];
+  // Short ids as they appear in the address bar (#tab=case); the panels are `tab-<id>`.
+  const TAB_IDS = ["overview", "flow", "rules", "presets", "case", "disclosure"];
+  const ARCHETYPE = {
+    taste_filter: "审美滤镜", template_pack: "多模板库", skill_suite: "套件总纲", media_gen: "图像视频生成",
+    audit_critique: "评审诊断", tool_bridge: "工具流桥接", facilitator: "访谈引导",
+  };
+  const CATEGORY = {
+    taste: "品味与原则", web: "网页落地页", mobile: "移动端", systems: "界面系统", typecolor: "字体色彩",
+    brand: "品牌 Logo", print: "海报图文", image: "图像空间", motion: "动效演示", critique: "评审重构",
+    tools: "工具流", coding: "开发工程", data: "数据", workflow: "工作流", writing: "写作",
+    automation: "自动化", other: "其他",
+  };
+  // [id, filter label, card badge] — in default sort order: redlines and machine checks first.
+  const RULE_LEVELS = [["redline", "红线禁令", "红线"], ["checked", "机检项", "机检"], ["required", "必做", "必做"], ["advice", "建议", "建议"]];
+  const RIGOR_TIERS = ["principles_only", "structured_rules", "script_checked", "verified_loop"];
+  const RIGOR_CAPTION = { principles_only: "仅原则", structured_rules: "结构化规则", script_checked: "带机检脚本", verified_loop: "自检闭环" };
+  const TOKEN_TIERS = ["light", "medium", "heavy"];
+  const TOKEN_CAPTION = { light: "轻", medium: "中", heavy: "重" };
+  const SETUP_CAPTION = { zero_dep: "零依赖", local_script: "需本地脚本", script_or_browser: "需浏览器或媒体引擎", external_service: "需外部服务" };
+  const HEX = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+
+  function text(v) { return typeof v === "string" ? v : v == null ? "" : String(v); }
+  function norm(v) { return text(v).replace(/\s+/g, " ").trim(); }
+  function strList(v) { return Array.isArray(v) ? v.filter((x) => typeof x === "string" && x.trim()) : []; }
+  // Table lookup keyed by data: "constructor" / "__proto__" must miss instead of finding a function.
+  function pick(table, key) {
+    return typeof key === "string" && Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
+  }
+
+  const URL_CTRL = /[\u0000-\u001f\u007f]/;
+  const URL_JUNK = /["<>`]/;
+  // Fail closed, never repair. The WHATWG parser reads a leading "\" as "/", so "\/\/host" and
+  // "/\/host" would become cross-origin; a quote in the address becomes a garbage link.
+  function safeUrl(u) {
+    if (typeof u !== "string") return "";
+    const s = u.trim();
+    const c0 = s.charAt(0);
+    if (!s || URL_CTRL.test(s) || URL_JUNK.test(s) || c0 === "/" || c0 === "\\") return "";
+    const m = /^([a-z][a-z0-9+.-]*):/i.exec(s);
+    if (!m) return s;
+    const scheme = m[1].toLowerCase();
+    return scheme === "http" || scheme === "https" || scheme === "mailto" ? s : "";
+  }
+  // Pictures may additionally be data: URIs, but only the image kind.
+  function safePic(u) {
+    if (typeof u !== "string") return "";
+    const s = u.trim();
+    return /^data:image\//i.test(s) && !URL_CTRL.test(s) ? s : safeUrl(s);
+  }
+  // Schema numbers are numbers; "36697" in quotes is malformed data, not a number.
+  function num(v) {
+    return typeof v === "number" && Number.isFinite(v) ? v : NaN;
+  }
+
+  // "#tab=case&case=night", "#case=night" and "#tab=rules" all parse; anything else is ignored.
+  function parseHash(hash) {
+    const out = { tab: "", case: "" };
+    let raw = text(hash);
+    if (raw.charAt(0) === "#") raw = raw.slice(1);
+    if (!raw || raw.length > 2000) return out;
+    for (const part of raw.split("&")) {
+      const i = part.indexOf("=");
+      if (i <= 0) continue;
+      const key = part.slice(0, i).trim().toLowerCase();
+      if ((key !== "tab" && key !== "case") || out[key]) continue;
+      let val = part.slice(i + 1).trim().replace(/\+/g, " ");
+      try { val = decodeURIComponent(val); } catch { val = ""; }
+      if (val) out[key] = val.slice(0, 200);
+    }
+    return out;
+  }
+
+  // A rule's enforcement level; anything missing or unknown reads as plain advice.
+  function ruleLevel(item) {
+    const l = text(item && item.level).trim().toLowerCase();
+    return RULE_LEVELS.some(([id]) => id === l) ? l : "advice";
+  }
+  function ruleRank(level) {
+    const i = RULE_LEVELS.findIndex(([id]) => id === level);
+    return i < 0 ? RULE_LEVELS.length : i;
+  }
+  // What a level pill counts: exactly the rules filterRules() shows for that level.
+  function levelCount(items, level) {
+    return items.filter((r) => r.level === level).length;
+  }
+
   // Runtime state
-  const envState = {};
+  // Toggle ids come from the data; a null-prototype object keeps an id like "__proto__" ordinary.
+  const envState = Object.create(null);
   (IR.env_toggles || []).forEach((t) => {
     envState[t.id] = Boolean(t.default);
   });
@@ -103,11 +193,16 @@
     realTag: "",
     realTab: "brief",
     ruleGroup: "all",
+    ruleLevel: "all",
     ruleQuery: "",
     auditPri: "all",
     auditQuery: "",
+    tab: "overview",
   };
 
+  // The case stage's { show(caseId) } handle, kept from renderLiveCaseTab() so that
+  // navigate() and the address bar can pick a case without reaching into the module's DOM.
+  let caseStageShow = null;
   const nodeBoxMap = new Map((LAYOUT.nodes || []).map((n) => [n.id, n]));
 
   function matchesEnv(cond) {
@@ -123,20 +218,108 @@
     setTimeout(() => t.classList.remove("show"), 1800);
   }
 
-  function copyText(text) {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      document.execCommand("copy");
-      showToast("已复制到剪贴板");
-    } catch {
-      showToast("复制失败，请手动复制");
+  function copyText(value, done) {
+    const finish = (ok) => {
+      showToast(ok ? "已复制到剪贴板" : "复制失败，请手动复制");
+      if (typeof done === "function") done(ok);
+    };
+    // Same two roads as the modules: the async Clipboard API, then a hidden textarea.
+    const legacy = () => {
+      const ta = document.createElement("textarea");
+      const prev = document.activeElement;
+      ta.value = value;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch { ok = false; }
+      document.body.removeChild(ta);
+      if (prev && typeof prev.focus === "function") prev.focus({ preventScroll: true });
+      finish(ok);
+    };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(value).then(() => finish(true), legacy);
+    } else {
+      legacy();
     }
-    document.body.removeChild(ta);
+  }
+
+  // ---- Tabs: one door for clicks, the address bar and the modules' navigate() ----
+  // The router takes the document-like objects it touches, so the routing logic can be driven
+  // against a fake in tests; the app builds exactly one with the real ones.
+  function createTabRouter(env) {
+    const doc = env.document;
+    const win = env.window;
+    const showCase = typeof env.showCase === "function" ? env.showCase : () => false;
+
+    function tabButton(tabId) {
+      if (!TAB_IDS.includes(tabId)) return null;
+      const btn = doc.querySelector(`.main-tab[data-tab="tab-${tabId}"]`);
+      return btn && !btn.hidden ? btn : null;
+    }
+
+    function writeHash(tabId, caseId) {
+      const h = "#tab=" + tabId + (tabId === "case" && caseId ? "&case=" + encodeURIComponent(caseId) : "");
+      try { win.history.replaceState(null, "", h); } catch { /* 个别环境不允许改地址：地址栏只是锦上添花 */ }
+    }
+
+    function activateTab(tabId, opts = {}) {
+      const btn = tabButton(tabId);
+      if (!btn) return false;
+      doc.querySelectorAll(".main-tab").forEach((t) => {
+        const on = t === btn;
+        t.classList.toggle("active", on);
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+      });
+      doc.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === btn.dataset.tab));
+      // 切到一个更短的标签页时浏览器会停在原来的滚动位置，读者看到的是页面中段。
+      if (win.scrollY > 0) win.scrollTo(0, 0);
+      if (opts.hash !== false) writeHash(tabId, opts.caseId);
+      if (typeof env.onChange === "function") env.onChange(tabId);
+      return true;
+    }
+
+    // navigate("case", "night") = the case tab, that case selected. Unknown or hidden tabs: no-op.
+    function navigate(tabId, caseId) {
+      if (!activateTab(tabId, { caseId })) return false;
+      return caseId ? Boolean(showCase(caseId)) : true;
+    }
+
+    function applyHash() {
+      const h = parseHash(win.location.hash);
+      // A tab named in the address decides, even when this page does not have it: #tab=presets&case=x
+      // means the same on every page. Only a bare #case=<id> asks for the case tab.
+      const tab = h.tab ? (tabButton(h.tab) ? h.tab : "") : (h.case && tabButton("case") ? "case" : "");
+      if (!tab) return false;
+      activateTab(tab, { hash: false });
+      // A case id only means something on the case tab (#tab=presets&case=x is not a case request).
+      if (h.case && tab === "case") showCase(h.case);
+      return true;
+    }
+
+    return { tabButton, activateTab, navigate, applyHash };
+  }
+  // The app's one router: the real document and window, and the case stage's show() once mounted.
+  const tabs = createTabRouter({
+    document,
+    window,
+    showCase: (id) => Boolean(caseStageShow && caseStageShow(id)),
+    onChange: (tabId) => {
+      hideNodePop();
+      state.tab = tabId;
+    },
+  });
+
+  function setTheme(id, remember = true) {
+    if (!THEMES.includes(id)) return;
+    document.documentElement.setAttribute("data-theme", id);
+    document.querySelectorAll("[data-theme-set]").forEach((b) => b.classList.toggle("active", b.dataset.themeSet === id));
+    if (remember) {
+      try { localStorage.setItem(THEME_KEY, id); } catch { /* 隐私模式 / file:// 下可能禁写 */ }
+    }
   }
 
   function openDrawer(keyOrRef) {
@@ -249,21 +432,34 @@
   }
 
   // ---- Header Hydration ----
+  // Case count with the same rule the case stage uses (v1.1 cases[] first), so the tab badge
+  // never disagrees with what the stage shows.
+  function caseCount() {
+    if (!LIVE_CASE) return 0;
+    const stage = window.PaintCaseStage;
+    if (stage && typeof stage.normalizeCases === "function") {
+      const list = stage.normalizeCases(LIVE_CASE);
+      if (Array.isArray(list)) return list.length;
+    }
+    return realCaseList().length;
+  }
+
   function hydrateHeader() {
     document.getElementById("hdrSkillBadge").textContent = IR.meta?.slug || IR.meta?.name || "Skill";
     document.getElementById("hdrTagline").textContent = IR.meta?.tagline || "";
-    const currentTheme = document.documentElement.getAttribute("data-theme") || "paper";
+    setTheme(document.documentElement.getAttribute("data-theme") || "paper", false);
     document.querySelectorAll("[data-theme-set]").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.themeSet === currentTheme);
-      btn.addEventListener("click", () => {
-        document.documentElement.setAttribute("data-theme", btn.dataset.themeSet);
-        document.querySelectorAll("[data-theme-set]").forEach((b) => b.classList.toggle("active", b === btn));
-      });
+      btn.addEventListener("click", () => setTheme(btn.dataset.themeSet));
     });
+
+    // build-batch knows which group page sent the reader here (T2.4b); a lone build has no label.
+    const home = document.getElementById("homeBtn");
+    const homeLabel = norm(DATA.buildMeta?.homeLabel);
+    if (home && homeLabel) home.textContent = homeLabel;
 
     const tabCaseCount = document.getElementById("tabCaseCount");
     if (tabCaseCount) {
-      const n = realCaseList().length;
+      const n = caseCount();
       tabCaseCount.textContent = n ? String(n) : "";
       tabCaseCount.classList.toggle("show", n > 0);
       tabCaseCount.title = n ? `${n} 个实际案例` : "";
@@ -298,7 +494,7 @@
 
     const nodesMarkup = (LAYOUT.nodes || [])
       .map((n, idx) => {
-        const km = KIND_META[n.kind] || KIND_META.llm;
+        const km = pick(KIND_META, n.kind) || KIND_META.llm;
         const sub = (n.rules_preview && n.rules_preview[0]) || n.sublabel || "";
         const numPrefix = n.requires_env ? `可选 · ${n.requires_env.toUpperCase()}` : `${String(idx + 1).padStart(2, "0")} · ${km.badge}`;
         return `
@@ -352,8 +548,53 @@
     `;
 
     svg.querySelectorAll(".svg-node").forEach((el) => {
-      el.addEventListener("click", () => openDrawer(el.dataset.node));
+      el.addEventListener("click", () => {
+        hideNodePop();
+        openDrawer(el.dataset.node);
+      });
+      // The node body keeps its 18-character preview; the full rules show on hover.
+      el.addEventListener("mouseenter", () => showNodePop(el));
+      el.addEventListener("mouseleave", hideNodePop);
     });
+  }
+
+  // ---- Node hover card: the node's full rules_preview + where they come from ----
+  function hideNodePop() {
+    const pop = document.getElementById("nodePop");
+    if (pop) pop.hidden = true;
+  }
+
+  function showNodePop(el) {
+    const pop = document.getElementById("nodePop");
+    const n = nodeBoxMap.get(el.dataset.node);
+    const col = el.closest(".svg-canvas-col");
+    if (!pop || !n || !col) return;
+    const km = pick(KIND_META, n.kind) || KIND_META.llm;
+    const rules = strList(n.rules_preview).map(norm).filter(Boolean);
+    const file = n.source_ref && typeof n.source_ref.file === "string" ? n.source_ref.file : "";
+    const lines = Array.isArray(n.source_ref?.lines) ? n.source_ref.lines.map(Number) : [];
+    const src = file && lines.length === 2 && lines.every(Number.isFinite)
+      ? `${file} · L${lines[0]}–L${lines[1]}`
+      : file;
+    pop.innerHTML = `
+      <strong class="np-title">${esc(n.label)}</strong>
+      <span class="np-kind">${esc(km.title)}</span>
+      ${rules.length
+        ? `<ul class="np-rules">${rules.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>`
+        : `<p class="np-none">这个节点没有单独的规则条目。</p>`}
+      ${src ? `<span class="np-src mono">${esc(src)}</span>` : ""}
+      <span class="np-hint">点击节点可以看原文 ›</span>
+    `;
+    pop.hidden = false;
+    // Below the node, centred on it, and always inside the column (the column clips overflow).
+    const c = col.getBoundingClientRect();
+    const b = el.getBoundingClientRect();
+    const p = pop.getBoundingClientRect();
+    const left = Math.max(8, Math.min(b.left - c.left + col.scrollLeft + b.width / 2 - p.width / 2, col.scrollLeft + c.width - p.width - 8));
+    let top = b.bottom - c.top + col.scrollTop + 10;
+    if (top + p.height > col.scrollTop + c.height - 8) top = Math.max(8, b.top - c.top + col.scrollTop - p.height - 10);
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
   }
 
   // ---- Tab 1 Rendering ----
@@ -596,7 +837,7 @@
       .map((f) => `
         <button class="file-chip" data-open-src="${esc(f)}">
           <span class="mono">${esc(f)}</span>
-          <span style="font-size:11px;color:var(--accent);">查看 ›</span>
+          <span style="font-size:11px;color:var(--accent-ink);">查看 ›</span>
         </button>
       `)
       .join("");
@@ -656,34 +897,36 @@
     if (el) el.hidden = hidden;
   }
 
+  // ---- Source strip: install command, outbound links, badges, and one quiet provenance badge ----
   function renderSourceStrip() {
     const m = IR.meta || {};
     const host = document.getElementById("sourceStrip");
-    const install = m.install || "";
+    const install = norm(m.install);
+    const url = safeUrl(m.url);
+    const gh = safeUrl(m.gh);
     const links = [];
-    if (m.url) links.push(`<a class="source-link" href="${esc(m.url)}" target="_blank" rel="noopener">skills.sh 页面 ↗</a>`);
-    if (m.gh) links.push(`<a class="source-link" href="${esc(m.gh)}" target="_blank" rel="noopener">GitHub 仓库 ↗</a>`);
+    if (url) links.push(`<a class="source-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">skills.sh 页面 ↗</a>`);
+    if (gh) links.push(`<a class="source-link" href="${esc(gh)}" target="_blank" rel="noopener noreferrer">GitHub 仓库 ↗</a>`);
     links.push(`<a class="source-link" data-open-real-source href="#">看源文件原文 ↗</a>`);
     const badges = [];
-    if (m.tier) badges.push(`<span class="tag tag-accent">${esc(m.tier)}</span>`);
-    if (m.installs_text) badges.push(`<span class="tag">${esc(m.installs_text)} 次安装</span>`);
-    (m.tags || []).forEach((t) => badges.push(`<span class="tag">${esc(t)}</span>`));
-    (m.labels || []).forEach((t) => badges.push(`<span class="tag">${esc(t)}</span>`));
-    // 说清本页的来历：读的是源文件，写出来的是 AI 的解读
-    badges.unshift(`<span class="tag tag-warn">本页由 AI 依据源文件解读生成·非原文</span>`);
+    if (norm(m.tier)) badges.push(`<span class="tag tag-accent">${esc(norm(m.tier))}</span>`);
+    if (norm(m.installs_text)) badges.push(`<span class="tag">${esc(norm(m.installs_text))} 次安装</span>`);
+    strList(m.tags).forEach((t) => badges.push(`<span class="tag">${esc(t)}</span>`));
+    strList(m.labels).forEach((t) => badges.push(`<span class="tag">${esc(t)}</span>`));
 
-    if (!install && !links.length && !badges.length) {
-      host.hidden = true;
-      return;
-    }
     host.hidden = false;
     host.innerHTML = `
       <div class="source-main">
-        <div class="provenance-line">①–⑤ 五页都是 AI 读源技能文件后的改写，<strong>不是原文</strong>；③ 规则清单每条都标了源文件行号，可点开核对。</div>
         ${install ? `<div class="install-line"><span class="install-code">${esc(install)}</span><button class="btn" data-copy="${esc(install)}">复制安装命令</button></div>` : ""}
-        ${links.length ? `<div class="source-links">${links.join("")}</div>` : ""}
+        <div class="source-links">${links.join("")}</div>
       </div>
-      ${badges.length ? `<div class="source-badges">${badges.join("")}</div>` : ""}
+      <div class="source-badges">
+        ${badges.join("")}
+        <div class="pv">
+          <button class="pv-badge" type="button" data-pv-toggle aria-expanded="false" title="本页的来历">ⓘ AI 解读</button>
+          <div class="pv-note" role="note">①–⑤ 五页都是 AI 读源技能文件后的改写，<strong>不是原文</strong>；③ 规则清单每条都标了源文件行号，可点开核对。</div>
+        </div>
+      </div>
     `;
     const realLink = host.querySelector("[data-open-real-source]");
     if (realLink) {
@@ -699,6 +942,304 @@
         });
       });
     }
+  }
+
+  // ---- Verdict strip (v1.1): four fact cells + highlight vs caveat ----
+  // Pure: every cell is left out when its data is missing, so a v1.0 IR yields no cells at all.
+  function verdictCells(ir) {
+    const m = ir?.meta || {};
+    const v = ir?.verdict || {};
+    const cells = [];
+    const arch = pick(ARCHETYPE, m.archetype);
+    if (arch) {
+      const tags = [];
+      const cat = pick(CATEGORY, m.category);
+      if (cat) tags.push(cat);
+      if (norm(m.tier)) tags.push(norm(m.tier));
+      if (norm(m.installs_text)) tags.push(`${norm(m.installs_text)} 次安装`);
+      strList(m.secondary_archetypes).forEach((s) => { const a = pick(ARCHETYPE, s); if (a) tags.push(`兼 ${a}`); });
+      cells.push({ id: "archetype", label: "能力原型", value: arch, tags });
+    }
+    const rigor = v.rigor || {};
+    if (RIGOR_TIERS.includes(rigor.tier) && norm(rigor.label)) {
+      cells.push({ id: "rigor", label: "规则硬核度", tier: rigor.tier, caption: RIGOR_CAPTION[rigor.tier], value: norm(rigor.label), note: norm(rigor.evidence) });
+    }
+    const entry = num(m.token_budget?.entry);
+    const full = num(m.token_budget?.full);
+    const tc = v.token_cost || {};
+    if (Number.isFinite(entry) && Number.isFinite(full) && TOKEN_TIERS.includes(tc.tier)) {
+      const note = norm(tc.note);
+      cells.push({
+        id: "token", label: "上下文负担", tier: tc.tier, caption: TOKEN_CAPTION[tc.tier],
+        value: norm(tc.label), entry, full,
+        note: `入口 ${fmtTok(entry)} tok · 全量 ${fmtTok(full)} tok${note ? "。" + note : ""}`,
+      });
+    }
+    const setup = v.setup || {};
+    const setupCaption = pick(SETUP_CAPTION, setup.tier);
+    if (setupCaption && norm(setup.label)) {
+      cells.push({
+        id: "setup", label: "开箱门槛", tier: setup.tier, caption: setupCaption, value: norm(setup.label),
+        requires: [...new Set(strList(setup.requires).map(norm).filter(Boolean))].slice(0, 6),
+        readOnly: v.read_only === true,
+        modifies: v.read_only !== true && m.archetype === "audit_critique",
+      });
+    }
+    return { cells, highlight: norm(v.highlight), caveat: norm(v.caveat) };
+  }
+
+  function fmtTok(n) {
+    return Number.isFinite(n) ? String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",") : "";
+  }
+
+  // Shape icons for the four rigor tiers: the tier is readable without colour.
+  function rigorIcon(tier) {
+    const open = '<svg class="vd-ico" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" focusable="false">';
+    if (tier === "principles_only") return `${open}<circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
+    if (tier === "structured_rules") return `${open}<rect x="2.6" y="2.6" width="8.8" height="8.8" rx="1" fill="currentColor"/></svg>`;
+    if (tier === "script_checked") return `${open}<rect x="2" y="2" width="10" height="10" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 7.2l1.9 1.9 3.2-3.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    if (tier === "verified_loop") return `${open}<circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="7" cy="7" r="2" fill="currentColor"/></svg>`;
+    return "";
+  }
+
+  // The strip's markup, or "" when the IR has nothing to judge (every v1.0 page).
+  function verdictHtml(ir) {
+    const { cells, highlight, caveat } = verdictCells(ir);
+    if (!cells.length && !highlight && !caveat) return "";
+    const html = cells.map((c) => {
+      let body = "";
+      if (c.id === "archetype") {
+        body = c.tags.length ? `<div class="vd-tags">${c.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : "";
+      } else if (c.id === "rigor") {
+        // The tier tag repeats the icon's meaning; it is dropped when the label already says it.
+        body = `${c.caption !== c.value ? `<span class="tag vd-tier">${esc(c.caption)}</span>` : ""}${c.note ? `<p class="vd-note">${esc(c.note)}</p>` : ""}`;
+      } else if (c.id === "token") {
+        const lit = TOKEN_TIERS.indexOf(c.tier) + 1;
+        body = `<span class="vd-bar" role="img" aria-label="上下文负担：${esc(c.caption)}">${TOKEN_TIERS.map((t, i) => `<i class="${i < lit ? "is-on" : ""}"></i>`).join("")}</span>
+          <p class="vd-note">${esc(c.note)}</p>`;
+      } else if (c.id === "setup") {
+        body = `<div class="vd-tags">${c.caption !== c.value ? `<span class="tag vd-tier">${esc(c.caption)}</span>` : ""}${c.readOnly ? `<span class="tag vd-ro">${shieldIcon()}只读安全</span>` : ""}${c.modifies ? `<span class="tag vd-write">${warnIcon()}会修改代码</span>` : ""}</div>
+          ${c.requires.length ? `<div class="vd-req">${c.requires.map((r) => `<span class="vd-chip">${esc(r)}</span>`).join("")}</div>` : ""}`;
+      }
+      return `<div class="vd-cell vd-${c.id}"><span class="vd-kicker">${esc(c.label)}</span><strong class="vd-value">${c.id === "rigor" ? rigorIcon(c.tier) : ""}${esc(c.value)}</strong>${body}</div>`;
+    }).join("");
+    const pair = highlight || caveat
+      ? `<div class="vd-pair">
+          ${highlight ? `<p class="vd-good"><span class="vd-mark">✓ 亮点</span><span>${esc(highlight)}</span></p>` : ""}
+          ${caveat ? `<p class="vd-warn"><span class="vd-mark">! 注意</span><span>${esc(caveat)}</span></p>` : ""}
+        </div>`
+      : "";
+    return `<div class="vd-grid">${html}</div>${pair}`;
+  }
+
+  function renderVerdictStrip() {
+    const host = document.getElementById("verdictStrip");
+    const html = verdictHtml(IR);
+    host.hidden = !html;
+    host.innerHTML = html;
+  }
+
+  function shieldIcon() {
+    return '<svg class="vd-ico" viewBox="0 0 14 14" width="12" height="12" aria-hidden="true" focusable="false"><path d="M7 1.4l4.6 1.7v3.4c0 2.9-1.9 5-4.6 6.1-2.7-1.1-4.6-3.2-4.6-6.1V3.1z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M4.8 6.9l1.6 1.6 2.8-3.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  function warnIcon() {
+    return '<svg class="vd-ico" viewBox="0 0 14 14" width="12" height="12" aria-hidden="true" focusable="false"><path d="M7 1.8l5.6 10.1H1.4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M7 5.4v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="7" cy="10.2" r=".9" fill="currentColor"/></svg>';
+  }
+
+  // ---- Hero preview card: the effect at a glance, or the first presets ----
+  // The card's markup, or "" when there is nothing to show (no hero case and no presets).
+  function heroHtml(ir, liveCase) {
+    const hero = liveCase && liveCase.hero_preview ? liveCase.hero_preview : null;
+    const caseId = norm(hero?.case_id);
+    const presets = Array.isArray(ir.presets?.items) ? ir.presets.items.filter(Boolean) : [];
+    if (caseId) {
+      const thumb = safePic(hero.thumb);
+      const metric = norm(hero.metric_highlight);
+      const summary = norm(hero.summary);
+      return `
+        <div class="card hv-card">
+          <div class="hv-thumb${thumb ? "" : " is-blank"}">
+            ${thumb
+              ? `<img src="${esc(thumb)}" alt="${esc(norm(ir.meta?.name) || "Skill")} 实战案例缩略图" loading="lazy" decoding="async">`
+              : neutralFrame()}
+          </div>
+          <div class="hv-body">
+            <span class="hv-kicker">效果一瞥</span>
+            ${metric ? `<strong class="hv-metric">${esc(metric)}</strong>` : ""}
+            ${summary ? `<p class="hv-summary">${esc(summary)}</p>` : ""}
+            <button class="btn btn-primary" type="button" data-go-tab="case" data-go-case="${esc(caseId)}">查看完整实战与对比 →</button>
+          </div>
+        </div>`;
+    }
+    if (presets.length) {
+      return `
+        <div class="card hv-presets">
+          <span class="hv-kicker">效果一瞥 · 内置模板</span>
+          <div class="hv-row">${presets.slice(0, 4).map((item) => miniPreset(item, ir.presets.kind)).join("")}</div>
+          <button class="btn" type="button" data-go-tab="presets">浏览全部 ${presets.length} 个模板 →</button>
+        </div>`;
+    }
+    return "";
+  }
+
+  function renderHeroCard() {
+    const host = document.getElementById("heroCard");
+    const html = heroHtml(IR, LIVE_CASE);
+    host.hidden = !html;
+    host.innerHTML = html;
+  }
+
+  // An abstract page frame in the theme's own colours: stands in for a missing hero thumbnail.
+  function neutralFrame() {
+    return `<svg class="hv-frame" viewBox="0 0 160 100" aria-hidden="true" focusable="false">
+      <rect x="8" y="8" width="144" height="84" rx="4" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.4"/>
+      <rect x="18" y="20" width="46" height="7" rx="2" fill="currentColor" fill-opacity=".55"/>
+      <rect x="18" y="34" width="94" height="4" rx="2" fill="currentColor" fill-opacity=".28"/>
+      <rect x="18" y="43" width="80" height="4" rx="2" fill="currentColor" fill-opacity=".28"/>
+      <rect x="18" y="58" width="30" height="11" rx="2" fill="currentColor" fill-opacity=".75"/>
+      <rect x="112" y="20" width="30" height="49" rx="2" fill="currentColor" fill-opacity=".14"/>
+    </svg>`;
+  }
+
+  // A thumb-sized tile for the hero row. The wireframe comes from the presets module when it is
+  // there; nothing here reaches into that module's DOM.
+  function miniPreset(item, kind) {
+    const name = norm(item?.name) || "模板";
+    const label = `<span class="hv-name">${esc(name)}</span>`;
+    let art = "";
+    if (kind === "theme_swatches") {
+      const hex = strList(item?.swatches).map((s) => s.trim()).filter((s) => HEX.test(s)).slice(0, 5);
+      art = hex.length ? `<span class="hv-sw">${hex.map((h) => `<i style="background:${h}"></i>`).join("")}</span>` : "";
+    } else if (kind === "subskill_matrix") {
+      const cmd = norm(item?.command);
+      art = cmd ? `<code class="hv-cmd">${esc(cmd)}</code>` : "";
+    } else {
+      const thumb = safePic(item?.thumb);
+      const wire = typeof item?.wireframe === "string" ? item.wireframe : "";
+      const svg = window.PaintPresets && typeof window.PaintPresets.wireframeSvg === "function" ? window.PaintPresets.wireframeSvg(wire) : "";
+      art = thumb
+        ? `<img src="${esc(thumb)}" alt="" loading="lazy" decoding="async">`
+        : (svg || `<span class="hv-blank"></span>`);
+    }
+    return `<button class="hv-tile" type="button" data-go-tab="presets" title="打开模板图鉴"><span class="hv-art">${art}</span>${label}</button>`;
+  }
+
+  // ---- Archetype blocks: only the three the spec names. Each returns "" when it does not apply. ----
+  // tool_bridge: the pre-flight checklist on top of "怎么用才对".
+  function preflightHtml(ir) {
+    const requires = [...new Set(strList(ir.verdict?.setup?.requires).map(norm).filter(Boolean))];
+    const perms = [...new Set(strList(ir.meta?.permissions).map(norm).filter(Boolean))];
+    const deps = norm(ir.overview?.deps);
+    if (ir.meta?.archetype !== "tool_bridge" || (!requires.length && !perms.length && !deps)) return "";
+    return `
+      <div class="pf-head"><span class="tag tag-accent">前置环境检查单</span><span class="pf-hint">出发前先确认，缺一项它就跑不起来</span></div>
+      ${requires.length ? `<ul class="pf-items">${requires.map((r) => `<li><span class="pf-box" aria-hidden="true"></span><span>${esc(r)}</span></li>`).join("")}</ul>` : ""}
+      ${perms.length ? `<div class="pf-perms"><span class="pf-sub">会用到的权限</span>${perms.map((p) => `<span class="tag">${esc(p)}</span>`).join("")}</div>` : ""}
+      ${deps ? `<p class="pf-deps">${esc(deps)}</p>` : ""}`;
+  }
+
+  function renderPreflight() {
+    const host = document.getElementById("preflight");
+    const html = preflightHtml(IR);
+    host.hidden = !html;
+    host.innerHTML = html;
+  }
+
+  // skill_suite: the sub-skill stages in use order, right under "它是干嘛的".
+  function suiteNavHtml(ir) {
+    const p = ir.presets;
+    const items = Array.isArray(p?.items) ? p.items.filter(Boolean) : [];
+    if (ir.meta?.archetype !== "skill_suite" || !items.length) return "";
+    const declared = strList(p.filter_groups).map(norm).filter(Boolean);
+    const counts = new Map();
+    items.forEach((it) => {
+      const g = norm(it?.group) || OTHER;
+      counts.set(g, (counts.get(g) || 0) + 1);
+    });
+    // Declared order first, then groups met but not declared, 其他 always last.
+    const order = [...declared.filter((g) => counts.has(g)), ...[...counts.keys()].filter((g) => !declared.includes(g) && g !== OTHER)];
+    if (counts.has(OTHER)) order.push(OTHER);
+    return `
+      <span class="sq-kicker">子技能阶段导览</span>
+      <div class="sq-row">${order.map((g, i) => `
+        <button class="sq-step" type="button" data-go-tab="presets" title="打开${esc(norm(p.tab_label) || "模板图鉴")}">
+          <b class="mono">${String(i + 1).padStart(2, "0")}</b>
+          <span>${esc(g)}</span>
+          <span class="sq-n mono">${counts.get(g)}</span>
+        </button>`).join("")}
+      </div>`;
+  }
+
+  function renderSuiteNav() {
+    const host = document.getElementById("suiteNav");
+    const html = suiteNavHtml(IR);
+    host.hidden = !html;
+    host.innerHTML = html;
+  }
+
+  const OTHER = "其他";
+
+  // audit_critique: the read / write boundary on top, plus the review dimensions.
+  function boundaryHtml(ir) {
+    if (ir.meta?.archetype !== "audit_critique") return "";
+    const ro = ir.verdict?.read_only === true;
+    const groups = (Array.isArray(ir.catalog) ? ir.catalog : []).filter((g) => g && Array.isArray(g.items) && g.items.length && norm(g.group_title));
+    return `
+      <div class="bb-main ${ro ? "is-ro" : "is-write"}">
+        <span class="bb-badge">${ro ? `${shieldIcon()}只读安全` : `${warnIcon()}会修改代码`}</span>
+        <p>${ro ? "这个 Skill 只读你的文件：给出评审意见和诊断，不改动任何代码。" : "这个 Skill 会直接改写你的文件：先看它的规则清单，并用版本管理留好退路。"}</p>
+      </div>
+      ${groups.length ? `
+        <div class="bb-dims">
+          <span class="bb-kicker">检查维度</span>
+          ${groups.map((g) => `<button class="bb-dim" type="button" data-rule-group="${esc(g.group_id)}" title="在规则清单里只看这一组">${esc(g.short_title || g.group_title)} <span class="mono">${g.items.length}</span></button>`).join("")}
+        </div>` : ""}`;
+  }
+
+  function renderBoundaryBar() {
+    const host = document.getElementById("boundaryBar");
+    const html = boundaryHtml(IR);
+    host.hidden = !html;
+    host.classList.toggle("is-write", Boolean(html) && IR.verdict?.read_only !== true);
+    host.innerHTML = html;
+  }
+
+  // related / forks: strings, or { id, name, note, href }. Only a href that survives safeUrl links.
+  function relatedModel(ir) {
+    const related = (Array.isArray(ir?.related) ? ir.related : []).map((r) => {
+      if (typeof r === "string") return { name: norm(r), href: "" };
+      if (!r || typeof r !== "object") return { name: "", href: "" };
+      return { name: norm(r.name) || norm(r.id), note: norm(r.note), href: safeUrl(r.href) };
+    }).filter((r) => r.name);
+    const forks = (Array.isArray(ir?.forks) ? ir.forks : []).map((f) => norm(f)).filter(Boolean);
+    return { related, forks };
+  }
+
+  function relatedHtml(ir) {
+    const { related, forks } = relatedModel(ir);
+    if (!related.length && !forks.length) return "";
+    const list = (rows) => `<ul class="rel-list">${rows.join("")}</ul>`;
+    const rel = related.length ? `
+      <section class="rel-group">
+        <span class="rel-kicker">相关技能</span>
+        ${list(related.map((r) => `
+          <li>${r.href
+            ? `<a class="rel-link" href="${esc(r.href)}">${esc(r.name)} ›</a>`
+            : `<span class="rel-chip">${esc(r.name)}</span>`}${r.note ? `<span class="rel-note">${esc(r.note)}</span>` : ""}</li>`))}
+      </section>` : "";
+    const fork = forks.length ? `
+      <section class="rel-group">
+        <span class="rel-kicker">同源分叉</span>
+        ${list(forks.map((f) => `<li><span class="rel-chip">${esc(f)}</span></li>`))}
+      </section>` : "";
+    return rel + fork;
+  }
+
+  function renderRelated() {
+    const host = document.getElementById("relatedStrip");
+    const html = relatedHtml(IR);
+    host.hidden = !html;
+    host.innerHTML = html;
   }
 
   function renderOverview() {
@@ -766,52 +1307,122 @@
     quoteEl.hidden = !quotes.length;
     quoteEl.innerHTML = quotes.map((qt) => `<p>${annotate(qt)}</p>`).join("");
 
+    // v1.1 blocks. Each one hides itself when its data is missing, so a v1.0 IR keeps today's page.
+    renderVerdictStrip();
+    renderBoundaryBar();
+    renderHeroCard();
     renderSourceStrip();
+    renderPreflight();
+    renderSuiteNav();
+    renderRelated();
   }
 
   // ---- Tab 3: Complete Rulebook ----
-  function renderRuleFilters() {
-    const groups = IR.catalog || [];
-    const total = groups.reduce((acc, g) => acc + (g.items?.length || 0), 0);
-    const host = document.getElementById("ruleFilterPills");
-    host.innerHTML = [
-      `<button class="sc-pill ${state.ruleGroup === "all" ? "active" : ""}" data-rg="all">全部 (${total})</button>`,
-      ...groups.map((g) => `<button class="sc-pill ${state.ruleGroup === g.group_id ? "active" : ""}" data-rg="${esc(g.group_id)}">${esc(g.group_title)} (${g.items.length})</button>`),
-    ].join("");
-    host.querySelectorAll("[data-rg]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.ruleGroup = btn.dataset.rg;
-        renderRuleFilters();
-        renderRulesGrid();
-      });
-    });
-  }
-
-  function renderRulesGrid() {
-    const q = state.ruleQuery.trim().toLowerCase();
-    const flat = [];
-    for (const g of IR.catalog || []) {
-      if (state.ruleGroup !== "all" && g.group_id !== state.ruleGroup) continue;
-      for (const item of g.items || []) {
-        const hay = `${item.code || ""} ${item.title || ""} ${item.summary || ""} ${g.group_title || ""}`.toLowerCase();
-        if (!q || hay.includes(q)) {
-          flat.push({ ...item, groupTitle: g.short_title || g.group_title });
-        }
+  // Every rule flattened with its level and its original position (the stable part of the sort).
+  function ruleItems(ir) {
+    const out = [];
+    let order = 0;
+    for (const g of Array.isArray(ir?.catalog) ? ir.catalog : []) {
+      for (const item of Array.isArray(g?.items) ? g.items : []) {
+        if (!item) continue;
+        const raw = text(item.level).trim().toLowerCase();
+        out.push({
+          ...item,
+          level: ruleLevel(item),
+          explicit: RULE_LEVELS.some(([id]) => id === raw),
+          group: text(g.group_id),
+          groupTitle: g.short_title || g.group_title,
+          order: order++,
+        });
       }
     }
-    const grid = document.getElementById("rulesGrid");
-    grid.innerHTML = flat
-      .map((r, idx) => `
+    return out;
+  }
+
+  // The rules that pass the group / level / text filters, in the default order: redlines and
+  // machine checks first, then required, then advice; the catalog's own order breaks ties.
+  function filterRules(items, f) {
+    const q = norm(f?.query).toLowerCase();
+    // A rule without a level reads as advice (ruleLevel), so it also answers the advice filter.
+    return items
+      .filter((r) => (f?.group === "all" || r.group === f?.group) && (f?.level === "all" || r.level === f?.level))
+      .filter((r) => {
+        if (!q) return true;
+        return `${r.code || ""} ${r.title || ""} ${r.summary || ""} ${r.groupTitle || ""} ${r.do_dont?.do || ""} ${r.do_dont?.dont || ""}`.toLowerCase().includes(q);
+      })
+      .sort((a, b) => ruleRank(a.level) - ruleRank(b.level) || a.order - b.order);
+  }
+
+  // One rule card: level badge (shape + word), code, group, text, and the do / don't pair.
+  function ruleCardHtml(r, idx) {
+    const dont = norm(r.do_dont?.dont);
+    const do_ = norm(r.do_dont?.do);
+    const badge = RULE_LEVELS.find(([id]) => id === r.level);
+    return `
         <div class="card rule-card ${r.source_ref ? "clickable" : ""}" data-rule-idx="${idx}">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <div class="rule-top">
+            ${r.explicit ? `<span class="rl-badge rl-${r.level}">${levelIcon(r.level)}${badge ? badge[2] : ""}</span>` : ""}
             <span class="tag tag-accent mono">${esc(r.code)}</span>
             <span class="tag">${annotate(r.groupTitle)}</span>
           </div>
-          <strong style="font-size:13.5px;">${annotate(r.title)}</strong>
-          <p style="font-size:12.5px;color:var(--ink-2);">${annotate(r.summary)}</p>
+          <strong class="rule-title">${annotate(r.title)}</strong>
+          <p class="rule-sum">${annotate(r.summary)}</p>
+          ${dont || do_ ? `
+          <div class="dd-strip">
+            ${dont ? `<p class="dd-dont"><span>× 别这么做</span>${esc(dont)}</p>` : ""}
+            ${do_ ? `<p class="dd-do"><span>✓ 正确做法</span>${esc(do_)}</p>` : ""}
+          </div>` : ""}
         </div>
-      `)
-      .join("") || `<p style="color:var(--ink-3);">未找到匹配的规则条目。</p>`;
+      `;
+  }
+
+  function renderRuleFilters() {
+    const items = ruleItems(IR);
+    const groupHost = document.getElementById("ruleFilterPills");
+    const groups = [...new Set(items.map((r) => r.group))];
+    groupHost.innerHTML = [
+      `<button class="sc-pill ${state.ruleGroup === "all" ? "active" : ""}" data-rg="all" aria-pressed="${state.ruleGroup === "all"}">全部 (${items.length})</button>`,
+      ...groups.map((gid) => {
+        const n = items.filter((r) => r.group === gid).length;
+        const title = items.find((r) => r.group === gid)?.groupTitle || gid;
+        return `<button class="sc-pill ${state.ruleGroup === gid ? "active" : ""}" data-rg="${esc(gid)}" aria-pressed="${state.ruleGroup === gid}">${annotate(title)} (${n})</button>`;
+      }),
+    ].join("");
+
+    // The level row only exists when some rule states its level (v1.1); a v1.0 page never shows it.
+    const levelHost = document.getElementById("ruleLevelPills");
+    const explicit = items.some((r) => r.explicit);
+    levelHost.hidden = !explicit;
+    if (!explicit) return;
+    levelHost.innerHTML = [
+      `<button class="sc-pill rl-pill ${state.ruleLevel === "all" ? "active" : ""}" data-rl="all" aria-pressed="${state.ruleLevel === "all"}">全部级别 (${items.length})</button>`,
+      ...RULE_LEVELS.map(([id, long, short]) => {
+        const n = levelCount(items, id);
+        return n ? `<button class="sc-pill rl-pill rl-${id} ${state.ruleLevel === id ? "active" : ""}" data-rl="${id}" aria-pressed="${state.ruleLevel === id}">${levelIcon(id)}${long} (${n})</button>` : "";
+      }),
+    ].join("");
+  }
+
+  // Shape + word for a rule level, so the level never depends on colour alone.
+  function levelIcon(level) {
+    const open = '<svg class="rl-ico" viewBox="0 0 12 12" width="11" height="11" aria-hidden="true" focusable="false">';
+    if (level === "redline") return `${open}<path d="M6 1.2l5 9H1z" fill="currentColor"/></svg>`;
+    if (level === "checked") return `${open}<rect x="1.2" y="1.2" width="9.6" height="9.6" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3.4 6.2l1.8 1.8 3.4-3.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    if (level === "required") return `${open}<rect x="1.6" y="1.6" width="8.8" height="8.8" rx="1.2" fill="currentColor"/></svg>`;
+    return `${open}<circle cx="6" cy="6" r="4.4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
+  }
+
+  // The page state names the three filters ruleGroup / ruleLevel / ruleQuery; filterRules() takes
+  // { group, level, query }. One mapping, in one place (passing `state` straight through once
+  // emptied the whole rulebook).
+  function ruleFilter(s) {
+    return { group: s?.ruleGroup ?? "all", level: s?.ruleLevel ?? "all", query: s?.ruleQuery ?? "" };
+  }
+
+  function renderRulesGrid() {
+    const flat = filterRules(ruleItems(IR), ruleFilter(state));
+    const grid = document.getElementById("rulesGrid");
+    grid.innerHTML = flat.map((r, idx) => ruleCardHtml(r, idx)).join("") || `<p class="rule-empty">未找到匹配的规则条目。</p>`;
 
     grid.querySelectorAll(".rule-card.clickable").forEach((el) => {
       el.addEventListener("click", () => {
@@ -924,14 +1535,17 @@
       } else if (images.length) {
         box.innerHTML = `
           <div class="ex-gallery ${images.length === 1 ? "single" : ""}">
-            ${images.map((src, i) => `
+            ${images.map((src, i) => {
+              const pic = safePic(src);
+              return `
               <figure class="ex-figure">
-                ${src
-                  ? `<a href="${esc(src)}" target="_blank" rel="noopener"><img class="ex-img" src="${esc(src)}" alt="案例图片 ${i + 1}" loading="lazy" /></a>`
+                ${pic
+                  ? `<a href="${esc(pic)}" target="_blank" rel="noopener noreferrer"><img class="ex-img" src="${esc(pic)}" alt="案例图片 ${i + 1}" loading="lazy" /></a>`
                   : `<div class="ex-img ph">第 ${i + 1} 张 · 图片待生成</div>`}
                 ${prompts[i] ? `<details class="prompt"><summary>第 ${i + 1} 张的提示词原文</summary><pre class="code-excerpt">${esc(prompts[i])}</pre></details>` : ""}
               </figure>
-            `).join("")}
+            `;
+            }).join("")}
           </div>`;
       }
     };
@@ -1059,7 +1673,7 @@
     const bits = [];
     bits.push(`${m.name || "Skill"}${m.slug ? ` · ${m.slug}` : ""}`);
     const THEME_NAMES = { paper: "暖纸期刊", archify: "深空夜航", blueprint: "工程蓝图", swiss: "瑞士极简" };
-    bits.push(`由 PaintSkills 生成 · ${THEME_NAMES[b.theme] || b.theme || ""} 主题`);
+    bits.push(`由 PaintSkills 生成 · ${pick(THEME_NAMES, b.theme) || text(b.theme)} 主题`);
     if (m.source) bits.push("数据来自技能目录");
     if (m.snapshot_date) bits.push(`内容更新于 ${m.snapshot_date}`);
     document.getElementById("pageFoot").innerHTML = bits.map((x) => `<span>${esc(x)}</span>`).join("");
@@ -1111,7 +1725,10 @@
 
     // Host mount point (W2 contract): when the case-stage module is present it owns this tab.
     if (window.PaintCaseStage && typeof window.PaintCaseStage.mount === "function") {
-      window.PaintCaseStage.mount(onPanel, LIVE_CASE, makeModuleCtx());
+      const handle = window.PaintCaseStage.mount(onPanel, LIVE_CASE, makeModuleCtx());
+      // The host owns the address bar: it calls show() for #case=<id> and for navigate().
+      // The module's own hashchange listener stays; show() is idempotent, so two calls are harmless.
+      caseStageShow = handle && typeof handle.show === "function" ? (id) => Boolean(handle.show(id)) : null;
       return;
     }
 
@@ -1227,15 +1844,14 @@
 
   // ---- Host mount points for optional modules (W2: case-stage.js / presets.js) ----
   // The builder injects module scripts before app.js when they exist on disk; when they
-  // don't, everything below degrades to the exact previous rendering.
+  // don't, everything below degrades to the exact previous rendering. The legacy case
+  // renderer that follows (renderRealCase … renderAuditFindings) is that fallback only.
   function makeModuleCtx() {
     return {
       ir: IR,
+      // tabId is the short id from the address bar (case / presets), not the panel id.
       navigate(tabId, caseId) {
-        // Reuse the .main-tab click wiring instead of duplicating tab-switch logic.
-        const tabBtn = document.querySelector(`.main-tab[data-tab="${tabId}"]`);
-        if (tabBtn) tabBtn.click();
-        if (caseId) window.location.hash = `#case=${caseId}`;
+        return tabs.navigate(text(tabId), norm(caseId) || undefined);
       },
     };
   }
@@ -1316,15 +1932,71 @@
 
   // ---- Event Wiring ----
   function wireGlobalEvents() {
+    // Tabs: a click activates and mirrors the tab into the address bar (#tab=…). The address
+    // bar and the modules' navigate() go through the same activateTab().
     document.querySelectorAll(".main-tab").forEach((tab) => {
-      tab.addEventListener("click", () => {
-        document.querySelectorAll(".main-tab").forEach((t) => {
-          t.classList.toggle("active", t === tab);
-          t.setAttribute("aria-selected", String(t === tab));
-        });
-        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === tab.dataset.tab));
-      });
+      tab.addEventListener("click", () => tabs.activateTab(tab.dataset.tab.slice(4)));
     });
+    // Left / Right / Home / End walk the visible tabs (the tablist roving-tabindex pattern).
+    document.querySelector(".tab-bar").addEventListener("keydown", (e) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+      const list = [...document.querySelectorAll(".main-tab")].filter((t) => !t.hidden);
+      const i = list.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      const next = e.key === "Home" ? 0 : e.key === "End" ? list.length - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + list.length) % list.length;
+      list[next].focus({ preventScroll: true });
+      tabs.activateTab(list[next].dataset.tab.slice(4));
+    });
+    window.addEventListener("hashchange", tabs.applyHash);
+    // Another page of the same site (gallery, templates.html) switched the theme: follow it.
+    window.addEventListener("storage", (e) => {
+      if (e.key === THEME_KEY && THEMES.includes(e.newValue)) setTheme(e.newValue, false);
+    });
+
+    // One delegated handler for everything the v1.1 blocks add: tab jumps, dimension → rule group,
+    // and the provenance badge.
+    document.body.addEventListener("click", (e) => {
+      const go = e.target.closest("[data-go-tab]");
+      if (go) {
+        e.preventDefault();
+        tabs.navigate(go.dataset.goTab, norm(go.dataset.goCase) || undefined);
+        return;
+      }
+      const dim = e.target.closest("[data-rule-group]");
+      if (dim) {
+        state.ruleGroup = dim.dataset.ruleGroup;
+        state.ruleLevel = "all";
+        renderRuleFilters();
+        renderRulesGrid();
+        tabs.activateTab("rules");
+        return;
+      }
+      const pv = e.target.closest("[data-pv-toggle]");
+      if (pv) {
+        const open = pv.closest(".pv").classList.toggle("open");
+        pv.setAttribute("aria-expanded", String(open));
+        return;
+      }
+      // A tap elsewhere closes the provenance note that a tap opened (there is no hover to end).
+      if (!e.target.closest(".pv")) {
+        document.querySelectorAll(".pv.open").forEach((box) => {
+          box.classList.remove("open");
+          box.querySelector("[data-pv-toggle]")?.setAttribute("aria-expanded", "false");
+        });
+      }
+    });
+
+    // Rule filters are re-rendered on every click, so they are delegated too.
+    for (const [id, key] of [["ruleFilterPills", "ruleGroup"], ["ruleLevelPills", "ruleLevel"]]) {
+      document.getElementById(id).addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-rg], [data-rl]");
+        if (!btn) return;
+        state[key] = btn.dataset.rg || btn.dataset.rl;
+        renderRuleFilters();
+        renderRulesGrid();
+      });
+    }
 
     // Audit-view subtabs only. The real-case view ([data-rc-tab]) wires its own local
     // switching inside renderRealCase; keeping the scopes apart stops cross-talk.
@@ -1407,6 +2079,16 @@
       if (btn && btn.dataset.copy) copyText(btn.dataset.copy);
     });
 
+    // A hero or preset picture that fails to load must not leave a broken-image icon behind.
+    document.getElementById("tab-overview").addEventListener("error", (e) => {
+      const img = e.target;
+      if (!(img instanceof HTMLImageElement)) return;
+      const box = img.parentElement;
+      if (!box) return;
+      if (box.classList.contains("hv-thumb")) box.innerHTML = neutralFrame();
+      else if (box.classList.contains("hv-art")) box.innerHTML = '<span class="hv-blank"></span>';
+    }, true);
+
     // Embedded pages report their height; it is applied only in "tall" mode, otherwise the
     // frame stays at the capped CSS height and scrolls inside.
     window.addEventListener("message", (e) => {
@@ -1433,5 +2115,16 @@
     renderDocBox();
     renderFooter();
     wireGlobalEvents();
+    // Last: the address bar may ask for a tab and a case (#tab=case&case=…).
+    tabs.applyHash();
+  });
+
+  // Pure helpers, frozen: the tests (and later other pages of the site) reuse the host's
+  // own address parsing and URL lock instead of re-implementing them.
+  window.PaintSkillsHost = Object.freeze({
+    parseHash, safeUrl, safePic, ruleLevel, ruleRank, levelCount, verdictCells, verdictHtml, heroHtml, preflightHtml, suiteNavHtml,
+    boundaryHtml, relatedModel, relatedHtml, ruleItems, filterRules, ruleFilter, ruleCardHtml, createTabRouter,
+    TAB_IDS: Object.freeze([...TAB_IDS]), THEMES: Object.freeze([...THEMES]),
+    ARCHETYPE: Object.freeze({ ...ARCHETYPE }), CATEGORY: Object.freeze({ ...CATEGORY }),
   });
 })();

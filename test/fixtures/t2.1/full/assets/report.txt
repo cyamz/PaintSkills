@@ -1,0 +1,3 @@
+PaintSkills 夹具产物：check-report.txt
+节点: 9
+断言通过: 24 / 24
