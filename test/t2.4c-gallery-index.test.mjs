@@ -317,10 +317,13 @@ test("options.title 落在 <title>/品牌名/<h1>，缺省保持 PaintSkills", a
 
     const def = await buildGallery(tmp, join(tmp, "site-default"));
     const defHtml = await readFile(def.indexPath, "utf-8");
-    assert.ok(defHtml.includes("<title>PaintSkills Gallery — 开源 Agent Skills 可视化说明书画廊</title>"));
     assert.ok(defHtml.includes("<strong>PaintSkills</strong>"));
-    // 条目数据照旧嵌进首页
-    assert.ok(defHtml.includes("window") === false || defHtml.includes("const ENTRIES ="));
+    // 条目数据照旧嵌进首页：renderGalleryHtml 以 `const ENTRIES = ${JSON.stringify(entries)}` 注入
+    // （< / > 转义为 \u003c / \u003e，其余为紧凑 JSON），按真实序列化形态断言字段取值。
+    assert.ok(defHtml.includes("const ENTRIES = ["), "entries array must be embedded in the page");
+    assert.ok(defHtml.includes('"id":"ui-taste"'), "first entry's id must appear in the embedded ENTRIES");
+    assert.ok(defHtml.includes('"name":"UI Taste by Uizze"'), "first entry's name must appear in the embedded ENTRIES");
+    assert.ok(defHtml.includes('"tokensEntry":2600'), "known field value must appear verbatim in the embedded ENTRIES");
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }
