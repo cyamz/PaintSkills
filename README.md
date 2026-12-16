@@ -86,6 +86,20 @@ node ./bin/paintskills.mjs build ./examples/ui-taste/skill-ir.json \
 
 只需在 `examples/<your-skill>/` 下提交轻量 `skill-ir.json`（及可选的 `snippets.json`、`live-case.json`），GitHub Actions 会自动执行全量 `validate` 并实时编译发布到 GitHub Pages 画廊。
 
+### 提交前自检（贡献者专用）
+
+画廊首页的读者只是想读懂一个 Skill，所以那里不放工具。自检请走命令行：
+
+```bash
+# 结构 + 预算 + 布局（G1–G6，Fail-Closed，唯一可信的校验口径）
+npx paintskills validate ./examples/<your-skill>/skill-ir.json --manifest .scan/scan-manifest.json
+
+# 编译单文件离线页，本地打开看四个主题和五个标签页
+npx paintskills build ./examples/<your-skill>/skill-ir.json
+```
+
+只为看字段而想快速扫一眼 IR？直接在编辑器里看 JSON 即可；别把半成品 IR 拖进画廊首页，那既不是校验，也没有读者需要它。
+
 ## License
 
 MIT

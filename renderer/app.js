@@ -369,7 +369,7 @@
   function renderScenarioPills() {
     const host = document.getElementById("scenarioPills");
     host.innerHTML = (IR.flow?.scenarios || [])
-      .map((s) => `<button class="sc-pill ${s.id === state.scenarioId ? "active" : ""}" data-sc="${esc(s.id)}">${esc(s.title)}</button>`)
+      .map((s) => `<button class="sc-pill ${s.id === state.scenarioId ? "active" : ""}" data-sc="${esc(s.id)}" title="这是示例剧本，不是真实执行记录">${esc(s.title)} <span class="sc-pill-note">示例</span></button>`)
       .join("");
     host.querySelectorAll(".sc-pill").forEach((b) => {
       b.addEventListener("click", () => {
@@ -382,6 +382,14 @@
         renderFlowStudio();
       });
     });
+  }
+
+  // ② 怎么运转 用的是 AI 写的示例剧本，不是真实执行记录；⑤ 哪些没验证 是 AI 自述。
+  function renderFlowNote() {
+    const host = document.getElementById("flowNote");
+    if (!host) return;
+    host.innerHTML = "这一步是<strong>示例剧本</strong>：节点和走向由 AI 依据源文件解读而来，<strong>不是真实执行记录</strong>；原文出处见每个节点标注的行号。";
+    host.hidden = false;
   }
 
   function renderOutputColumn(sc) {
@@ -559,10 +567,13 @@
     const sc = getScenario();
     if (!sc) return;
     renderScenarioPills();
+    renderFlowNote();
     renderEnvToggles();
 
     document.getElementById("inActionTag").textContent = sc.action_tag || sc.outcome;
     document.getElementById("inPromptBubble").textContent = `「${sc.prompt || ""}」`;
+    const scenarioNoteEl = document.getElementById("inScenarioNote");
+    if (scenarioNoteEl) scenarioNoteEl.hidden = false;
     document.getElementById("inFilesList").innerHTML = (sc.context_files || [])
       .map((f) => `
         <button class="file-chip" data-open-src="${esc(f)}">
@@ -634,11 +645,14 @@
     const links = [];
     if (m.url) links.push(`<a class="source-link" href="${esc(m.url)}" target="_blank" rel="noopener">skills.sh 页面 ↗</a>`);
     if (m.gh) links.push(`<a class="source-link" href="${esc(m.gh)}" target="_blank" rel="noopener">GitHub 仓库 ↗</a>`);
+    links.push(`<a class="source-link" data-open-real-source href="#">看源文件原文 ↗</a>`);
     const badges = [];
     if (m.tier) badges.push(`<span class="tag tag-accent">${esc(m.tier)}</span>`);
     if (m.installs_text) badges.push(`<span class="tag">${esc(m.installs_text)} 次安装</span>`);
     (m.tags || []).forEach((t) => badges.push(`<span class="tag">${esc(t)}</span>`));
     (m.labels || []).forEach((t) => badges.push(`<span class="tag">${esc(t)}</span>`));
+    // 说清本页的来历：读的是源文件，写出来的是 AI 的解读
+    badges.unshift(`<span class="tag tag-warn">本页由 AI 依据源文件解读生成·非原文</span>`);
 
     if (!install && !links.length && !badges.length) {
       host.hidden = true;
@@ -647,11 +661,26 @@
     host.hidden = false;
     host.innerHTML = `
       <div class="source-main">
+        <div class="provenance-line">①–⑤ 五页都是 AI 读源技能文件后的改写，<strong>不是原文</strong>；③ 规则清单每条都标了源文件行号，可点开核对。</div>
         ${install ? `<div class="install-line"><span class="install-code">${esc(install)}</span><button class="btn" data-copy="${esc(install)}">复制安装命令</button></div>` : ""}
         ${links.length ? `<div class="source-links">${links.join("")}</div>` : ""}
       </div>
       ${badges.length ? `<div class="source-badges">${badges.join("")}</div>` : ""}
     `;
+    const realLink = host.querySelector("[data-open-real-source]");
+    if (realLink) {
+      realLink.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        const firstRef =
+          IR.catalog?.[0]?.items?.find((it) => it.source_ref?.file)?.source_ref ||
+          IR.flow?.nodes?.find((n) => n.source_ref?.file)?.source_ref ||
+          null;
+        openDrawer(firstRef || {
+          file: IR.meta?.skill_file || "SKILL.md",
+          title: "源技能文件",
+        });
+      });
+    }
   }
 
   function renderOverview() {
@@ -1058,6 +1087,15 @@
 
     // Attached live-case: populate everything
     onPanel.style.display = "block";
+
+    // Say out loud that the only real material here is the attached case.
+    const modeLine = document.getElementById("caseModeLine");
+    if (modeLine) {
+      const n = realCaseList().length;
+      modeLine.textContent = n
+        ? `本页含 ${n} 个真实案例；其余内容（剧本、步骤）是 AI 依据源文件写的示例，不是真实执行记录。`
+        : "本页没有真实案例：下面的剧本、步骤和产出都是 AI 写的示例，不是真实执行记录。";
+    }
 
     document.getElementById("caseTitle").textContent = LIVE_CASE.title || "实战表现";
     document.getElementById("caseLead").textContent = LIVE_CASE.lead || "";

@@ -50,6 +50,7 @@
   <main class="workspace">
     <!-- TAB ②: Interactive Flow Studio -->
     <section class="tab-panel" id="tab-flow" role="tabpanel">
+      <p class="flow-note" id="flowNote" hidden></p>
       <div class="card">
         <div class="flow-topbar">
           <div class="sc-pills" id="scenarioPills"></div>
@@ -63,6 +64,7 @@
               <span class="tag tag-accent" id="inActionTag"></span>
             </div>
             <div class="chat-bubble" id="inPromptBubble"></div>
+            <p class="scenario-note" id="inScenarioNote" hidden>这是 AI 写的示例剧本，不是真实对话记录。</p>
             <div style="font-size:11.5px;color:var(--ink-3);margin-top:2px;">附带的文件（点击可看原文片段）：</div>
             <div id="inFilesList" style="display:flex;flex-direction:column;gap:6px;"></div>
             <div id="inRequirementsTags" style="margin-top:auto;padding-top:10px;border-top:1px dashed var(--border);display:flex;flex-wrap:wrap;gap:5px;"></div>
@@ -174,11 +176,12 @@
             <strong style="font-size:14px;">实际效果 · 可选</strong>
             <span class="tag tag-accent">默认关闭，节省 AI 阅读量</span>
           </div>
-          <p style="font-size:12.5px;color:var(--ink-2);">真实跑一次完整改造并核对渲染，会消耗较多 AI 阅读量（Token），所以默认不生成这一页；需要时可以用 <code>--case</code> 附上实际案例。</p>
+          <p style="font-size:12.5px;color:var(--ink-2);">这一页只展示两种东西：<strong>附上了 <code>--case</code> 的真实案例</strong>，和页面顶部那份<strong>示例剧本</strong>（AI 写的场景，不是真实执行记录）。真实跑一次完整改造会消耗较多 AI 阅读量（Token），所以示例页面默认没有真实案例。</p>
         </div>
       </div>
 
       <div id="caseOnPanel">
+        <p class="case-mode-line" id="caseModeLine"></p>
         <div class="case-head-row">
           <div>
             <h2 id="caseTitle" style="font-size:18px;margin-bottom:4px;"></h2>
