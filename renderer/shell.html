@@ -176,22 +176,6 @@
           </div>
           <p style="font-size:12.5px;color:var(--ink-2);">真实跑一次完整改造并核对渲染，会消耗较多 AI 阅读量（Token），所以默认不生成这一页；需要时可以用 <code>--case</code> 附上实际案例。</p>
         </div>
-        <div class="sc-pills" id="caseModeSwitchWrap">
-          <button class="sc-pill active" id="btnCaseOn">显示实际案例</button>
-          <button class="sc-pill" id="btnCaseOff">预览默认节省状态</button>
-        </div>
-      </div>
-
-      <div class="card" id="caseOffPanel" style="display:none;padding:28px;text-align:center;">
-        <div style="max-width:560px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:12px;">
-          <span class="tag tag-ok">已节省约 15,000–30,000 Token（AI 阅读量）及截图采集开销</span>
-          <h3 style="font-size:17px;">当前是默认的节省模式</h3>
-          <p style="font-size:13px;color:var(--ink-2);">前 3 个标签页已经讲清楚了怎么运转、怎么用、有哪些规则。如果想看真实跑一次的前后对比，可以运行：</p>
-          <button class="copy-prompt-btn" id="btnCopyCaseCmd" style="max-width:520px;" data-copy="">
-            <span id="caseCmdText"></span>
-            <span class="tag tag-accent">复制命令</span>
-          </button>
-        </div>
       </div>
 
       <div id="caseOnPanel">

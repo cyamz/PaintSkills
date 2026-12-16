@@ -1046,31 +1046,18 @@
   }
 
   function renderLiveCaseTab() {
-    const slug = IR.meta?.id || "target-skill";
-    const cliCmd = `npx paintskills build ./examples/${slug}/skill-ir.json --case ./examples/${slug}/live-case.json`;
-    const copyBtn = document.getElementById("btnCopyCaseCmd");
-    if (copyBtn) {
-      copyBtn.dataset.copy = cliCmd;
-      document.getElementById("caseCmdText").textContent = cliCmd;
-    }
-
     const onPanel = document.getElementById("caseOnPanel");
-    const offPanel = document.getElementById("caseOffPanel");
-    const switchWrap = document.getElementById("caseModeSwitchWrap");
 
     if (!LIVE_CASE) {
       onPanel.style.display = "none";
-      offPanel.style.display = "block";
-      switchWrap.innerHTML = `<span class="tag tag-ok">当前编译未挂载 --case（省 Token 模式）</span>`;
       document.getElementById("realCasePanel").hidden = true;
       document.getElementById("caseViewSwitch").hidden = true;
       document.getElementById("auditCasePanel").hidden = true;
       return;
     }
 
-    // Attached live-case: populate everything + allow toggling preview of token-saving mode
+    // Attached live-case: populate everything
     onPanel.style.display = "block";
-    offPanel.style.display = "none";
 
     document.getElementById("caseTitle").textContent = LIVE_CASE.title || "实战表现";
     document.getElementById("caseLead").textContent = LIVE_CASE.lead || "";
@@ -1171,19 +1158,6 @@
     document.getElementById("hoVerified").innerHTML = (ho.verified || []).map((x) => `<li>${esc(x)}</li>`).join("");
     document.getElementById("hoLimits").innerHTML = (ho.limitations || []).map((x) => `<li>${esc(x)}</li>`).join("");
 
-    // Toggle buttons to preview default token-saving mode
-    document.getElementById("btnCaseOn")?.addEventListener("click", () => {
-      document.getElementById("btnCaseOn").classList.add("active");
-      document.getElementById("btnCaseOff").classList.remove("active");
-      onPanel.style.display = "block";
-      offPanel.style.display = "none";
-    });
-    document.getElementById("btnCaseOff")?.addEventListener("click", () => {
-      document.getElementById("btnCaseOff").classList.add("active");
-      document.getElementById("btnCaseOn").classList.remove("active");
-      onPanel.style.display = "none";
-      offPanel.style.display = "block";
-    });
   }
 
   // ---- Tab 5: Disclosure & Anatomy ----

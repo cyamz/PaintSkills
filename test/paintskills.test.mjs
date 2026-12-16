@@ -299,6 +299,9 @@ test("Builder + Card SVG + Gallery end-to-end build produces pure offline assets
     const builtHtml = await readFile(built.outPath, "utf-8");
     assert.ok(builtHtml.includes('id="tabCaseCount"'));
     assert.ok(!builtHtml.includes('id="tabCasePill"'));
+    assert.ok(!builtHtml.includes('btnCaseOff'));
+    assert.ok(!builtHtml.includes('caseOffPanel'));
+    assert.ok(!builtHtml.includes('预览默认节省状态'));
     assert.ok(builtHtml.includes("data-rc-filter"));
     assert.ok(builtHtml.indexOf('data-tab="tab-overview"') < builtHtml.indexOf('data-tab="tab-flow"'), "一眼看懂 should come before 怎么运转");
     const svgText = await readFile(built.cardOutPath, "utf-8");
