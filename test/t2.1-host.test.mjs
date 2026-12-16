@@ -222,6 +222,12 @@ test("createTabRouter: a hidden tab cannot be reached; navigate() picks the case
   assert.equal(h.router.applyHash(), false);
   assert.equal(h.router.navigate("presets"), false, "a page without presets has no presets tab to go to");
   assert.deepEqual(h.active(), { tab: ["tab-overview"], panel: ["tab-overview"] });
+  // Same address, same meaning on every page: a tab named in the address decides, so the case id
+  // is not a case request here either (it used to open the case tab on pages without presets).
+  h.win.location.hash = "#tab=presets&case=poster%20run";
+  assert.equal(h.router.applyHash(), false, "an unknown tab never falls back to the case tab");
+  assert.deepEqual(h.shown, []);
+  assert.deepEqual(h.active(), { tab: ["tab-overview"], panel: ["tab-overview"] });
 
   const x = fakePage();
   x.win.history.replaceState = () => { throw new Error("blocked"); };
@@ -409,7 +415,9 @@ test("ruleItems / filterRules / ruleCardHtml: levels, default order redline → 
   const v10 = H.ruleItems(await example("ui-taste"));
   assert.ok(v10.length > 0 && v10.every((r) => !r.explicit && r.level === "advice"), "v1.0 rules carry no level: read as advice, never badged");
   assert.ok(!H.ruleCardHtml(v10[0], 0).includes("rl-badge"), "no level badge on a v1.0 page");
-  assert.equal(H.filterRules(v10, { group: "all", level: "advice", query: "" }).length, 0, "the level filter only matches rules that state the level");
+  // A level reads as advice, so it answers the advice filter like any other advice (brief §3.4).
+  assert.deepEqual(H.filterRules(v10, { group: "all", level: "advice", query: "" }).map((r) => r.order), v10.map((r) => r.order), "rules without a level are advice to the filter");
+  for (const level of ["redline", "checked", "required"]) assert.equal(H.filterRules(v10, { group: "all", level, query: "" }).length, 0, `and nothing else: ${level}`);
   assert.deepEqual(H.filterRules(v10, { group: "all", level: "all", query: "" }).map((r) => r.order), v10.map((r) => r.order), "a v1.0 page keeps its catalog order");
   assert.deepEqual(H.ruleItems({ catalog: [{ group_id: "g", items: [null, { title: "a" }] }, null, { items: "nope" }] }).map((r) => r.title), ["a"], "malformed groups and null items are skipped");
   assert.equal(H.ruleLevel({ level: " REDLINE " }), "redline", "trim + lowercase");
@@ -427,6 +435,29 @@ test("ruleItems / filterRules / ruleCardHtml: levels, default order redline → 
   assert.equal(H.filterRules(H.ruleItems(full), H.ruleFilter(page)).length, 53, "the page's default state shows every rule");
   page.ruleLevel = "redline";
   assert.equal(H.filterRules(H.ruleItems(full), H.ruleFilter(page)).length, 14);
+});
+
+test("rules: a catalog that states the level on some rules only — the rest sort and filter as advice, but never wear a badge", () => {
+  const mixed = H.ruleItems({ catalog: [{ group_id: "g", items: [
+    { code: "A", title: "先读说明", level: "redline" },
+    { code: "B", title: "没有级别的旧条目" },
+    { code: "C", title: "写清来源", level: "advice" },
+    { code: "D", title: "级别写错了", level: "weird" },
+    { code: "E", title: "改完要复核", level: "required" },
+  ] }] });
+  assert.deepEqual(mixed.map((r) => [r.code, r.level, r.explicit]), [["A", "redline", true], ["B", "advice", false], ["C", "advice", true], ["D", "advice", false], ["E", "required", true]]);
+  const all = H.filterRules(mixed, { group: "all", level: "all", query: "" });
+  assert.deepEqual(all.map((r) => r.code), ["A", "E", "B", "C", "D"], "redline, required, then the advice group in catalog order");
+  // The review finding: these used to vanish under the 建议 filter.
+  assert.deepEqual(H.filterRules(mixed, { group: "all", level: "advice", query: "" }).map((r) => r.code), ["B", "C", "D"], "rules without a usable level answer the advice filter");
+  assert.deepEqual(H.filterRules(mixed, { group: "all", level: "redline", query: "" }).map((r) => r.code), ["A"]);
+  assert.deepEqual(H.filterRules(mixed, { group: "all", level: "required", query: "" }).map((r) => r.code), ["E"]);
+  assert.deepEqual(H.filterRules(mixed, { group: "all", level: "checked", query: "" }), []);
+  // The pill count is the filter's count: a mixed catalog shows 建议 (3), and only gives a pill
+  // to a level that has something to show.
+  assert.deepEqual(RULE_LEVELS.map((id) => H.levelCount(mixed, id)), [1, 0, 1, 3]);
+  assert.ok(H.ruleCardHtml(mixed[1], 0).includes("没有级别的旧条目") && !H.ruleCardHtml(mixed[1], 0).includes("rl-badge"), "still no badge: the level was not stated");
+  assert.ok(H.ruleCardHtml(mixed[2], 0).includes("rl-badge rl-advice"), "a stated level keeps its badge");
 });
 
 // ---- the pages the builder produces ------------------------------------------------------------------------

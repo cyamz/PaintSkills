@@ -167,6 +167,10 @@
     const i = RULE_LEVELS.findIndex(([id]) => id === level);
     return i < 0 ? RULE_LEVELS.length : i;
   }
+  // What a level pill counts: exactly the rules filterRules() shows for that level.
+  function levelCount(items, level) {
+    return items.filter((r) => r.level === level).length;
+  }
 
   // Runtime state
   // Toggle ids come from the data; a null-prototype object keeps an id like "__proto__" ordinary.
@@ -286,7 +290,9 @@
 
     function applyHash() {
       const h = parseHash(win.location.hash);
-      const tab = tabButton(h.tab) ? h.tab : (h.case && tabButton("case") ? "case" : "");
+      // A tab named in the address decides, even when this page does not have it: #tab=presets&case=x
+      // means the same on every page. Only a bare #case=<id> asks for the case tab.
+      const tab = h.tab ? (tabButton(h.tab) ? h.tab : "") : (h.case && tabButton("case") ? "case" : "");
       if (!tab) return false;
       activateTab(tab, { hash: false });
       // A case id only means something on the case tab (#tab=presets&case=x is not a case request).
@@ -1337,8 +1343,9 @@
   // machine checks first, then required, then advice; the catalog's own order breaks ties.
   function filterRules(items, f) {
     const q = norm(f?.query).toLowerCase();
+    // A rule without a level reads as advice (ruleLevel), so it also answers the advice filter.
     return items
-      .filter((r) => (f?.group === "all" || r.group === f?.group) && (f?.level === "all" || (r.explicit && r.level === f?.level)))
+      .filter((r) => (f?.group === "all" || r.group === f?.group) && (f?.level === "all" || r.level === f?.level))
       .filter((r) => {
         if (!q) return true;
         return `${r.code || ""} ${r.title || ""} ${r.summary || ""} ${r.groupTitle || ""} ${r.do_dont?.do || ""} ${r.do_dont?.dont || ""}`.toLowerCase().includes(q);
@@ -1390,7 +1397,7 @@
     levelHost.innerHTML = [
       `<button class="sc-pill rl-pill ${state.ruleLevel === "all" ? "active" : ""}" data-rl="all" aria-pressed="${state.ruleLevel === "all"}">全部级别 (${items.length})</button>`,
       ...RULE_LEVELS.map(([id, long, short]) => {
-        const n = items.filter((r) => r.explicit && r.level === id).length;
+        const n = levelCount(items, id);
         return n ? `<button class="sc-pill rl-pill rl-${id} ${state.ruleLevel === id ? "active" : ""}" data-rl="${id}" aria-pressed="${state.ruleLevel === id}">${levelIcon(id)}${long} (${n})</button>` : "";
       }),
     ].join("");
@@ -1666,7 +1673,7 @@
     const bits = [];
     bits.push(`${m.name || "Skill"}${m.slug ? ` · ${m.slug}` : ""}`);
     const THEME_NAMES = { paper: "暖纸期刊", archify: "深空夜航", blueprint: "工程蓝图", swiss: "瑞士极简" };
-    bits.push(`由 PaintSkills 生成 · ${THEME_NAMES[b.theme] || b.theme || ""} 主题`);
+    bits.push(`由 PaintSkills 生成 · ${pick(THEME_NAMES, b.theme) || text(b.theme)} 主题`);
     if (m.source) bits.push("数据来自技能目录");
     if (m.snapshot_date) bits.push(`内容更新于 ${m.snapshot_date}`);
     document.getElementById("pageFoot").innerHTML = bits.map((x) => `<span>${esc(x)}</span>`).join("");
@@ -2115,7 +2122,7 @@
   // Pure helpers, frozen: the tests (and later other pages of the site) reuse the host's
   // own address parsing and URL lock instead of re-implementing them.
   window.PaintSkillsHost = Object.freeze({
-    parseHash, safeUrl, safePic, ruleLevel, ruleRank, verdictCells, verdictHtml, heroHtml, preflightHtml, suiteNavHtml,
+    parseHash, safeUrl, safePic, ruleLevel, ruleRank, levelCount, verdictCells, verdictHtml, heroHtml, preflightHtml, suiteNavHtml,
     boundaryHtml, relatedModel, relatedHtml, ruleItems, filterRules, ruleFilter, ruleCardHtml, createTabRouter,
     TAB_IDS: Object.freeze([...TAB_IDS]), THEMES: Object.freeze([...THEMES]),
     ARCHETYPE: Object.freeze({ ...ARCHETYPE }), CATEGORY: Object.freeze({ ...CATEGORY }),
