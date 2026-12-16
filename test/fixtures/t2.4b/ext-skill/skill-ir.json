@@ -179,18 +179,19 @@
         "body": "从 13 套风格预设里选一套，锁定色板与留白节奏后生成成片。"
       }
     ],
-    "how_to_use": [
-      {
-        "title": "选预设",
-        "body": "在模板图鉴里挑一套风格，把提示词模板填上你的主题。"
-      }
-    ],
-    "quality_and_output": [
-      {
-        "title": "产物核验",
-        "body": "每张成片都会过一遍尺寸与对比度核验，失败就重出。"
-      }
-    ]
+    "how_to_use": {
+      "inputs": [],
+      "prompts": [
+        "在模板图鉴里挑一套风格，把提示词模板填上你的主题。"
+      ],
+      "usage_note": ""
+    },
+    "quality_and_output": {
+      "deliverables": [
+        "每张成片都会过一遍尺寸与对比度核验，失败就重出。"
+      ],
+      "quality_levers": []
+    }
   },
   "catalog": [
     {
