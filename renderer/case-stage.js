@@ -102,7 +102,7 @@
   // Browsers ignore tabs and newlines inside URLs, so "java\tscript:" IS javascript: to them.
   // Refused outright rather than cleaned ("fail closed": nothing is repaired): a control
   // character; anything that starts with a slash or a backslash — the URL parser reads "\" as
-  // "/", so "\/\/host", "/\/host" and "\\\\host" all become "//host", a foreign host (a
+  // "/", so "\/\/host", "/\/host" and "\\host" all become "//host", a foreign host (a
   // root-relative path has no business in a page that opens from file:// either; G6 asks for
   // the same); and any scheme other than the link schemes.
   var URL_CTRL = /[\u0000-\u001f\u007f]/;
