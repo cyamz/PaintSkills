@@ -342,10 +342,12 @@ describe("buildTemplatesPage (T2.3 standalone templates.html)", () => {
 
       // The conventional entry address ./templates.html from the detail page resolves to it...
       assert.equal(resolve(dirname(res.outPath), "./templates.html"), res.templatesOutPath);
-      // ...and the standalone page's back reference (pageHref) points at the detail page.
+      // ...and the standalone page's back reference (pageHref) points at the detail page. Since
+      // T2.4c the hook passes the detail page's own file name (index.html in a batch build);
+      // before that the module default "./index.html" held. Either way it must resolve to it.
       const tplHtml = await readFile(res.templatesOutPath, "utf-8");
       const payload = extractPayload(tplHtml);
-      assert.equal(payload.pageHref, "./index.html", "hook does not pass pageHref yet; default must hold");
+      assert.equal(payload.pageHref, "index.html", "hook passes the detail page's file name");
       assert.equal(resolve(dirname(res.templatesOutPath), payload.pageHref), res.outPath);
       assert.equal(payload.theme, res.theme);
       assert.equal(payload.homeHref, "../home.html");

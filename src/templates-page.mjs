@@ -44,7 +44,8 @@ function escapeHtml(str) {
  * @param {string|null} [opts.homeLabel]  Back-link label; empty/absent -> "← 返回首页".
  * @param {string} opts.rendererDir   Renderer directory holding the shell / css / js files.
  * @param {string} [opts.pageHref="./index.html"]  Relative href of the sibling detail page
- *   (batch builds use ./index.html). The current hook does not pass it yet (T2.4a will).
+ *   (batch builds use ./index.html). The hook in builder.mjs passes the detail page's own
+ *   file name; the default only serves direct callers.
  * @returns {Promise<{outPath: string|null, bytes: number}>} Absolute output path and byte
  *   size; { outPath: null, bytes: 0 } when the shell is missing.
  */
