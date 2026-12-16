@@ -2,6 +2,7 @@ import { readdir, readFile, writeFile, mkdir, access } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { buildSkillHtml } from "./builder.mjs";
 import { validateSkillIr } from "./validator.mjs";
+import { summarizeSkill } from "./skill-summary.mjs";
 
 async function exists(p) {
   try {
@@ -20,14 +21,15 @@ function esc(str) {
     .replace(/"/g, "&quot;");
 }
 
-function renderGalleryHtml(entries) {
+function renderGalleryHtml(entries, siteTitle) {
   const safeEntries = JSON.stringify(entries).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
+  const title = esc(siteTitle);
   return `<!DOCTYPE html>
 <html lang="zh-CN" data-theme="paper">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PaintSkills Gallery — 开源 Agent Skills 可视化说明书画廊</title>
+  <title>${title} Gallery — 开源 Agent Skills 可视化说明书画廊</title>
   <style>
     :root, [data-theme="archify"] {
       --bg: #0B0E14; --surface: #131823; --subtle: #0F141E; --border: #232C3D; --border-s: #36455E;
@@ -100,7 +102,7 @@ function renderGalleryHtml(entries) {
   <header>
     <div class="brand">
       <div class="logo">P</div>
-      <strong>PaintSkills</strong>
+      <strong>${title}</strong>
       <span class="mono" style="font-size:12px;color:var(--ink3);">Static Skill Atlas</span>
     </div>
     <div class="themes">
@@ -114,7 +116,7 @@ function renderGalleryHtml(entries) {
   <main>
     <section class="hero">
       <div>
-        <h1>Agent Skills 可视化说明书画廊</h1>
+        <h1>${title} · Agent Skills 可视化说明书画廊</h1>
         <p>每个页面均由 <code>skill-ir.json</code> 经零依赖确定性引擎编译而成：统一 IPO 流转、5 标签页零删减架构、4 套视觉主题瞬切、离线双击即开。</p>
       </div>
       <div class="mono" style="font-size:12px;color:var(--accent);">npx paintskills scan &amp;&amp; validate &amp;&amp; build</div>
@@ -185,7 +187,56 @@ function renderGalleryHtml(entries) {
 </html>`;
 }
 
-export async function buildGallery(examplesDir, outDir) {
+/**
+ * Union of every case's `tags` (v1.1 `cases[]` first, then a v1.0 `real.tags` if present),
+ * deduplicated, first-occurrence order preserved.
+ */
+function collectCaseTags(liveCase) {
+  const tags = [];
+  const push = (v) => {
+    if (!tags.includes(v)) tags.push(v);
+  };
+  for (const c of Array.isArray(liveCase?.cases) ? liveCase.cases : []) {
+    if (c && Array.isArray(c.tags)) for (const t of c.tags) push(t);
+  }
+  if (liveCase && Array.isArray(liveCase.real?.tags)) for (const t of liveCase.real.tags) push(t);
+  return tags;
+}
+
+/**
+ * Titles of the catalog rules marked `level: "redline"`, at most 3, in catalog order.
+ */
+function collectRuleHighlights(ir) {
+  const highlights = [];
+  for (const group of Array.isArray(ir?.catalog) ? ir.catalog : []) {
+    for (const item of Array.isArray(group?.items) ? group.items : []) {
+      if (item?.level === "redline" && typeof item.title === "string" && item.title) {
+        highlights.push(item.title);
+        if (highlights.length >= 3) return highlights;
+      }
+    }
+  }
+  return highlights;
+}
+
+/**
+ * Validates + compiles every example into the static gallery and writes gallery-index.json
+ * for the new home page (T2.4a reads it). The nine v1.0 entry fields keep their exact
+ * names and values; everything below is additive only.
+ *
+ * @param {string} examplesDir directory of sample folders (each with skill-ir.json)
+ * @param {string} outDir output site directory
+ * @param {object} [options]
+ * @param {string} [options.title="PaintSkills"] site title used by <title>/brand/h1
+ * @param {string} [options.assetsMode="external"] default build mode for every skill
+ *   (contract 01 §2 puts the gallery on external); "inline"/"auto" pass through to
+ *   buildSkillHtml. Any other option property is forwarded to every buildSkillHtml call.
+ */
+export async function buildGallery(examplesDir, outDir, options = {}) {
+  const siteTitle = typeof options.title === "string" && options.title.trim() ? options.title : "PaintSkills";
+  const assetsMode = options.assetsMode === undefined ? "external" : options.assetsMode;
+  const { title: _optTitle, assetsMode: _optAssetsMode, ...buildPassthrough } = options;
+
   const absExamples = resolve(examplesDir);
   const absOut = resolve(outDir);
   await mkdir(absOut, { recursive: true });
@@ -211,16 +262,27 @@ export async function buildGallery(examplesDir, outDir) {
     }
 
     const itemOutDir = join(absOut, dirName);
-    await buildSkillHtml({
+    const result = await buildSkillHtml({
+      ...buildPassthrough,
       irPath,
       snippetsPath,
       casePath,
       outPath: join(itemOutDir, "index.html"),
       cardPath: join(itemOutDir, "card.svg"),
       homeHref: "../index.html",
+      assetsMode,
     });
 
+    // 外置模式下 builder 返回的 payloadLiveCase 是路径改写后的那份：heroThumb 因此是
+    // 相对详情页的 ./assets/… （data: URI 原样）；内联模式就是解析出的原对象。
+    const builtLiveCase = result.payloadLiveCase ?? liveCase;
+    const summary = summarizeSkill(ir, liveCase);
+    const meta = ir.meta || {};
+    const verdict = ir.verdict || null;
+    const hero = builtLiveCase?.hero_preview || null;
+
     entries.push({
+      // ---- 既有字段：名字与取值一个都不能变（旧首页仍在读）----
       id: dirName,
       name: ir.meta?.name || dirName,
       slug: ir.meta?.slug || dirName,
@@ -231,12 +293,46 @@ export async function buildGallery(examplesDir, outDir) {
       rules: check.stats.catalogItems,
       tokensEntry: ir.meta?.token_budget?.entry ?? 0,
       tokensFull: ir.meta?.token_budget?.full ?? 0,
+      // ---- T2.4c 新增（只增不改）----
+      archetype: meta.archetype ?? null,
+      secondaryArchetypes: Array.isArray(meta.secondary_archetypes) ? meta.secondary_archetypes : [],
+      category: meta.category ?? null,
+      tier: meta.tier ?? null,
+      installs: meta.installs ?? null,
+      installsText: meta.installs_text ?? null,
+      tags: Array.isArray(meta.tags) ? meta.tags : [],
+      summary: meta.summary ?? null,
+      snapshotDate: meta.snapshot_date ?? null,
+      verdict: {
+        rigor: verdict?.rigor?.tier ?? null,
+        tokenCost: verdict?.token_cost?.tier ?? null,
+        setup: verdict?.setup?.tier ?? null,
+      },
+      verdictHighlight: verdict?.highlight ?? null,
+      verdictCaveat: verdict?.caveat ?? null,
+      readOnly: verdict?.read_only === true,
+      setupRequires: Array.isArray(verdict?.setup?.requires) ? [...new Set(verdict.setup.requires)] : [],
+      caseCount: summary.caseCount,
+      presetCount: summary.presetCount,
+      presetKind: ir.presets?.kind ?? null,
+      presetTabLabel: ir.presets?.tab_label ?? null,
+      // 只有这次构建真的产出了 templates.html 才算有。
+      hasTemplatesPage: Boolean(result.templatesOutPath),
+      templatesHref: result.templatesOutPath ? `./${dirName}/templates.html` : null,
+      detailHref: `./${dirName}/index.html`,
+      cardHref: `./${dirName}/card.svg`,
+      heroThumb: hero?.thumb ?? null,
+      heroSummary: hero?.summary ?? null,
+      heroMetric: hero?.metric_highlight ?? null,
+      heroCaseId: hero?.case_id ?? null,
+      caseTags: collectCaseTags(builtLiveCase),
+      ruleHighlights: collectRuleHighlights(ir),
     });
   }
 
   const indexPath = join(absOut, "index.html");
-  await writeFile(indexPath, renderGalleryHtml(entries), "utf-8");
+  await writeFile(indexPath, renderGalleryHtml(entries, siteTitle), "utf-8");
   await writeFile(join(absOut, "gallery-index.json"), JSON.stringify(entries, null, 2), "utf-8");
 
-  return { outDir: absOut, indexPath, count: entries.length, entries };
+  return { outDir: absOut, indexPath, count: entries.length, entries, title: siteTitle, assetsMode };
 }
