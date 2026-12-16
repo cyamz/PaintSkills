@@ -773,6 +773,10 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
             `Use at most 5 columns and stack related steps in one column on different lanes.`
         );
       });
+      (layout.labelCollisions || []).forEach((id) => {
+        const i = edges.findIndex((e) => e.id === id);
+        warn("G4", `$.flow.edges[${i}].label`, `Edge "${id}" has a label that would be drawn over a node even after the layout moved it; shorten it or remove it.`);
+      });
     } catch (err) {
       warn("G4", "$.flow.nodes", `Layout could not be computed: ${err.message}`);
     }
