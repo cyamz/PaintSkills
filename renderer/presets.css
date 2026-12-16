@@ -1,0 +1,267 @@
+/* ==========================================================================
+   PaintSkills Presets — template gallery module styles (W2 · T2.3)
+   Every selector is namespaced under pz- (the host and case-stage.css never use
+   it); element resets go through :where() so they carry no specificity. Only
+   themes.css tokens are used — there is no literal colour in this file.
+   ========================================================================== */
+/* Derived tokens. They sit on the module root and on the standalone page's header (both are pz-
+   roots), so everything below can use them. */
+.pz-root, .pz-shell-top {
+  /* Accent-coloured text has to clear 4.5:1 on all four themes. Swiss's orange does not on its
+     own, so it is pulled toward the ink; the plain token line above is the fallback. */
+  --pz-accent-ink: var(--accent);
+  --pz-accent-ink: color-mix(in srgb, var(--accent) 70%, var(--ink-1));
+  --pz-danger-ink: var(--danger);
+  --pz-danger-ink: color-mix(in srgb, var(--danger) 84%, var(--ink-1));
+  --pz-mono: "JetBrains Mono", "SF Mono", "Fira Code", ui-monospace, Menlo, Consolas, monospace;
+}
+.pz-root {
+  --pz-min: 258px;
+  --pz-gap: 16px;
+  --pz-pad: 14px;
+  --pz-sample-h: 164px;
+  color: var(--ink-1);
+}
+.pz-root[data-pz-density="compact"] {
+  --pz-min: 204px;
+  --pz-gap: 10px;
+  --pz-pad: 10px;
+  --pz-sample-h: 124px;
+}
+
+.pz-root :where(h1, h3, p) { margin: 0; }
+.pz-root :where(a) { color: inherit; text-decoration: none; }
+.pz-root :where(button, input) { font-family: inherit; color: inherit; }
+.pz-root :where(img, svg) { display: block; max-width: 100%; }
+.pz-root :where(button, a, input):focus-visible { outline: 2px solid var(--pz-accent-ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .pz-root :where(*) { transition: none !important; }
+}
+
+/* ---- headings and intro ---- */
+.pz-intro { max-width: 76ch; margin: 0 0 14px; font-size: 12.5px; line-height: 1.65; color: var(--ink-2); }
+.pz-head { margin: 0 0 18px; }
+.pz-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; font-size: 22px; font-weight: 800; line-height: 1.25; letter-spacing: -0.02em; }
+.pz-title-n { font-family: var(--pz-mono); font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.pz-head .pz-intro { margin: 6px 0 0; }
+.pz-sub { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
+
+/* ---- over the threshold: counts + the way to the full gallery ---- */
+.pz-strip { display: flex; flex-wrap: wrap; margin: 0 0 12px; font-size: 12px; color: var(--ink-2); }
+.pz-strip b { color: var(--ink-1); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pz-strip > span + span::before { content: "·"; margin: 0 12px; }
+.pz-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap;
+  margin: 0 0 22px; padding: 14px 16px;
+  background: var(--bg-subtle);
+  border: var(--border-w) solid var(--border); border-left: 3px solid var(--ink-1);
+  border-radius: var(--radius-card);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.pz-banner:hover { background: var(--bg-elevated); border-color: var(--border-strong); border-left-color: var(--ink-1); }
+.pz-banner-text { font-size: 14px; font-weight: 700; }
+.pz-banner-cta {
+  display: inline-flex; align-items: center; padding: 7px 12px; border-radius: var(--radius-sm);
+  background: var(--ink-1); color: var(--bg-surface); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+}
+
+/* ---- toolbar: search, group pills, density ---- */
+.pz-toolbar { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; margin: 0 0 16px; }
+.pz-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.pz-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: var(--radius-sm);
+  border: var(--border-w) solid var(--border); background: var(--bg-surface);
+  font-size: 12px; font-weight: 600; color: var(--ink-2);
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+.pz-pill:hover { border-color: var(--border-strong); background: var(--bg-elevated); color: var(--ink-1); }
+.pz-pill.is-on, .pz-pill.is-on:hover { background: var(--ink-1); border-color: var(--ink-1); color: var(--bg-surface); }
+.pz-pill-n { font-family: var(--pz-mono); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.pz-pill.is-on .pz-pill-n { opacity: 0.8; }
+
+.pz-search { position: relative; display: flex; align-items: center; flex: 1 1 280px; min-width: 0; }
+.pz-search-icon { position: absolute; left: 10px; display: inline-flex; color: var(--ink-2); pointer-events: none; }
+.pz-search-input {
+  width: 100%; min-width: 0; height: 36px; padding: 0 40px 0 32px; border-radius: var(--radius-sm);
+  border: var(--border-w) solid var(--border); background: var(--bg-surface);
+  font-size: 13px; color: var(--ink-1); outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.pz-search-input::placeholder { color: var(--ink-2); opacity: 1; }
+.pz-search-input:focus { border-color: var(--ink-1); box-shadow: 0 0 0 1px var(--ink-1); }
+.pz-kbd {
+  position: absolute; right: 8px; padding: 3px 6px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--bg-elevated);
+  font-family: var(--pz-mono); font-size: 11px; line-height: 1.2; color: var(--ink-2); pointer-events: none;
+}
+.pz-search:focus-within .pz-kbd { visibility: hidden; }
+
+.pz-density { display: inline-flex; gap: 2px; padding: 3px; border: var(--border-w) solid var(--border); border-radius: var(--radius-sm); background: var(--bg-subtle); }
+.pz-density-btn { padding: 4px 10px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; color: var(--ink-2); transition: color 0.15s ease, background-color 0.15s ease; }
+.pz-density-btn:hover { color: var(--ink-1); }
+.pz-density-btn.is-on, .pz-density-btn.is-on:hover { background: var(--ink-1); color: var(--bg-surface); }
+
+.pz-result { margin: 0 0 12px; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.pz-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  padding: 32px 16px; border: var(--border-w) dashed var(--border-strong); border-radius: var(--radius-card);
+  text-align: center; font-size: 13px; color: var(--ink-2);
+}
+
+/* ---- sub-skill matrix: one section per stage ---- */
+.pz-section + .pz-section { margin-top: 28px; }
+.pz-stage-name { display: flex; align-items: baseline; gap: 9px; margin: 0 0 12px; padding-bottom: 7px; border-bottom: 1px solid var(--border); font-size: 13.5px; font-weight: 700; }
+.pz-stage-idx { font-family: var(--pz-mono); font-size: 12px; font-weight: 600; color: var(--pz-accent-ink); }
+.pz-stage-count { font-family: var(--pz-mono); font-size: 12px; font-weight: 500; color: var(--ink-2); }
+
+/* ---- grid and cards ---- */
+.pz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--pz-min)), 1fr)); gap: var(--pz-gap); }
+.pz-card {
+  display: flex; flex-direction: column; min-width: 0;
+  background: var(--bg-surface);
+  border: var(--border-w) solid var(--border); border-radius: var(--radius-card);
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+}
+.pz-card:hover { border-color: var(--border-strong); }
+.pz-card-top { display: flex; flex-direction: column; }
+
+.pz-body { display: flex; flex-direction: column; gap: 6px; flex: 1; padding: var(--pz-pad) var(--pz-pad) 11px; }
+.pz-name { font-size: 14.5px; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.pz-summary {
+  font-size: 12.5px; line-height: 1.55; color: var(--ink-2); overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.pz-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.pz-tag {
+  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--bg-elevated);
+  font-size: 10.5px; font-weight: 600; line-height: 1.5; color: var(--ink-2); white-space: nowrap;
+}
+.pz-tag.is-ratio { font-family: var(--pz-mono); font-variant-numeric: tabular-nums; color: var(--ink-1); }
+
+.pz-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 8px var(--pz-pad) 10px; border-top: 1px solid var(--border); }
+.pz-src { flex: 1 1 100%; min-width: 0; font-family: var(--pz-mono); font-size: 10.5px; line-height: 1.5; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pz-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.pz-act {
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 9px; border-radius: var(--radius-sm);
+  border: var(--border-w) solid var(--border); background: var(--bg-elevated);
+  font-size: 11.5px; font-weight: 600; line-height: 1.3; color: var(--ink-1); white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.pz-act:hover { border-color: var(--ink-1); background: var(--bg-subtle); }
+.pz-act.is-done, .pz-act.is-done:hover { background: var(--ink-1); border-color: var(--ink-1); color: var(--bg-surface); }
+.pz-act.is-fail, .pz-act.is-fail:hover { border-color: var(--danger); color: var(--pz-danger-ink); }
+
+/* ---- theme card: miniature UI, coloured only by the card's own preview tokens ---- */
+.pz-sample {
+  display: flex; flex-direction: column; flex: 1; min-height: var(--pz-sample-h);
+  background: var(--pz-bg); color: var(--pz-ink);
+  font-size: 11px; line-height: 1.5;
+}
+.pz-sample-nav { display: flex; align-items: center; gap: 8px; height: 27px; padding: 0 14px; background: var(--pz-surface); border-bottom: 1px solid var(--pz-border); }
+.pz-sample-logo { flex: none; width: 10px; height: 10px; border-radius: var(--pz-radius); background: var(--pz-accent); }
+.pz-sample-links { display: flex; gap: 7px; margin-left: auto; }
+.pz-sample-links i { display: block; width: 20px; height: 3px; border-radius: 2px; background: var(--pz-muted); opacity: 0.55; }
+.pz-sample-main { display: flex; flex-direction: column; gap: 3px; flex: 1; padding: 13px 14px 14px; }
+.pz-sample-title { font-size: 15px; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
+.pz-sample-text { margin: 0; font-size: 11px; line-height: 1.55; }
+.pz-sample-muted { color: var(--pz-muted); }
+/* the action row sits at the foot of the sample, as a call to action would on a real page */
+.pz-sample-actions { display: flex; align-items: center; gap: 7px; margin-top: auto; padding-top: 9px; }
+.pz-sample-btn { display: inline-flex; align-items: center; height: 23px; padding: 0 10px; border-radius: var(--pz-radius); background: var(--pz-accent); color: var(--pz-on); font-size: 11px; font-weight: 600; }
+.pz-sample-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border: 1px solid var(--pz-border); border-radius: var(--pz-radius); color: var(--pz-ink); font-size: 11px; }
+
+.pz-swatches { display: flex; gap: 3px; padding: 3px 0; background: var(--bg-surface); }
+.pz-swatch { position: relative; flex: 1 1 0; min-width: 0; height: 38px; padding: 0; border: 0; border-radius: 0; overflow: hidden; cursor: pointer; transition: flex-grow 0.18s ease; }
+.pz-swatch:hover, .pz-swatch:focus-visible, .pz-swatch.is-done, .pz-swatch.is-fail { flex-grow: 2; }
+.pz-root .pz-swatch:focus-visible { outline-offset: -3px; }
+.pz-swatch-hex { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--pz-mono); font-size: 11px; font-weight: 600; opacity: 0; transition: opacity 0.15s ease; }
+.pz-swatch:hover .pz-swatch-hex, .pz-swatch:focus-visible .pz-swatch-hex { opacity: 1; }
+.pz-swatch-done { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+.pz-swatch.is-done .pz-swatch-hex, .pz-swatch.is-fail .pz-swatch-hex { display: none; }
+.pz-swatch.is-done .pz-swatch-done, .pz-swatch.is-fail .pz-swatch-done { display: flex; }
+
+/* ---- layout card: real sample or a monochrome wireframe ---- */
+.pz-stage { position: relative; aspect-ratio: 16 / 10; background: var(--bg-subtle); border-bottom: 1px solid var(--border); overflow: hidden; }
+/* The frame keeps one ratio for every card; the sample is shown whole inside it (a poster is not
+   cut in half) — landscape samples fill it edge to edge, others sit centred. */
+.pz-thumb { width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
+.pz-stage-thumb::after {
+  content: "点击放大"; position: absolute; right: 8px; bottom: 8px; padding: 2px 8px;
+  border: var(--border-w) solid var(--border); border-radius: var(--radius-sm); background: var(--bg-glass);
+  font-size: 11px; font-weight: 600; color: var(--ink-1); opacity: 0; pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.pz-stage-thumb:hover::after { opacity: 1; }
+.pz-stage-wire { padding: 12px; color: var(--ink-2); background-image: radial-gradient(var(--edge-idle) 1px, transparent 1px); background-size: 14px 14px; }
+.pz-wire-svg { width: 100%; height: 100%; }
+.pz-stage-empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: var(--ink-2); }
+
+/* ---- sub-skill card: a prompt line ---- */
+.pz-cmd { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 11px var(--pz-pad); background: var(--ink-1); color: var(--bg-surface); border-bottom: 1px solid var(--border); }
+.pz-cmd-badge { min-width: 0; padding: 0; border: 0; background: none; color: inherit; font-family: var(--pz-mono); font-size: 12.5px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.pz-cmd-badge::before { content: "› "; opacity: 0.7; }
+.pz-usable { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 2px 8px; border: 1px solid currentColor; border-radius: var(--radius-sm); font-size: 11px; font-weight: 600; line-height: 1.5; }
+.pz-usable.is-chained { border-style: dashed; }
+.pz-usable svg { flex: none; }
+
+/* ---- compact density ---- */
+.pz-root[data-pz-density="compact"] .pz-name { font-size: 13.5px; }
+.pz-root[data-pz-density="compact"] .pz-summary { -webkit-line-clamp: 1; }
+.pz-root[data-pz-density="compact"] .pz-stage { aspect-ratio: 16 / 9; }
+.pz-root[data-pz-density="compact"] .pz-sample-title { font-size: 13px; }
+.pz-root[data-pz-density="compact"] .pz-sample-main { padding: 9px 11px 10px; }
+.pz-root[data-pz-density="compact"] .pz-sample-actions { padding-top: 5px; }
+.pz-root[data-pz-density="compact"] .pz-swatch { height: 28px; }
+.pz-root[data-pz-density="compact"] .pz-foot { padding-top: 6px; padding-bottom: 8px; }
+
+/* ---- lightbox (the module's own dialog; case-stage.js is not involved) ---- */
+/* themes.css resets every margin to 0, which also removes the browser's own centring of a modal
+   dialog — margin: auto puts it back. */
+.pz-dialog { position: fixed; inset: 0; margin: auto; max-width: 92vw; max-height: 92vh; padding: 0; border: var(--border-w) solid var(--border-strong); border-radius: var(--radius-card); background: var(--bg-surface); color: var(--ink-1); box-shadow: var(--shadow-card); }
+/* A neutral veil (the theme's strong border colour) so the sample separates from the page in the
+   light themes too, where the glass token is nearly white. */
+.pz-dialog::backdrop { background: var(--bg-glass); background: color-mix(in srgb, var(--border-strong) 78%, transparent); }
+.pz-dialog-img { width: auto; height: auto; max-width: 100%; max-height: calc(92vh - 44px); margin: 0 auto; }
+.pz-dialog-cap { padding: 8px 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--ink-2); }
+.pz-dialog-close {
+  position: absolute; top: 8px; right: 8px; z-index: 1;
+  display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
+  border: var(--border-w) solid var(--border); border-radius: var(--radius-sm); background: var(--bg-surface);
+  font-size: 14px; line-height: 1;
+}
+.pz-dialog-close:hover { border-color: var(--ink-1); }
+
+/* hidden textarea for the execCommand clipboard fallback */
+.pz-clip { position: fixed; top: 0; left: 0; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; outline: none; opacity: 0; pointer-events: none; }
+
+/* ---- standalone page shell ---- */
+.pz-shell-top { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px 18px; }
+.pz-shell-top .pz-themes { justify-self: end; }
+/* The host's badge and active theme button put the accent against its soft tint (3.1:1 in swiss).
+   On this page the badge uses the mixed accent ink and the active theme button is the same
+   ink-filled chip as the module's own pills. */
+.pz-skill { color: var(--pz-accent-ink); text-decoration: none; }
+.pz-themes .theme-btn.active, .pz-themes .theme-btn.active:hover { background: var(--ink-1); color: var(--bg-surface); }
+.pz-quiet { margin: 0; padding: 40px 0; font-size: 13px; color: var(--ink-2); }
+.pz-page-foot { color: var(--ink-2); }
+
+/* ---- narrow screens: one column, search on its own row ---- */
+@media (max-width: 860px) {
+  /* tablet: back link and brand share a row, the theme switcher takes the next */
+  .pz-shell-top { grid-template-columns: auto 1fr; }
+  .pz-shell-top .pz-themes { grid-column: 1 / -1; justify-self: start; }
+}
+@media (max-width: 480px) {
+  .pz-shell-top { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .pz-root { --pz-gap: 12px; }
+  .pz-title { font-size: 19px; }
+  .pz-toolbar { gap: 10px; }
+  .pz-search { flex-basis: 100%; }
+  .pz-banner { padding: 12px 14px; }
+  .pz-banner-text { font-size: 13.5px; }
+  .pz-sample-title { font-size: 14px; }
+}
