@@ -115,9 +115,13 @@ test("safeUrl fails closed: control characters, protocol-relative, shares and un
   const { safeUrl, safePic } = await loadStage();
   const ok = ["assets/hero.png", "./assets/hero.png", "../x/y.png", "page.html#top", "a b.png", "https://example.com/a.png", "HTTP://example.com", "mailto:a@b.c"];
   for (const u of ok) assert.equal(safeUrl(u), u.trim(), `must pass: ${u}`);
-  // Browsers ignore tabs / newlines inside URLs and treat "//host" like the page's own scheme.
+  // Browsers ignore tabs / newlines inside URLs and read "\" as "/", so anything that starts
+  // with a slash or a backslash is "//host" — a foreign host — or a share in disguise; it is
+  // refused as a whole (review rounds 1 and 2).
   const bad = ["javascript:alert(1)", "JAVASCRIPT:alert(1)", "java\tscript:alert(1)", "java\nscript:alert(1)", "\tjavascript:alert(1)", "jav\rascript:alert(1)",
-    "vbscript:x", "data:text/html,<b>", "data:image/png;base64,AAAA", "blob:https://x", "file:///C:/x", "ftp://x/y", "//evil.example/x.png", "\\\\host\\share\\x.png", "a\u0000b.png", "", "   "];
+    "vbscript:x", "data:text/html,<b>", "data:image/png;base64,AAAA", "blob:https://x", "file:///C:/x", "ftp://x/y", "//evil.example/x.png", "\\\\host\\share\\x.png",
+    "\\/\\/evil.example/x.png", "\\/\\evil.example/x.png", "/\\/evil.example/x.png", "/\\evil.example/x.png", "\\evil.example\\x.png", "\\x.png", "/assets/x.png",
+    "a\u0000b.png", "", "   "];
   for (const u of bad) assert.equal(safeUrl(u), "", `must be refused: ${JSON.stringify(u)}`);
   // Pictures may be a data:image/ URL; it never passes as a frame source or a link.
   assert.equal(safePic("data:image/png;base64,AAAA"), "data:image/png;base64,AAAA");

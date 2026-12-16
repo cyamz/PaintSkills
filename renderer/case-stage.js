@@ -82,6 +82,9 @@
         if (live[i].wantsHeight() && String(d.id || "").indexOf(live[i].heightId + ":") === 0) live[i].fit(h);
       }
     });
+    // Every stage still in the document hears the id; one that does not know it stays put. A host
+    // mounts a single stage — if two were alive they would both follow the hash, which is this
+    // contract, not cross-talk.
     window.addEventListener("hashchange", function () {
       var id = hashCase();
       if (!id) return;
@@ -96,14 +99,17 @@
     return isFinite(n) ? n : null;
   }
   // Second lock in front of every src / href that comes from the data (G6 is the first).
-  // Browsers ignore tabs and newlines inside URLs, so "java\tscript:" IS javascript: to them;
-  // a control character, a protocol-relative "//host" or a "\\host" share, and any scheme other
-  // than the link schemes are refused outright rather than cleaned. "Fail closed": nothing is
-  // repaired, it is dropped.
+  // Browsers ignore tabs and newlines inside URLs, so "java\tscript:" IS javascript: to them.
+  // Refused outright rather than cleaned ("fail closed": nothing is repaired): a control
+  // character; anything that starts with a slash or a backslash — the URL parser reads "\" as
+  // "/", so "\/\/host", "/\/host" and "\\\\host" all become "//host", a foreign host (a
+  // root-relative path has no business in a page that opens from file:// either; G6 asks for
+  // the same); and any scheme other than the link schemes.
   var URL_CTRL = /[\u0000-\u001f\u007f]/;
   function safeUrl(u) {
     var s = text(u).trim();
-    if (!s || URL_CTRL.test(s) || s.indexOf("//") === 0 || s.indexOf("\\\\") === 0) return "";
+    var c0 = s.charAt(0);
+    if (!s || URL_CTRL.test(s) || c0 === "/" || c0 === "\\") return "";
     var m = /^([a-z][a-z0-9+.-]*):/i.exec(s);
     if (!m) return s;
     var scheme = m[1].toLowerCase();
@@ -1072,9 +1078,13 @@
 
     // ---- dialogs ----
     function openDialog(d) { if (!d.open) d.showModal(); }
+    // The lightbox state goes with the close, not with the (asynchronous) close event: nothing
+    // can step through pictures of a dialog that is being shut.
+    function closeDialog(d) { if (d === zoomDlg) S.lb = null; if (d.open) d.close(); }
     [drawer, zoomDlg].forEach(function (d) {
-      d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
+      d.addEventListener("click", function (e) { if (e.target === d) closeDialog(d); });
     });
+    // Esc closes natively; this is the path that catches it.
     zoomDlg.addEventListener("close", function () { S.lb = null; });
     zoomDlg.addEventListener("keydown", function (e) {
       if (!S.lb || S.lb.images.length < 2) return;
@@ -1312,7 +1322,7 @@
         }
         case "process": openProcess(); break;
         case "part": mountPart(Number(val)); break;
-        case "dialog-close": { var d = el.closest("dialog"); if (d) d.close(); break; }
+        case "dialog-close": { var d = el.closest("dialog"); if (d) closeDialog(d); break; }
         case "brief": {
           var b = root.querySelector("[data-cs-brief]");
           if (b) { var open = b.classList.toggle("is-open"); el.textContent = open ? "收起" : "展开"; }
