@@ -1,0 +1,482 @@
+{
+  "schema_version": "1.1",
+  "title": "「夜航」睡眠追踪 · 实战表现",
+  "lead": "按 SKILL.md 真实跑了两类任务：网页（仪表盘、首页改造）与平面（海报），外加一次只读评审、一次访谈和一次命令行执行。",
+  "assets_mode": "external",
+  "direction_choice": "按技能主路径（默认）",
+  "hero_preview": {
+    "case_id": "night-dashboard",
+    "summary": "深色仪表盘：一种强调色、四级明度，1280 与 800 两档宽度都核对过。",
+    "thumb": "assets/hero.png",
+    "metric_highlight": "强调色 3 → 1"
+  },
+  "cases": [
+    {
+      "id": "night-dashboard",
+      "kind": "artifact",
+      "title": "「夜航」今日仪表盘 · 深色版",
+      "tags": [
+        "网页",
+        "深色"
+      ],
+      "brief": "为睡眠追踪应用「夜航」做一个桌面端今日仪表盘：一眼看清昨晚睡了多久、这周趋势如何，深色、克制、不要模板感。",
+      "artifact": {
+        "medium": "html",
+        "html_src": "assets/night-dashboard.html",
+        "default_viewport": "desktop"
+      },
+      "basis": [
+        "只用一种强调色（琥珀），把「今晚该做什么」做成唯一主行动。",
+        "深色底上的正文对比度全部 ≥ 4.5:1，弱化文字只用于时间戳。",
+        "趋势图用四级明度区分睡眠阶段，不引入第二种色相。"
+      ],
+      "notes": "先按 SKILL.md 确认这是查看型页面，再出深色版；用无头浏览器在 1280 与 800 两档宽度各截一张图核对。",
+      "limits": "没有在真机上验证；动效只做了入场淡入，没有做滚动联动。",
+      "prompts": [
+        "请用 design-taste-frontend 为睡眠追踪应用「夜航」做一个桌面端今日仪表盘，深色、克制，突出「今晚该做什么」。"
+      ],
+      "source": {
+        "label": "design-skills/01-taste.json",
+        "snapshot_date": "2026-12-08"
+      },
+      "process_parts": [
+        {
+          "id": "run",
+          "label": "执行记录与核对",
+          "html_src": "assets/night-process.html"
+        }
+      ]
+    },
+    {
+      "id": "landing-polish",
+      "kind": "before_after",
+      "title": "咖啡品牌首页 · 改造前后",
+      "tags": [
+        "网页",
+        "改造"
+      ],
+      "brief": "给一家独立咖啡品牌做首页：让人在十秒内知道它卖什么、为什么值得下单。",
+      "baseline": {
+        "label": "未启用 Skill（默认生成）",
+        "caption": "同一份需求，不套用任何规则直接生成：渐变、发光、三套强调色。",
+        "isolated_css": ".wrap{font-family:-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;background:#fff;color:#222;padding:0}\n.hero{padding:28px 24px;background:linear-gradient(120deg,#7c3aed,#ec4899 55%,#f97316);border-radius:18px;box-shadow:0 18px 40px rgba(124,58,237,.45);color:#fff}\n.hero h1{font-size:26px;font-weight:800}.hero p{opacity:.9;margin:4px 0 12px}\n.btn{display:inline-block;padding:8px 16px;border-radius:999px;background:#fff;color:#7c3aed;font-weight:700;box-shadow:0 0 18px rgba(255,255,255,.8)}\n.row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}\n.card{border:1px solid #eee;border-radius:14px;padding:14px}\n.card b{color:#2563eb}.card:nth-child(2) b{color:#9333ea}.card:nth-child(3) b{color:#ea580c}\n.card h3{font-size:15px;margin-bottom:4px}",
+        "isolated_html": "<div class=\"wrap\">\n  <section class=\"hero\"><h1>极致匠心 · 臻选咖啡</h1><p>为热爱生活的你，带来前所未有的味觉体验</p><span class=\"btn\">立即探索</span></section>\n  <div class=\"row\">\n    <div class=\"card\"><b>¥ 68</b><h3>臻选礼盒</h3><p>极致口感，匠心工艺，极致体验。</p></div>\n    <div class=\"card\"><b>会员专享</b><h3>尊享特权</h3><p>解锁更多专属权益，尽享非凡。</p></div>\n    <div class=\"card\"><b>限时特惠</b><h3>抢先购买</h3><p>品质保证，极致之选，不容错过。</p></div>\n  </div></div>",
+        "markers": [
+          {
+            "finding": "b1",
+            "x": 50,
+            "y": 12
+          },
+          {
+            "finding": "b2",
+            "x": 84,
+            "y": 74
+          },
+          {
+            "finding": "b3",
+            "x": 16,
+            "y": 74
+          }
+        ]
+      },
+      "artifact": {
+        "medium": "html",
+        "html_src": "assets/landing-after.html",
+        "default_viewport": "desktop"
+      },
+      "findings": [
+        {
+          "id": "b1",
+          "severity": "P1",
+          "title": "主视觉是紫粉渐变加发光",
+          "note": "位置：首屏主卡。证据：背景是三色线性渐变，按钮带 18px 发光。",
+          "fix": "换成单一中性面，强调色只留给主按钮。"
+        },
+        {
+          "id": "b2",
+          "severity": "P2",
+          "title": "三套强调色同时出现",
+          "note": "位置：价格、会员、特惠三张卡。证据：蓝、紫、橙各出现两次以上。",
+          "fix": "锁定一种强调色，其余用明度区分。"
+        },
+        {
+          "id": "b3",
+          "severity": "P3",
+          "title": "文案全是形容词",
+          "note": "位置：三张卡的说明。证据：「极致」「匠心」「臻选」连用，没有一个具体事实。",
+          "fix": "每条卖点换成一个可核对的数字或产地。"
+        }
+      ],
+      "metrics_table": [
+        {
+          "metric": "强调色数量",
+          "before": "3",
+          "after": "1",
+          "better": "lower"
+        },
+        {
+          "metric": "正文最小对比度",
+          "before": "2.31",
+          "after": "8.9",
+          "better": "higher"
+        },
+        {
+          "metric": "首屏字体族",
+          "before": "4",
+          "after": "2",
+          "better": "lower"
+        },
+        {
+          "metric": "具体事实条数",
+          "before": "0",
+          "after": "5",
+          "better": "higher"
+        }
+      ],
+      "basis": [
+        "首屏只回答两个问题：卖什么、为什么值得下单。",
+        "每一种颜色都要有任务：强调色只给主按钮。"
+      ],
+      "limits": "没有做真实用户测试；转化率是估计。",
+      "source": {
+        "label": "design-skills/01-taste.json",
+        "snapshot_date": "2026-12-08"
+      }
+    },
+    {
+      "id": "poster-swiss",
+      "kind": "multi_variant",
+      "title": "瑞士网格期刊",
+      "tags": [
+        "海报",
+        "浅色"
+      ],
+      "brief": "为「夜航」做一张竖版活动海报，主题是「今晚早睡一小时」。",
+      "preset_used": "swiss-editorial",
+      "artifact": {
+        "medium": "image",
+        "images": [
+          "assets/poster-1.png"
+        ]
+      },
+      "basis": [
+        "高反差黑白红网格，标题压在基线上。"
+      ],
+      "notes": "同一句文案，三种内置主题各出一张。",
+      "limits": "没有打印打样。",
+      "source": {
+        "label": "design-skills/01-taste.json",
+        "snapshot_date": "2026-12-08"
+      }
+    },
+    {
+      "id": "poster-ink",
+      "kind": "multi_variant",
+      "title": "暗夜蓝",
+      "tags": [
+        "海报",
+        "深色"
+      ],
+      "brief": "为「夜航」做一张竖版活动海报，主题是「今晚早睡一小时」。",
+      "preset_used": "ink-night",
+      "artifact": {
+        "medium": "image",
+        "images": [
+          "assets/poster-2.png"
+        ]
+      },
+      "basis": [
+        "深底浅字，信息只留三行。"
+      ],
+      "notes": "同一句文案，三种内置主题各出一张。",
+      "limits": "没有打印打样。",
+      "source": {
+        "label": "design-skills/01-taste.json",
+        "snapshot_date": "2026-12-08"
+      }
+    },
+    {
+      "id": "poster-ember",
+      "kind": "multi_variant",
+      "title": "暖纸期刊",
+      "tags": [
+        "海报",
+        "暖色"
+      ],
+      "brief": "为「夜航」做一张竖版活动海报，主题是「今晚早睡一小时」。",
+      "preset_used": "ember-paper",
+      "artifact": {
+        "medium": "image",
+        "images": [
+          "assets/poster-3.png"
+        ]
+      },
+      "basis": [
+        "暖纸底，宋体标题，大量留白。"
+      ],
+      "notes": "同一句文案，三种内置主题各出一张。",
+      "limits": "没有打印打样。",
+      "source": {
+        "label": "design-skills/01-taste.json",
+        "snapshot_date": "2026-12-08"
+      }
+    },
+    {
+      "id": "audit-shop",
+      "kind": "critique_report",
+      "title": "只读评审：某商城首页",
+      "tags": [
+        "评审"
+      ],
+      "brief": "对一份已有的商城首页做只读诊断，指出问题与最小修正，不改动任何文件。",
+      "baseline": {
+        "label": "被评页面",
+        "caption": "点红点看对应的问题与最小修正。",
+        "isolated_css": ".wrap{font-family:-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;background:#fff;color:#222;padding:0}\n.top{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #eee;font-size:13px}\n.top b{color:#2563eb}\n.hero{padding:18px 16px;font-size:20px;font-weight:800;background:linear-gradient(90deg,#eff6ff,#fdf2f8)}\n.grid{display:grid;grid-template-columns:2fr 1fr;gap:12px;padding:12px 16px}\n.tile{border-radius:10px;padding:14px;color:#fff}.t1{background:#2563eb}.t2{background:#9333ea;font-size:12px}\n.foot{padding:10px 16px;font-size:11px;color:#f59e0b}",
+        "isolated_html": "<div class=\"wrap\">\n  <div class=\"top\"><b>闪购商城</b><span>首页 · 分类 · 购物车 · 我的 · 登录</span></div>\n  <div class=\"hero\">全场低至 1 折！！！ 疯狂抢购中</div>\n  <div class=\"grid\"><div class=\"tile t1\">限时秒杀 立即抢购</div><div class=\"tile t2\">会员专享 · 点击领取优惠券</div></div>\n  <div class=\"foot\">© 闪购商城 · 客服 · 帮助 · 隐私 · 条款</div></div>",
+        "markers": [
+          {
+            "finding": "c1",
+            "x": 50,
+            "y": 8
+          },
+          {
+            "finding": "c2",
+            "x": 50,
+            "y": 38
+          },
+          {
+            "finding": "c3",
+            "x": 36,
+            "y": 68
+          },
+          {
+            "finding": "c4",
+            "x": 50,
+            "y": 92
+          }
+        ]
+      },
+      "findings": [
+        {
+          "id": "c1",
+          "severity": "P1",
+          "title": "导航有五项，没有一项说明当前在哪",
+          "note": "证据：顶栏「首页 · 分类 · 购物车 · 我的 · 登录」全是同样的灰。",
+          "fix": "当前项加下划线，并把「登录」降为次要按钮。"
+        },
+        {
+          "id": "c2",
+          "severity": "P0",
+          "title": "首屏只有一句促销口号",
+          "note": "证据：「全场低至 1 折」占满首屏，没有任何商品。",
+          "fix": "首屏换成三个主推商品卡，口号降为一行副标题。"
+        },
+        {
+          "id": "c3",
+          "severity": "P2",
+          "title": "主色与会员色撞车",
+          "note": "证据：蓝色秒杀与紫色会员卡并排，权重相同。",
+          "fix": "会员卡改为描边样式，只保留蓝色为强调色。"
+        },
+        {
+          "id": "c4",
+          "severity": "P3",
+          "title": "页脚链接是橙色小字",
+          "note": "证据：11px 橙色字，对比度 2.4:1。",
+          "fix": "换成正文弱化色，字号提到 12px。"
+        }
+      ],
+      "basis": [
+        "评审维度：层级、强调色、对比度、首屏信息。"
+      ],
+      "limits": "没有做性能剖析，只看了静态页面；没有核对真实数据。",
+      "source": {
+        "label": "design-skills/01-taste.json",
+        "snapshot_date": "2026-12-08"
+      }
+    },
+    {
+      "id": "brief-interview",
+      "kind": "dialogue_trace",
+      "title": "访谈：为「夜航」写一份改版需求",
+      "tags": [
+        "访谈"
+      ],
+      "brief": "用三轮问答把一个模糊的「首页想改一下」变成一份可以直接开工的需求。",
+      "dialogue_turns": [
+        {
+          "role": "ai",
+          "text": "你说首页想改一下，最想先解决的是哪个问题？",
+          "doc_delta": "目标：改版首页"
+        },
+        {
+          "role": "user",
+          "text": "用户进来不知道下一步该干嘛，看完首屏就走了。",
+          "doc_delta": "问题：首屏没有给出下一步，用户看完即走。"
+        },
+        {
+          "role": "ai",
+          "text": "现在首屏上有哪些东西？哪个是你最希望用户点的？",
+          "doc_delta": "现状：首屏包含 slogan、两张活动卡和一个「探索」按钮。"
+        },
+        {
+          "role": "user",
+          "text": "最想让他们点「今晚怎么睡」，但现在它缩在第二屏。",
+          "doc_delta": "主行动：把「今晚怎么睡」提到首屏，作为唯一主按钮。"
+        },
+        {
+          "role": "ai",
+          "text": "怎么判断这次改版成功了？",
+          "doc_delta": ""
+        },
+        {
+          "role": "user",
+          "text": "七天内点「今晚怎么睡」的人翻一倍。",
+          "doc_delta": "验收：7 天内主按钮点击量翻倍（基线 4.6%）。"
+        }
+      ],
+      "limits": "只访谈了一位产品负责人，没有看真实用户数据。",
+      "source": {
+        "label": "design-skills/01-taste.json",
+        "snapshot_date": "2026-12-08"
+      }
+    },
+    {
+      "id": "cli-check",
+      "kind": "terminal_trace",
+      "title": "命令行体检与修复",
+      "tags": [
+        "工具"
+      ],
+      "brief": "在示例项目上跑一遍自带检查工具，再让它自动修复能修的部分。",
+      "terminal_trace": [
+        {
+          "cmd": "npx taste check src/ --json",
+          "exit_code": 1,
+          "output": " scanning 42 files …\n ✗ 3 issues (2 fixable)\n   contrast  src/Hero.tsx:14   2.31:1\n   radius    src/Card.tsx:6    5 distinct radii\n   emoji     src/Nav.tsx:22    4 emoji in UI",
+          "note": "先只读体检，不改任何文件。"
+        },
+        {
+          "cmd": "npx taste fix src/ --dry-run",
+          "exit_code": 0,
+          "output": " would rewrite 2 files\n   src/Card.tsx  lock radii to 8px\n   src/Nav.tsx   replace emoji with icon components",
+          "note": "预演：先看会改什么。"
+        },
+        {
+          "cmd": "npx taste fix src/",
+          "exit_code": 0,
+          "output": " rewrote 2 files",
+          "files": [
+            "src/Card.tsx",
+            "src/Nav.tsx"
+          ]
+        },
+        {
+          "cmd": "npx taste check src/ --json > check-report.txt",
+          "exit_code": 0,
+          "output": " ✓ 0 issues",
+          "files": [
+            "check-report.txt"
+          ],
+          "note": "修复后复检，报告留档。"
+        }
+      ],
+      "artifact": {
+        "files": [
+          {
+            "href": "assets/report.txt",
+            "label": "check-report.txt"
+          }
+        ]
+      },
+      "limits": "没有跑单元测试，只跑了自带检查工具。",
+      "source": {
+        "label": "design-skills/01-taste.json",
+        "snapshot_date": "2026-12-08"
+      }
+    },
+    {
+      "id": "logo-mark",
+      "kind": "artifact",
+      "title": "「夜航」品牌标记",
+      "tags": [
+        "品牌",
+        "矢量"
+      ],
+      "brief": "给「夜航」做一个可以在任意底色上使用的单色标记。",
+      "artifact": {
+        "medium": "svg",
+        "html": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><rect width=\"200\" height=\"200\" fill=\"#0B0E14\"/><path d=\"M58 40a58 58 0 1 0 86 78A62 62 0 0 1 58 40z\" fill=\"#F59E0B\"/><circle cx=\"140\" cy=\"60\" r=\"6\" fill=\"#E2E8F0\"/><circle cx=\"160\" cy=\"84\" r=\"4\" fill=\"#E2E8F0\"/></svg>"
+      },
+      "basis": [
+        "月亮加两颗星，一笔能画出来。"
+      ],
+      "limits": "没有做最小尺寸测试。",
+      "source": {
+        "label": "design-skills/01-taste.json",
+        "snapshot_date": "2026-12-08"
+      }
+    },
+    {
+      "id": "promo-video",
+      "kind": "artifact",
+      "title": "15 秒开屏动画",
+      "tags": [
+        "视频"
+      ],
+      "brief": "给「夜航」做一段 15 秒的开屏品牌动画，深色到琥珀的过渡。",
+      "artifact": {
+        "medium": "video",
+        "video": "assets/promo.mp4"
+      },
+      "prompt_breakdown": [
+        {
+          "kind": "need",
+          "label": "用户需求",
+          "text": "15 秒开屏动画，主题「今晚早睡一小时」"
+        },
+        {
+          "kind": "skill",
+          "label": "Skill 注入",
+          "text": "单一强调色，运动曲线用 ease-out-quart，全程不超过两次转场"
+        },
+        {
+          "kind": "negative",
+          "label": "排除",
+          "text": "不要粒子爆炸、不要镜头光晕"
+        }
+      ],
+      "limits": "样片只有 1 秒，用来验证配色与转场。",
+      "source": {
+        "label": "design-skills/01-taste.json",
+        "snapshot_date": "2026-12-08"
+      }
+    },
+    {
+      "id": "pitch-deck",
+      "kind": "artifact",
+      "title": "产品介绍幻灯片",
+      "tags": [
+        "演示"
+      ],
+      "brief": "给「夜航」做一份三页的产品介绍：问题、方案、数据。",
+      "artifact": {
+        "medium": "slides",
+        "slides": [
+          "assets/slide-1.png",
+          "assets/slide-2.png",
+          "assets/slide-3.png"
+        ]
+      },
+      "basis": [
+        "每页一个数字，字号不小于 40pt。"
+      ],
+      "limits": "样片只有三页，用于验证版式。",
+      "source": {
+        "label": "design-skills/01-taste.json",
+        "snapshot_date": "2026-12-08"
+      }
+    }
+  ]
+}
