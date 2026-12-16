@@ -76,6 +76,60 @@ test("outline: text file over 2 MB is recorded as unsupported", async () => {
   }
 });
 
+test("fix round 1: .mdx is treated as markdown across manifest/outline/coverage", async () => {
+  const res = await scanSkillDir(join(SAMPLES, "mdx-skill"));
+  const mdxOutline = res.outline.files.find((f) => f.file === "references/guide.mdx");
+  assert.ok(mdxOutline, ".mdx must be outlined");
+  assert.deepEqual(
+    mdxOutline.headings.map((h) => [h.level, h.text, h.line_start]),
+    [[1, "MDX Guide", 1], [2, "How It Works", 4]]
+  );
+  assert.equal(mdxOutline.line_count, 6);
+  assert.equal(res.outline.unsupported.some((u) => u.file === "references/guide.mdx"), false, ".mdx never lands in unsupported");
+  const cov = res.coverage.files.find((f) => f.file === "references/guide.mdx");
+  assert.ok(cov, "references/ .mdx must be a must-cover file");
+  assert.equal(cov.role, "reference");
+  assert.equal(cov.covered, false);
+  assert.ok(res.coverage.headings.some((h) => h.file === "references/guide.mdx" && h.text === "How It Works" && h.level === 2));
+  const mf = res.manifest.files.find((f) => f.path === "references/guide.mdx");
+  assert.ok(mf && mf.line_count === 6 && mf.tokens > 0, "manifest lists .mdx with lines and tokens");
+  assert.ok(res.manifest.token_budget.full > res.manifest.token_budget.entry, ".mdx contributes to the full token budget");
+});
+
+test("fix round 1: REDLINE_RE counts Chinese redline words, English 'nevertheless' stays uncounted", async () => {
+  const cjk = await scanSkillDir(join(SAMPLES, "redline-cjk"));
+  assert.equal(cjk.manifest.verdict_signals.redline_hits, 5);
+  // 两个消费点共用同一常量：中文命中也要喂给 topology scores.filter（≥5 -> +3，无脚本少引用再 +2）
+  assert.ok(cjk.manifest.topology_scores.filter >= 4, "Chinese hits must reach the scores.filter consumer too");
+
+  const tmp = await mkdtemp(join(tmpdir(), "ps-t12-redline-"));
+  try {
+    await writeFile(join(tmp, "SKILL.md"), "# No Redline\nnevertheless we proceed with the plain plan.\n", "utf-8");
+    const res = await scanSkillDir(tmp);
+    assert.equal(res.manifest.verdict_signals.redline_hits, 0, "English 'nevertheless' must not count");
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test("fix round 1: UTF-8 BOM is stripped so first-line headings parse and line_count stays stable", async () => {
+  const tmp = await mkdtemp(join(tmpdir(), "ps-t12-bom-"));
+  try {
+    await writeFile(join(tmp, "SKILL.md"), "\uFEFF# BOM Title\n## Bom Section\nbody line", "utf-8");
+    const res = await scanSkillDir(tmp);
+    const entry = res.outline.files.find((f) => f.file === "SKILL.md");
+    assert.ok(entry, "BOM file is still outlined");
+    assert.equal(entry.line_count, 3, "stripping the BOM must not change line_count");
+    assert.deepEqual(
+      entry.headings.map((h) => [h.level, h.text, h.line_start]),
+      [[1, "BOM Title", 1], [2, "Bom Section", 2]]
+    );
+    assert.ok(!res.snippets["SKILL.md"].code.includes("\uFEFF"), "snippets excerpt carries no BOM");
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
 test("coverage: only entry/reference markdown files plus their level-2 headings, all covered=false", async () => {
   const res = await scanSkillDir(join(SAMPLES, "outline-probe"));
   const covFiles = [...res.coverage.files].sort((a, b) => a.file.localeCompare(b.file));

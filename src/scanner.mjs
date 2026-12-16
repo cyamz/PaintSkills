@@ -3,7 +3,7 @@ import { join, relative, extname, basename, resolve } from "node:path";
 
 const IGNORE_DIRS = new Set([".git", "node_modules", ".paintskills", "dist", "site", "__pycache__", ".DS_Store", ".worktrees", ".scan", ".superpowers"]);
 const TEXT_EXTS = new Set([
-  ".md", ".txt", ".json", ".yaml", ".yml", ".toml",
+  ".md", ".mdx", ".txt", ".json", ".yaml", ".yml", ".toml",
   ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx",
   ".py", ".sh", ".ps1", ".rb", ".go", ".rs",
   ".html", ".css", ".svg", ".xml", ".sql",
@@ -75,8 +75,10 @@ async function walkFiles(dir, rootDir, acc = []) {
   return acc;
 }
 
-// 强禁令词口径与 v1.0 的 topology scores.filter 保持一致（redline_hits 与 filter 共用）。
-const REDLINE_RE = /\b(NEVER|DO NOT|ALWAYS|MUST NOT|anti-pattern|禁止|严禁)\b/g;
+// 强禁令词口径（scores.filter 与 verdict_signals.redline_hits 必须共用这一个常量）：
+// 英文备选保持 \b 词边界（与 v1.0 scores.filter 一致，nevertheless 等词不误计）；
+// JS 的 \b 基于 ASCII \w，纯中文语境计不到，中文备选（严禁/禁止/底线）用无边界分支。
+const REDLINE_RE = /\b(?:NEVER|DO NOT|ALWAYS|MUST NOT|anti-pattern)\b|严禁|禁止|底线/g;
 
 export function parseMarkdownHeadings(text) {
   const lines = text.split(/\r?\n/);
@@ -390,6 +392,7 @@ export async function scanSkillDir(targetDir, { outDir = null, fullText = false 
 
     if (isText) {
       text = await readFile(item.full, "utf-8");
+      if (text.startsWith("\uFEFF")) text = text.slice(1); // 剥 UTF-8 BOM：不影响行数口径，保证首行标题可解析
       lineCount = text.split(/\r?\n/).length;
       tokens = estimateTokens(text);
       if (role === "entry") {
