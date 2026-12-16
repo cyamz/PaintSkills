@@ -474,7 +474,7 @@
     const edgesMarkup = (LAYOUT.edges || [])
       .map((e) => {
         const label = e.label
-          ? `<text x="${e.labelX}" y="${e.labelY}" text-anchor="middle" font-size="10" fill="var(--ink-3)">${esc(e.label)}</text>`
+          ? `<text class="svg-edge-label" x="${e.labelX}" y="${e.labelY}" text-anchor="middle" font-size="10" paint-order="stroke" stroke="var(--bg-canvas)" stroke-width="3" stroke-linejoin="round" fill="var(--ink-3)">${esc(e.label)}</text>`
           : "";
         return `<path id="edge_${esc(e.id)}" data-edge="${esc(e.id)}" class="svg-edge" d="${e.d}" marker-end="url(#arr-idle)" />${label}`;
       })
