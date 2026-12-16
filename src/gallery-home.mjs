@@ -130,11 +130,17 @@ function commandTiles(items) {
   return tiles.length ? `<div class="gh-cmds" aria-hidden="true">${tiles.map((t) => `<span class="gh-cmd"><code>${esc(t.cmd)}</code><em>${esc(t.name)}</em></span>`).join("")}</div>` : "";
 }
 
+// An inline image, or a path under the gallery: one folder per segment, never up a level. This is the
+// builder's rule (safeHeroSrc) applied to its output, so the two ends refuse the same addresses.
+function underGallery(u) {
+  if (/^data:image\//i.test(u)) return true;
+  return /^\.\/[^\s:]+$/.test(u) && !u.split("/").slice(1).some((p) => !p || p === "..");
+}
+
 // A cover address is only ever what safeHeroSrc produced. It is checked again here, so that a page
 // assembled from hand-edited entries cannot turn one into an image source.
 function isCoverSrc(u) {
-  return typeof u === "string" && u.length > 0 && u.length <= 2000 && !/[\u0000-\u001f\u007f"<>`]/.test(u)
-    && (/^data:image\//i.test(u) || /^\.\/[^\s:]+$/.test(u));
+  return typeof u === "string" && u.length > 0 && u.length <= 2000 && !/[\u0000-\u001f\u007f"<>`]/.test(u) && underGallery(u);
 }
 
 // The visual of a featured card: "" when the skill has nothing real to show (never card.svg).
@@ -425,13 +431,14 @@ const SCRIPT = String.raw`
   // Tag-like fields are joined for the search; whatever shape they arrive in, only strings count.
   function words(v) { return Array.isArray(v) ? v.filter(function (x) { return typeof x === "string"; }).join(" ") : ""; }
   // The cover address is built by the builder behind the URL lock; it is checked again here
-  // rather than trusted: only an inline image or a path under the gallery may become a source.
-  // A single quote passes, as on the detail pages; esc() writes it as an entity.
+  // rather than trusted: only an inline image or a path under the gallery may become a source, and a
+  // path climbs no level (one folder per segment), as the builder insists. A single quote passes, as
+  // on the detail pages; esc() writes it as an entity.
   function coverOf(e) {
     var u = typeof e.heroSrc === "string" ? e.heroSrc.trim() : "";
     if (!u || u.length > 2000 || /[\x00-\x1f\x7f]/.test(u) || /["\x3c\x3e\x60]/.test(u)) return "";
     if (/^data:image\//i.test(u)) return u;
-    return /^\.\/[^\s:]+$/.test(u) ? u : "";
+    return /^\.\/[^\s:]+$/.test(u) && !u.split("/").slice(1).some(function (p) { return !p || p === ".."; }) ? u : "";
   }
   function detail(e, hash) { return "./" + encodeURIComponent(idOf(e)) + "/index.html" + (hash || ""); }
   function templates(e) { return e.hasTemplatesPage ? "./" + encodeURIComponent(idOf(e)) + "/templates.html" : detail(e, "#tab=presets"); }
@@ -658,7 +665,7 @@ const SCRIPT = String.raw`
  * @param {(id: string) => string} [args.wire]  the presets module's wireframeSvg, or null
  * @param {Object<string, object>} [args.presetsById]  each skill's `presets` block by folder name
  */
-export function renderGalleryHome({ entries, title, themesCss, wire = null, presetsById = {} }) {
+export function renderGalleryHome({ entries, title, themesCss, wire = null, presetsById = Object.create(null) }) {
   const safeEntries = JSON.stringify(entries).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
   const t = esc(title);
   const cats = categoryCounts(entries);

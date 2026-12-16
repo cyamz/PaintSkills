@@ -185,8 +185,8 @@ test("featuredArt: palettes keep validated hex only, commands are escaped and ca
   assert.equal(featuredArt(entry(), { kind: "theme_swatches", items: "nope" }, wire), "");
   assert.equal(featuredArt(entry(), null, wire), "");
   // The builder only ever hands over a locked address; a page made from hand-edited entries still
-  // cannot turn a refused one into an image.
-  for (const bad of ["javascript:alert(1)", "/etc/passwd", "http://x/y.png", "data:text/html,<b>", 'a"b.png', "a`b.png", "a b.png", "", null, 7]) {
+  // cannot turn a refused one into an image — including a path that climbs out of the gallery.
+  for (const bad of ["javascript:alert(1)", "/etc/passwd", "http://x/y.png", "data:text/html,<b>", 'a"b.png', "a`b.png", "a b.png", "./../up.png", "./a/../b.png", "./a//b.png", "./a/", "", null, 7]) {
     assert.equal(featuredArt(entry({ heroSrc: bad }), null, wire), "", `no cover from: ${JSON.stringify(bad)}`);
   }
   assert.ok(featuredArt(entry({ heroSrc: "./s/a'b.png" }), null, wire).includes(`src="./s/a&#39;b.png"`), "a single quote passes the lock, as on the detail pages, and is escaped in the attribute");
@@ -505,6 +505,7 @@ test("page script: hostile entries neither inject nor throw", async () => {
     entry({ id: "y", name: { toString: null }, slug: {}, lead: 42, verdictHighlight: 7, archetype: "__proto__", topology: "router", tokensFull: "Infinity", hasLiveCase: "yes", caseCount: 1, presetCount: 2, hasTemplatesPage: true, templatesHref: 'javascript:alert(1)', verdict: "nope" }),
     entry({ id: "z", name: "Z", heroSrc: "javascript:alert(1)", topology: "pipeline", verdictHighlight: "<img src=x onerror=window.__pwned=1>" }),
     entry({ id: "w", name: "W", heroSrc: "/etc/passwd", topology: "loop" }),
+    entry({ id: "up", name: "Up", heroSrc: "./a/../b.png", topology: "router" }),
     entry({ id: null, name: "N", topology: "filter" }),
   ];
   const html = renderGalleryHome({ entries: bad, title: "P", themesCss: "", wire: null });
@@ -512,19 +513,19 @@ test("page script: hostile entries neither inject nor throw", async () => {
   assert.doesNotThrow(() => { p = runPage(html); });
   p = await p;
   const out = p.list.innerHTML;
-  assert.equal(out.split("<li ").length - 1, 5, "five rows, nothing lost");
+  assert.equal(out.split("<li ").length - 1, 6, "six rows, nothing lost");
   assert.ok(out.includes("&lt;img src=x onerror=window.__pwned=1&gt;") && out.includes("&lt;script&gt;window.__pwned=1&lt;/script&gt;") && out.includes("&quot;&gt;&lt;b&gt;"), "data stays text (quotes included)");
   assert.ok(!/<img src=x|<script>|<b>/.test(out), "nothing is parsed as markup");
   assert.equal((out.match(/class="gh-badge"/g) || []).length, 0, '"constructor" / "__proto__" are not archetypes');
-  assert.equal((out.match(/class="gh-topo"/g) || []).length, 4, "and not topologies either");
+  assert.equal((out.match(/class="gh-topo"/g) || []).length, 5, "and not topologies either");
   assert.ok(!/NaN|undefined|Infinity|\[object|function /.test(out), "no junk values reach the page");
   assert.ok(out.includes('href="./x%22%3Cimg%20src%3Dx%20onerror%3Dwindow.__pwned%3D1%3E/index.html"'), "the folder name is encoded into the address");
   assert.ok(out.includes('href="./y/templates.html">2 套模板</a>'), "a stored templatesHref is not trusted: the address is built from the folder name");
   assert.ok(out.includes("含 1 个实战</a>") && !out.includes('含 2 个实战'), "a count that is not a number prints nothing");
   p.click(p.made.find((e) => e.getAttribute("data-gh-view") === "cards"));
   const cards = p.list.innerHTML;
-  assert.ok(!cards.includes('src="javascript:') && !cards.includes('src="/etc/passwd"') && !cards.includes("gh-card-art"), "a cover address that fails the lock never becomes an image, in either view");
-  assert.equal(cards.split("<li ").length - 1, 5);
+  assert.ok(!cards.includes('src="javascript:') && !cards.includes('src="/etc/passwd"') && !cards.includes("a/../b.png") && !cards.includes("gh-card-art"), "a cover address that fails the lock never becomes an image, in either view — a path that climbs out of the gallery included");
+  assert.equal(cards.split("<li ").length - 1, 6);
   p.search.value = "<img";
   p.search.fire("input");
   await sleep(130);
