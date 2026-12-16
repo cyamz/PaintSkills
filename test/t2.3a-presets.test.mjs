@@ -208,6 +208,11 @@ test("groupItems: declared order first, groups met but not declared after, 其�
   assert.deepEqual(groups.map((g) => g.items.map((x) => x.id)), [["b", "e"], ["h"], ["a"], ["d"], ["c", "f", "g"]], "item order inside a group is the data order; ungrouped and the declared 其他 merge");
   assert.deepEqual(P.groupItems([it("a")], {}), [{ name: "其他", items: [{ id: "a" }] }], "no filter_groups at all (v1.0)");
   assert.deepEqual(P.groupItems([], { filter_groups: ["x"] }), []);
+  // A group named after an Object.prototype key is still just a name (review finding: a plain
+  // object as the map threw on "constructor" and invented a phantom group for a declared "__proto__").
+  const hostile = P.groupItems([it("a", "constructor"), it("b", "__proto__"), it("c", "constructor"), it("d")], { filter_groups: ["__proto__", "constructor", "toString"] });
+  assert.deepEqual(hostile.map((g) => [g.name, g.items.map((x) => x.id)]), [["__proto__", ["b"]], ["constructor", ["a", "c"]], ["其他", ["d"]]], "declared-but-unmet toString is skipped, no phantom group");
+  assert.deepEqual(Object.getPrototypeOf(hostile[1].items), Array.prototype);
 });
 
 test("searchItems: space-separated words are ANDed over name / summary / group / command / prompt_tpl / id / tags", async () => {
@@ -373,6 +378,211 @@ test("safeUrl: the same fail-closed lock as case-stage.js — nothing the URL pa
   };
   walk("", 3);
   assert.ok(foreign > 150, `the property check actually exercised foreign-bound inputs (${foreign})`);
+});
+
+// ---- mount() / mountStandalone() against a tiny fake DOM ------------------------------------------------------
+// The module's only DOM needs are: a root it creates and fills with innerHTML, querySelector(All)
+// by attribute or class, classList, setAttribute, addEventListener and appendChild. The fake keeps
+// a real element tree for the HTML the module wrote, so a click can be aimed at an actual button.
+// It checks the module's own wiring, not a browser: layout, focus and the clipboard stay untested.
+function fakeDom() {
+  const VOID = new Set(["img", "input", "br", "hr", "meta", "link", "path", "circle", "rect", "line", "polyline", "ellipse", "use"]);
+  const decode = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  class El {
+    constructor(tag) {
+      this.tagName = tag.toUpperCase();
+      this.attributes = {};
+      this.listeners = {};
+      this.children = [];
+      this.parentNode = null;
+      this.isConnected = false;
+      this._html = "";
+      this._text = "";
+      this.value = "";
+      const set = () => new Set((this.attributes.class || "").split(/\s+/).filter(Boolean));
+      const dump = (s) => { this.attributes.class = [...s].join(" "); };
+      this.classList = {
+        add: (...c) => { const s = set(); c.forEach((x) => s.add(x)); dump(s); },
+        remove: (...c) => { const s = set(); c.forEach((x) => s.delete(x)); dump(s); },
+        toggle: (c, on) => { const s = set(); const to = on === undefined ? !s.has(c) : Boolean(on); if (to) s.add(c); else s.delete(c); dump(s); return to; },
+        contains: (c) => set().has(c),
+      };
+    }
+    setAttribute(k, v) { this.attributes[k] = String(v); }
+    getAttribute(k) { return Object.hasOwn(this.attributes, k) ? this.attributes[k] : null; }
+    hasAttribute(k) { return Object.hasOwn(this.attributes, k); }
+    removeAttribute(k) { delete this.attributes[k]; }
+    set className(v) { this.attributes.class = v; }
+    get className() { return this.attributes.class || ""; }
+    set hidden(v) { if (v) this.attributes.hidden = ""; else delete this.attributes.hidden; }
+    get hidden() { return Object.hasOwn(this.attributes, "hidden"); }
+    set innerHTML(v) { this._html = String(v); this.children = parse(this._html, this); }
+    get innerHTML() { return this._html; }
+    set textContent(v) { this._text = String(v); }
+    get textContent() { return this._text; }
+    appendChild(c) { c.parentNode = this; c.isConnected = this.isConnected; this.children.push(c); return c; }
+    remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter((x) => x !== this); this.isConnected = false; }
+    contains(o) { for (let e = o; e; e = e.parentNode) if (e === this) return true; return false; }
+    matches(sel) {
+      sel = sel.trim();
+      const attr = /^\[([^\]=]+)(?:="([^"]*)")?\]$/.exec(sel);
+      if (attr) return this.hasAttribute(attr[1]) && (attr[2] === undefined || this.getAttribute(attr[1]) === decode(attr[2]));
+      if (sel.startsWith(".")) return this.className.split(/\s+/).includes(sel.slice(1));
+      return this.tagName === sel.toUpperCase();
+    }
+    closest(sels) { for (let e = this; e; e = e.parentNode) if (sels.split(",").some((s) => e.matches(s))) return e; return null; }
+    querySelectorAll(sel) {
+      const out = [];
+      const walk = (e) => { e.children.forEach((c) => { if (c.matches(sel)) out.push(c); walk(c); }); };
+      walk(this);
+      return out;
+    }
+    querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+    addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
+    focus() {}
+    dispatch(type, init = {}) {
+      const target = init.target || this;
+      const ev = { target, key: init.key || "", preventDefault() {}, stopPropagation() {} };
+      (this.listeners[type] || []).forEach((fn) => fn(ev));
+    }
+  }
+  function parse(html, parent) {
+    const root = new El("div");
+    root.parentNode = parent;
+    // Each element remembers the markup between its own tags, so innerHTML reads back what the module wrote.
+    const stack = [{ el: root, start: 0 }];
+    const re = /<\/([a-zA-Z0-9]+)\s*>|<([a-zA-Z0-9]+)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
+    let m;
+    while ((m = re.exec(html))) {
+      const top = stack[stack.length - 1];
+      if (m[1]) {
+        if (stack.length > 1 && top.el.tagName === m[1].toUpperCase()) { top.el._html = html.slice(top.start, m.index); stack.pop(); }
+        continue;
+      }
+      const el = new El(m[2]);
+      const body = m[3];
+      const ar = /([a-zA-Z0-9-]+)(?:="([^"]*)")?/g;
+      let a;
+      while ((a = ar.exec(body))) el.setAttribute(a[1], a[2] === undefined ? "" : decode(a[2]));
+      top.el.children.push(el);
+      el.parentNode = top.el;
+      if (!VOID.has(m[2]) && !/\/\s*$/.test(body)) stack.push({ el, start: re.lastIndex });
+    }
+    for (const s of stack.slice(1)) s.el._html = html.slice(s.start);
+    return root.children;
+  }
+  return { El, document: { createElement: (t) => new El(t), documentElement: new El("html"), activeElement: null } };
+}
+
+async function loadPresetsWithDom() {
+  const dom = fakeDom();
+  const copied = [];
+  const win = { addEventListener() {}, navigator: { clipboard: { writeText: async (v) => { copied.push(v); } } } };
+  vm.runInThisContext(`(function (window, document, navigator) {\n${await source("presets.js")}\n})`, { filename: "presets.js" })(win, dom.document, win.navigator);
+  return { P: win.PaintPresets, ...dom, copied };
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test("mount(): group pills re-render only the list, and a hostile group name no longer crashes the mount", async () => {
+  const { P, El, document } = await loadPresetsWithDom();
+  const presets = { ...(await fixture("theme")).presets, standalone_threshold: 12 };
+  const host = new El("div");
+  host.isConnected = true;
+  const { root } = P.mount(host, presets, {});
+  const list = root.querySelector("[data-pz-list]");
+  assert.ok(list, "the tab carries a list host");
+  assert.ok(list.innerHTML.includes("暖纸期刊") && list.innerHTML.includes("深空夜航"), "every group is shown at first");
+  const pills = root.querySelectorAll("[data-pz-group]");
+  assert.deepEqual(pills.map((b) => b.getAttribute("data-pz-group")), ["", "浅色印刷", "深色科技", "高对比极简"]);
+
+  const dark = pills.find((b) => b.getAttribute("data-pz-group") === "深色科技");
+  root.dispatch("click", { target: dark });
+  assert.ok(dark.classList.contains("is-on") && dark.getAttribute("aria-pressed") === "true", "the chosen pill is pressed");
+  assert.ok(pills.filter((b) => b !== dark).every((b) => !b.classList.contains("is-on") && b.getAttribute("aria-pressed") === "false"));
+  assert.equal(root.querySelectorAll("[data-pz-list]").length, 1, "the list host itself is not re-created");
+  assert.ok(!list.innerHTML.includes("暖纸期刊") && list.innerHTML.includes("深空夜航"), "only the chosen group is rendered");
+
+  const all = pills[0];
+  root.dispatch("click", { target: all });
+  assert.ok(list.innerHTML.includes("暖纸期刊") && list.innerHTML.includes("深空夜航"), "the empty-name pill shows every group again");
+
+  // Review finding: these names used to throw inside mount() and take the whole page's load handler down.
+  const hostile = { kind: "subskill_matrix", filter_groups: ["__proto__", "constructor"], items: [
+    { id: "x", name: "甲", group: "constructor", command: "/x" }, { id: "y", name: "乙", group: "__proto__", command: "/y" },
+  ] };
+  const host2 = new El("div");
+  assert.doesNotThrow(() => P.mount(host2, hostile, {}));
+  const html2 = host2.children[0].innerHTML;
+  assert.ok(html2.includes("constructor") && html2.includes("__proto__") && html2.includes("甲") && html2.includes("乙"));
+  assert.equal(host2.children[0].querySelectorAll("[data-pz-list]").length, 1);
+  assert.ok(document.createElement("div") instanceof El);
+});
+
+test("mountStandalone(): search, empty state, Escape, density and copy go through their delegated handlers", async () => {
+  const { P, El, copied } = await loadPresetsWithDom();
+  const presets = (await fixture("theme")).presets;
+  const host = new El("div");
+  host.isConnected = true;
+  const { root } = P.mountStandalone(host, presets, { navigate() {} });
+  const input = root.querySelector(".pz-search-input");
+  const list = root.querySelector("[data-pz-list]");
+  const result = root.querySelector("[data-pz-result]");
+  const empty = root.querySelector("[data-pz-empty]");
+  assert.ok(input && list && result && empty);
+  assert.equal(result.getAttribute("aria-live"), "polite");
+  assert.equal(result.textContent, "共 5 个模板", "the result line counts everything before any filter");
+  assert.equal(list.querySelectorAll(".pz-card").length, 5);
+  assert.ok(empty.hidden, "no empty state while cards are shown");
+
+  input.value = "深色";
+  input.dispatch("input");
+  await sleep(120);
+  assert.equal(result.textContent, "显示 2 / 5 个模板", "typing filters after the debounce");
+  assert.equal(list.querySelectorAll(".pz-card").length, 2);
+  assert.ok(list.innerHTML.includes("深空夜航") && !list.innerHTML.includes("暖纸期刊"));
+
+  input.value = "zzzzqqqq";
+  input.dispatch("input");
+  await sleep(120);
+  assert.equal(result.textContent, "显示 0 / 5 个模板");
+  assert.equal(list.querySelectorAll(".pz-card").length, 0);
+  assert.ok(!empty.hidden, "the empty state offers a way out");
+
+  input.dispatch("keydown", { key: "Escape", target: input });
+  assert.equal(input.value, "", "Escape clears the search box");
+  assert.equal(result.textContent, "共 5 个模板");
+  assert.ok(empty.hidden);
+
+  const pills = root.querySelectorAll("[data-pz-group]");
+  root.dispatch("click", { target: pills.find((b) => b.getAttribute("data-pz-group") === "高对比极简") });
+  assert.equal(result.textContent, "显示 1 / 5 个模板", "a pill filters the same way as on the detail page");
+
+  const compact = root.querySelector('[data-pz-density="compact"]');
+  root.dispatch("click", { target: compact });
+  assert.equal(root.getAttribute("data-pz-density"), "compact", "density is a state on the root, so the stylesheet does the rest");
+  assert.ok(compact.classList.contains("is-on") && !root.querySelector('[data-pz-density="cozy"]').classList.contains("is-on"));
+
+  const swatch = root.querySelector('[data-pz-copy]');
+  const label = swatch.querySelector("[data-pz-flash]");
+  root.dispatch("click", { target: swatch });
+  await sleep(0);
+  assert.deepEqual(copied, [swatch.getAttribute("data-pz-copy")], "the clipboard receives exactly what the button advertises");
+  assert.equal(label.textContent, "已复制", "the label changes in place");
+  assert.ok(swatch.classList.contains("is-done"));
+  clearTimeout(swatch.pzFlash);
+  assert.equal(label.textContent, "已复制", "the flash lasts two seconds and is not undone by the test cleaning up its timer");
+
+  // A "看此模板实跑" link hands the case id to the host and keeps its own default (the hash deep link).
+  const nav = [];
+  const host2 = new El("div");
+  host2.isConnected = true;
+  const layout = (await fixture("layout")).presets;
+  const { root: root2 } = P.mount(host2, layout, { navigate: (...a) => nav.push(a) });
+  const link = root2.querySelector("[data-pz-case]");
+  assert.equal(link.tagName, "A");
+  root2.dispatch("click", { target: link });
+  assert.deepEqual(nav, [["case", "poster-run"]]);
 });
 
 test("theme memory: rememberedTheme only returns one of the four themes and never throws without localStorage", async () => {

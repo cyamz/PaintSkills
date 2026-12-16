@@ -132,7 +132,9 @@
   // Declared groups in their declared order, then groups met in the data but not declared (in
   // first-met order), and "其他" — the items with no group — always last.
   function groupItems(items, presets) {
-    var order = groupOrder(presets), met = [], byName = {};
+    // A group may be called "constructor" or "__proto__": a null-prototype map keeps those keys
+    // ordinary, so a hostile name is just a name and never a crash or a phantom group.
+    var order = groupOrder(presets), met = [], byName = Object.create(null);
     items.forEach(function (it) {
       var g = groupName(it);
       if (!byName[g]) { byName[g] = []; met.push(g); }
