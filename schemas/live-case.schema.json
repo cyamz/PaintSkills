@@ -545,6 +545,19 @@
         "id",
         "label"
       ],
+      "description": "A process page. Carry its content inline (html) or as an external file (html_src); never neither.",
+      "anyOf": [
+        {
+          "required": [
+            "html"
+          ]
+        },
+        {
+          "required": [
+            "html_src"
+          ]
+        }
+      ],
       "properties": {
         "id": {
           "type": "string",
