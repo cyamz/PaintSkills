@@ -7,9 +7,9 @@ import { buildSkillHtml } from "../src/builder.mjs";
 
 const REPO_ROOT = resolve(import.meta.dirname, "..");
 const RENDERER_DIR = join(REPO_ROOT, "renderer");
-const UI_TASTE_IR = join(REPO_ROOT, "examples/ui-taste/skill-ir.json");
-const UI_TASTE_SNIPPETS = join(REPO_ROOT, "examples/ui-taste/snippets.json");
-const UI_TASTE_CASE = join(REPO_ROOT, "examples/ui-taste/live-case.json");
+const UI_TASTE_IR = join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/skill-ir.json");
+const UI_TASTE_SNIPPETS = join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/snippets.json");
+const UI_TASTE_CASE = join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/live-case.json");
 
 // Unique strings that only exist in the file they identify inside the inlined bundle.
 const MARKERS = {

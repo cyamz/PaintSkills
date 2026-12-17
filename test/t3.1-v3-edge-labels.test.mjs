@@ -181,7 +181,7 @@ test("a 30-CJK-char label that fits nowhere is reported, and the validator warns
 
   // Same flow inside a full example IR: the validator surfaces it as a G4 warning whose
   // path points at the offending edge label.
-  const ir = JSON.parse(readFileSync(join(REPO_ROOT, "examples/ui-taste/skill-ir.json"), "utf-8"));
+  const ir = JSON.parse(readFileSync(join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/skill-ir.json"), "utf-8"));
   ir.flow = { ...flow, scenarios: [] };
   const res = validateSkillIr(ir);
   const idx = flow.edges.findIndex((e) => e.id === "p6");
@@ -196,20 +196,24 @@ test("computeLayout is deterministic: same flow in, deep-equal layout out", () =
   assert.deepEqual(computeLayout(pipelineFlow()), computeLayout(pipelineFlow()));
 });
 
-test("shipped examples keep laying out without exceptions and with clear labels", () => {
-  const examplesDir = join(REPO_ROOT, "examples");
-  const names = readdirSync(examplesDir).filter((name) => {
-    try {
-      JSON.parse(readFileSync(join(examplesDir, name, "skill-ir.json"), "utf-8"));
-      return true;
-    } catch {
-      return false;
-    }
-  });
+test("shipped samples keep laying out without exceptions and with clear labels", () => {
+  const fixtureRoots = [join(REPO_ROOT, "test/fixtures/v1.0"), join(REPO_ROOT, "test/fixtures/t3.1/skills")];
+  const names = fixtureRoots.flatMap((root) =>
+    readdirSync(root)
+      .filter((name) => {
+        try {
+          JSON.parse(readFileSync(join(root, name, "skill-ir.json"), "utf-8"));
+          return true;
+        } catch {
+          return false;
+        }
+      })
+      .map((name) => join(root, name)),
+  );
   names.sort();
-  assert.ok(names.length >= 8, `expected the eight shipped examples, found: ${names.join(", ")}`);
-  for (const name of names) {
-    const ir = JSON.parse(readFileSync(join(examplesDir, name, "skill-ir.json"), "utf-8"));
+  assert.ok(names.length >= 9, `expected the nine shipped samples, found: ${names.join(", ")}`);
+  for (const dir of names) {
+    const ir = JSON.parse(readFileSync(join(dir, "skill-ir.json"), "utf-8"));
     const layout = computeLayout(ir.flow);
     assertLabelsClear(layout);
   }
@@ -219,7 +223,7 @@ test("renderer draws edge labels with a canvas-coloured halo", async () => {
   const tmp = await mkdtemp(join(tmpdir(), "ps-edge-label-"));
   try {
     const built = await buildSkillHtml({
-      irPath: join(REPO_ROOT, "examples/ui-taste/skill-ir.json"),
+      irPath: join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/skill-ir.json"),
       outPath: join(tmp, "ui-taste.html"),
     });
     const html = await readFile(built.outPath, "utf-8");

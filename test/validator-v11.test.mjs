@@ -14,7 +14,7 @@ const tierFor = (n) => (n < 2500 ? "light" : n <= 8000 ? "medium" : "heavy");
 // A clean v1.1 IR derived from the ui-taste example: schema_version bumped,
 // archetype + verdict added, everything else untouched.
 function makeV11Ir({ archetype = "taste_filter", verdictOverrides = {} } = {}) {
-  const ir = JSON.parse(readFileSync(join(REPO_ROOT, "examples/ui-taste/skill-ir.json"), "utf-8"));
+  const ir = JSON.parse(readFileSync(join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/skill-ir.json"), "utf-8"));
   ir.schema_version = "1.1";
   ir.meta.archetype = archetype;
   // v1.0 items only carry the legacy `severity`; a v1.1 rule needs a level (T3.1-V4).
@@ -532,7 +532,7 @@ test("G3: coverage.json unclosed level-2 headings warn until cited or disclosed"
 });
 
 test("v1.0 compatibility: an untouched v1.0 IR only gets upgrade warnings, never errors", () => {
-  const ir = JSON.parse(readFileSync(join(REPO_ROOT, "examples/ui-taste/skill-ir.json"), "utf-8"));
+  const ir = JSON.parse(readFileSync(join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/skill-ir.json"), "utf-8"));
   const res = validateSkillIr(ir);
   assert.equal(res.ok, true, JSON.stringify(res.errors));
   assert.equal(res.errors.length, 0);
@@ -540,7 +540,7 @@ test("v1.0 compatibility: an untouched v1.0 IR only gets upgrade warnings, never
     assert.ok(res.warnings.some((w) => w.gate === "G1" && w.path === `$.${field}`), `expected an upgrade warning for ${field}`);
   }
   // And a v1.0 live case with subtabs keeps validating through the same gate.
-  const live = JSON.parse(readFileSync(join(REPO_ROOT, "examples/ui-taste/live-case.json"), "utf-8"));
+  const live = JSON.parse(readFileSync(join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/live-case.json"), "utf-8"));
   assert.equal(validateSkillIr(ir, { liveCase: live }).ok, true);
 });
 

@@ -17,7 +17,7 @@ const source = async (name) => readFile(join(RENDERER_DIR, name), "utf-8");
 const count = (haystack, needle) => haystack.split(needle).length - 1;
 const json = async (path) => JSON.parse(await readFile(path, "utf-8"));
 const fixture = (name, file = "skill-ir.json") => json(join(FIXTURES, name, file));
-const example = (name, file = "skill-ir.json") => json(join(REPO_ROOT, "examples", name, file));
+const example = (name, file = "skill-ir.json") => json(join(REPO_ROOT, "test/fixtures/v1.0", name, file));
 
 async function withTmp(prefix, fn) {
   const tmp = await mkdtemp(join(tmpdir(), `ps-t21-${prefix}-`));
@@ -284,7 +284,7 @@ test("verdictCells / verdictHtml: four cells on a v1.1 IR, each dropped when its
   assert.equal(H.verdictCells(writes).cells.find((c) => c.id === "setup").modifies, true);
   assert.ok(H.verdictHtml(writes).includes("会修改代码"));
 
-  for (const name of ["ui-taste", "impeccable"]) {
+  for (const name of ["ui-taste", "brand-discovery"]) {
     const v10 = await example(name);
     assert.deepEqual({ ...H.verdictCells(v10) }, { cells: [], highlight: "", caveat: "" }, `${name} is v1.0`);
     assert.equal(H.verdictHtml(v10), "");
@@ -376,8 +376,13 @@ test("relatedHtml: strings, objects with an href, objects without; only a href t
   assert.ok(html.includes("带引号的地址 &lt;b&gt;加粗&lt;/b&gt;") && html.includes("other/impeccable-lite &lt;script&gt;x&lt;/script&gt;"));
   assert.equal(count(html, 'class="rel-chip"'), 4 + 2);
   assert.equal(H.relatedHtml({ related: [], forks: [] }), "");
-  assert.ok(H.relatedHtml(await example("impeccable")).includes('class="rel-chip"'), "v1.0 related strings still render as chips");
-  assert.ok(!H.relatedHtml(await example("impeccable")).includes('class="rel-link"'), "and never become links on their own");
+  // impeccable 样例已随 T4.1 拆仓移出本仓；v1.0 字符串 related 的形状由 full 夹具的
+  // 字符串条目代表（related[0] 就是原样的 v1.0 字符串）。
+  const stringsOnly = structuredClone(full);
+  stringsOnly.related = stringsOnly.related.filter((r) => typeof r === "string");
+  assert.ok(stringsOnly.related.length > 0, "fixture sanity: full carries at least one v1.0 string related");
+  assert.ok(H.relatedHtml(stringsOnly).includes('class="rel-chip"'), "v1.0 related strings still render as chips");
+  assert.ok(!H.relatedHtml(stringsOnly).includes('class="rel-link"'), "and never become links on their own");
   assert.equal(H.relatedHtml(await example("ui-taste")), "", "a v1.0 page with nothing related shows no strip");
   assert.deepEqual(H.relatedModel({ related: [42, null, { note: "no name" }, { id: "only-id" }] }).related.map((r) => r.name), ["only-id"]);
 });
@@ -494,12 +499,12 @@ test("Module absent: the page still builds from a renderer directory without cas
   });
 });
 
-test("All eight v1.0 examples still build; their pages start with every v1.1 block hidden", async () => {
+test("All five v1.0 fixture samples still build; their pages start with every v1.1 block hidden", async () => {
   await withTmp("examples", async (tmp) => {
-    const names = (await readdir(join(REPO_ROOT, "examples"), { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name);
-    assert.equal(names.length, 8);
+    const names = (await readdir(join(REPO_ROOT, "test/fixtures/v1.0"), { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name);
+    assert.deepEqual(names.sort(), ["brand-discovery", "design-taste-frontend", "paintskills", "ui-taste", "web-design-guidelines"], "the five v1.0 fixture ids are pinned");
     for (const name of names) {
-      const dir = join(REPO_ROOT, "examples", name);
+      const dir = join(REPO_ROOT, "test/fixtures/v1.0", name);
       const built = await buildSkillHtml({
         irPath: join(dir, "skill-ir.json"),
         snippetsPath: existsSync(join(dir, "snippets.json")) ? join(dir, "snippets.json") : null,

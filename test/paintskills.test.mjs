@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm } from "node:fs/promises";
+import { cpSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { scanSkillDir } from "../src/scanner.mjs";
@@ -28,8 +29,8 @@ test("Scanner parses skill/ directory accurately", async () => {
 });
 
 test("Validator passes ui-taste IR + live-case and catches G1-G6 violations", async () => {
-  const ir = JSON.parse(await readFile(join(REPO_ROOT, "examples/ui-taste/skill-ir.json"), "utf-8"));
-  const liveCase = JSON.parse(await readFile(join(REPO_ROOT, "examples/ui-taste/live-case.json"), "utf-8"));
+  const ir = JSON.parse(await readFile(join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/skill-ir.json"), "utf-8"));
+  const liveCase = JSON.parse(await readFile(join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/live-case.json"), "utf-8"));
 
   const okRes = validateSkillIr(ir, { liveCase });
   assert.equal(okRes.ok, true, JSON.stringify(okRes.errors));
@@ -62,7 +63,7 @@ test("Validator passes ui-taste IR + live-case and catches G1-G6 violations", as
 });
 
 test("Validator jargon check warns on unexplained extra jargon, not on built-in terms", async () => {
-  const ir = JSON.parse(await readFile(join(REPO_ROOT, "examples/ui-taste/skill-ir.json"), "utf-8"));
+  const ir = JSON.parse(await readFile(join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/skill-ir.json"), "utf-8"));
   const jargonWarnings = (candidate) =>
     validateSkillIr(candidate).warnings.filter((w) => w.message.startsWith("Jargon")).map((w) => w.message);
 
@@ -110,7 +111,7 @@ test("Built-in glossary is one shared source for renderer and validator", async 
   const tmp = await mkdtemp(join(tmpdir(), "ps-glossary-"));
   try {
     const built = await buildSkillHtml({
-      irPath: join(REPO_ROOT, "examples/ui-taste/skill-ir.json"),
+      irPath: join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/skill-ir.json"),
       outPath: join(tmp, "ui-taste.html"),
     });
     const html = await readFile(built.outPath, "utf-8");
@@ -235,7 +236,7 @@ test("Design import never replaces a hand-written plain-language overview with d
 });
 
 test("Validator catches the four readability mistakes found in the design-taste-frontend page", async () => {
-  const ir = JSON.parse(await readFile(join(REPO_ROOT, "examples/design-taste-frontend/skill-ir.json"), "utf-8"));
+  const ir = JSON.parse(await readFile(join(REPO_ROOT, "test/fixtures/v1.0/design-taste-frontend/skill-ir.json"), "utf-8"));
   assert.equal(validateSkillIr(ir).ok, true, "the corrected example must stay clean");
 
   // 1. Every node in its own column: the flow chart overflows the canvas and the first/last box is cut off.
@@ -271,8 +272,8 @@ test("Validator catches the four readability mistakes found in the design-taste-
 });
 
 test("Live case: several cases are accepted up to 3, direction choice is recorded, oversized pages warn", async () => {
-  const ir = JSON.parse(await readFile(join(REPO_ROOT, "examples/design-taste-frontend/skill-ir.json"), "utf-8"));
-  const live = JSON.parse(await readFile(join(REPO_ROOT, "examples/design-taste-frontend/live-case.json"), "utf-8"));
+  const ir = JSON.parse(await readFile(join(REPO_ROOT, "test/fixtures/v1.0/design-taste-frontend/skill-ir.json"), "utf-8"));
+  const live = JSON.parse(await readFile(join(REPO_ROOT, "test/fixtures/v1.0/design-taste-frontend/live-case.json"), "utf-8"));
   const one = live.real;
   const cases = (n) => ({ schema_version: "1.0", title: "t", lead: "l", meta_cards: [], direction_choice: "default", cases: Array.from({ length: n }, (_, i) => ({ ...one, title: `案例 ${i + 1}` })) });
 
@@ -306,9 +307,9 @@ test("Builder + Card SVG + Gallery end-to-end build produces pure offline assets
   const tmp = await mkdtemp(join(tmpdir(), "ps-build-"));
   try {
     const built = await buildSkillHtml({
-      irPath: join(REPO_ROOT, "examples/ui-taste/skill-ir.json"),
-      snippetsPath: join(REPO_ROOT, "examples/ui-taste/snippets.json"),
-      casePath: join(REPO_ROOT, "examples/ui-taste/live-case.json"),
+      irPath: join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/skill-ir.json"),
+      snippetsPath: join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/snippets.json"),
+      casePath: join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/live-case.json"),
       outPath: join(tmp, "ui-taste.html"),
       cardPath: join(tmp, "ui-taste-card.svg"),
     });
@@ -324,7 +325,12 @@ test("Builder + Card SVG + Gallery end-to-end build produces pure offline assets
     const svgText = await readFile(built.cardOutPath, "utf-8");
     assert.ok(svgText.includes('viewBox="0 0 1200 520"'));
 
-    const gal = await buildGallery(join(REPO_ROOT, "examples"), join(tmp, "site"));
+    // 画廊底座：临时目录里放 v1.0 ui-taste 与 v1.0 paintskills 两份夹具（原 examples 已拆走）。
+    const gallerySkillsDir = join(tmp, "skills");
+    await mkdir(gallerySkillsDir, { recursive: true });
+    cpSync(join(REPO_ROOT, "test/fixtures/v1.0/ui-taste"), join(gallerySkillsDir, "ui-taste"), { recursive: true });
+    cpSync(join(REPO_ROOT, "test/fixtures/v1.0/paintskills"), join(gallerySkillsDir, "paintskills"), { recursive: true });
+    const gal = await buildGallery(gallerySkillsDir, join(tmp, "site"));
     assert.ok(gal.count >= 2, `gallery should list every example, got ${gal.count}`);
     const indexHtml = await readFile(gal.indexPath, "utf-8");
     assert.ok(indexHtml.includes("ui-taste") && indexHtml.includes("paintskills"));

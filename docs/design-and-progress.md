@@ -53,7 +53,9 @@ site/index.html
 | `renderer/` | 页面骨架、运行时渲染、主题、内建术语表 `builtin-glossary.json` |
 | `schemas/skill-ir.schema.json` | IR 字段契约 |
 | `skill/` | 本工具自身的 Agent Skill 说明与参考文档 |
-| `examples/` | 八个样例：`ui-taste`、`paintskills`、`design-taste-frontend`、`impeccable`、`ui-typography`、`web-design-guidelines`、`logo-designer`、`brand-discovery`（覆盖 router / pipeline / filter / loop 四种拓扑） |
+| `examples/` | 两个 v1.1 自家样例（`paintskills`、`high-end-visual-design`），第三方样例在 PaintSkills-Atlas |
+| `test/fixtures/v1.0/` | 五个 v1.0 样例的冻结兼容性基线（原样搬迁；`design-taste-frontend/live-case.json` 只裁体积、不改形状） |
+| `test/fixtures/t3.1/` | 四类原型样板（v1.1）与各自的证据包，契约测试的底座 |
 | `test/` | 原生单测，11 项 |
 
 ## 4. 已完成（M1）
@@ -95,13 +97,14 @@ site/index.html
 
 | 项目 | 状态 | 核对方式 |
 | --- | --- | --- |
-| 分支 | `main`，与 `origin/main` 一致 | `git ls-remote origin -h refs/heads/main` |
-| 测试 | 218 项通过 | `npm test` |
+| 分支 | `upgrade/v1.1` 集成分支 | `git branch --show-current` |
+| 测试 | 222 项通过 | `npm test` |
+| `examples/` 两个 v1.1 样例 | `paintskills`、`high-end-visual-design` 0 error（`paintskills` 1 warning：未传 manifest，预期） | `npm run validate:self` |
 | 四类原型样板（v1.1） | 四份 0 错 0 警（带各自的证据包），单页与四页画廊都能构建 | `npm test`（`test/fixtures/t3.1/`，由只读 `skill/` 文档的四个模型写出） |
-| 字段参考 ↔ 校验器 | `skill/references/ir-fields.md` 的每张字段表、每个枚举与校验器逐项一致，骨架 0 error；Required 列逐行为真——写「yes」的字段删掉必报 error，写「no」的删掉不得报 | `npm test` |
-| `ui-taste` 校验 | 0 errors，1 warning（未传 manifest，预期） | `npm run validate:ui-taste` |
-| `paintskills` 校验 | 0 errors，2 warnings（缺人话导语、未传 manifest） | `npm run validate:self` |
-| 产物 | `dist/ui-taste-full.html` 244KB，零外链 | `npm run build:ui-taste` |
+| 字段参考 ↔ 校验器契约一致 | `skill/references/ir-fields.md` 的每张字段表、每个枚举与校验器逐项一致，骨架 0 error；Required 列逐行为真——写「yes」的字段删掉必报 error，写「no」的删掉不得报 | `npm test` |
+| v1.0 兼容性基线 | 五个 v1.0 夹具原样冻结，不带 manifest 0 error，只报升级警告 | `npm test` |
+| `paintskills` 校验 | 0 errors，1 warning（未传 manifest，预期） | `npm run validate:self` |
+| 产物 | `dist/paintskills.html` 379KB，零外链 | `npm run build:self` |
 | 页面实测 | 66 处术语悬停，术语抽屉正常，无脚本报错 | 无头 Chrome 检查 DOM |
 
 ## 6. 已知边界与风险
@@ -110,8 +113,7 @@ site/index.html
 2. **"返回首页"默认指向 `../index.html`**，单独打开 `dist/` 里的页面会失效；需要 `--home` 指定或用 `gallery` 生成首页。
 3. **只有 HTML 案例是真嵌入的**，6 个图片案例的资源复制还没做。
 4. **完整原文区没有行级溯源**：来自旧 design 的 HTML 缓存，页面已明确标注这一点。
-5. **`examples/paintskills/skill-ir.json` 仍是旧文风**，缺人话导语，需整体重写；它是自举样例，也是活文档。
-6. **`examples/ui-taste/skill-ir.json` 被脚本整体重格式化过**，内容正确但 diff 偏大。
+5. **v1.0 样例已移到 `test/fixtures/v1.0/` 与 PaintSkills-Atlas，原样冻结**（`design-taste-frontend/live-case.json` 只裁过体积，形状未动）；W5 会按 v1.1 重写。
 7. **本机 `bun` 不在 PATH**，项目脚本一律用 `node`；不要在 shell 里内联带反斜杠或反引号的脚本，改 JSON 请用独立 `.mjs` 文件（历史上曾因此写坏数据并引入语法错误）。
 
 ## 7. 进度
