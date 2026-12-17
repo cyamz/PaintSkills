@@ -82,7 +82,7 @@ and `thumb` — a relative path in `external` mode, omitted in `inline` mode.
 `thumb` is a thumbnail the page loads on first screen: a small screenshot
 (about 1200 px wide, well under 200 KB), never a full-resolution capture.
 Give it a real render of the artifact's first screen: without `thumb` the
-first-screen card keeps an empty placeholder box.
+first-screen card keeps a neutral placeholder frame instead of a picture.
 
 ### `artifact`
 

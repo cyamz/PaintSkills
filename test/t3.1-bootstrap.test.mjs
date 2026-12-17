@@ -49,7 +49,7 @@ const sorted = (a) => [...a].sort();
 // pinned here instead, so the reference is complete for them too.
 const PINNED_FIELDS = {
   "Top level": ["schema_version", "theme_default", "meta", "verdict", "overview", "flow", "catalog", "glossary", "env_toggles", "presets", "disclosure", "audit", "related", "forks", "doc", "design_guide"],
-  meta: ["id", "name", "archetype", "secondary_archetypes", "category", "token_budget", "permissions", "tagline", "slug", "install", "url", "gh", "tags", "design_id", "summary", "owner", "group", "tier", "installs", "installs_text", "labels", "source", "snapshot_date", "repo_url"],
+  meta: ["id", "name", "archetype", "secondary_archetypes", "category", "token_budget", "permissions", "tagline", "slug", "install", "url", "gh", "tags", "skill_file", "design_id", "summary", "owner", "group", "tier", "installs", "installs_text", "labels", "source", "snapshot_date", "repo_url"],
   flow: ["topology", "mascot", "nodes", "edges", "scenarios"],
   audit: ["files"],
   "audit.files[]": ["path", "role", "bytes", "tokens", "line_count"],
@@ -185,6 +185,16 @@ test("T3.1 docs: SKILL.md points at every reference file, and at the field refer
   assert.match(SKILL_MD, /Step 2[\s\S]*?references\/ir-fields\.md/, "Step 2 must load ir-fields.md");
 });
 
+test("T3.1 docs: every document that describes `forks` says strings, and none offers it the object shape", () => {
+  // The page prints a fork as it is, so an object reads "[object Object]". The branch review caught
+  // SKILL.md offering `related`'s object shape for `forks` as well — a sentence no table test sees.
+  const EXTRACTION_MD = readText(join(SKILL_DIR, "references", "ir-extraction.md"));
+  assert.doesNotMatch(SKILL_MD, /`forks`[^.(]*?\(\s*strings\s*,\s*or\s+objects/, "SKILL.md must not offer the object shape for `forks`");
+  assert.match(SKILL_MD, /`forks`[^.(]*?\(\s*strings only\s*\)/, "SKILL.md: `forks` (strings only)");
+  assert.match(EXTRACTION_MD, /`forks`: strings\./, "ir-extraction.md §5.4: `forks`: strings.");
+  assert.match(FIELDS_MD, /`forks` is an array of\s+strings only/, "ir-fields.md §10: `forks` is an array of strings only");
+});
+
 // ---- Part D: the four bootstrap samples (test/fixtures/t3.1/skills) ----
 // Four fresh models wrote these IRs with nothing but the finished Skill documentation, after the
 // field reference and the validator were fixed. They are the baseline for "what the docs produce":
@@ -218,6 +228,25 @@ const loadSample = (name) => {
     liveCase: SAMPLES[name].liveCase ? loadJson(join(dir, "live-case.json")) : null,
   };
 };
+// Every { file, lines } provenance in an IR with its path, in the validator's order (nodes,
+// catalog items, preset items), so a test can reach the same object the validator reports.
+const sourceRefsOf = (ir) => {
+  const out = [];
+  (ir.flow?.nodes || []).forEach((n, i) => { if (n?.source_ref && typeof n.source_ref === "object") out.push([n.source_ref, `$.flow.nodes[${i}].source_ref`]); });
+  (ir.catalog || []).forEach((g, gIdx) => {
+    (g?.items || []).forEach((it, iIdx) => { if (it?.source_ref && typeof it.source_ref === "object") out.push([it.source_ref, `$.catalog[${gIdx}].items[${iIdx}].source_ref`]); });
+  });
+  (ir.presets?.items || []).forEach((p, iIdx) => { if (p?.source_ref && typeof p.source_ref === "object") out.push([p.source_ref, `$.presets.items[${iIdx}].source_ref`]); });
+  return out;
+};
+const fulltextPath = (dir, file) => join(dir, "evidence", "fulltext", `${file.replace(/[\\/]/g, "__")}.txt`);
+// Sets `path` (a validator path such as $.catalog[0].items[3].source_ref.quote) on a copy.
+const setAt = (root, path, value) => {
+  const keys = [...path.matchAll(/\.([A-Za-z_]+)|\[(\d+)\]/g)].map((m) => m[1] || Number(m[2]));
+  let o = root;
+  for (const k of keys.slice(0, -1)) o = o[k];
+  o[keys.at(-1)] = value;
+};
 
 test("T3.1 samples: the fixture holds the four bootstrap samples, nothing else", () => {
   assert.deepEqual(readdirSync(SKILLS_DIR).sort(), sorted(NAMES));
@@ -226,16 +255,39 @@ test("T3.1 samples: the fixture holds the four bootstrap samples, nothing else",
       assert.ok(existsSync(join(SKILLS_DIR, name, file)), `${name}: ${file} missing`);
     }
     assert.equal(existsSync(join(SKILLS_DIR, name, "snippets.json")), false, `${name}: snippets are not part of the fixture`);
+    // G2 checks a heading / quote against the numbered full text and says nothing when that file is
+    // absent: the fixture must carry it, or the 0-error result below would prove nothing.
+    for (const [ref, at] of sourceRefsOf(loadJson(join(SKILLS_DIR, name, "skill-ir.json")))) {
+      if (ref.heading || ref.quote) {
+        assert.ok(existsSync(fulltextPath(join(SKILLS_DIR, name), ref.file)), `${name}: full text of ${ref.file} (${at} is checked against it)`);
+      }
+    }
   }
 });
 
 test("T3.1 samples: each validates with 0 errors and 0 warnings against its own evidence", () => {
+  let quoted = 0;
   for (const name of NAMES) {
     const s = loadSample(name);
     const res = validateSkillIr(s.ir, { manifest: s.manifest, liveCase: s.liveCase, evidenceDir: join(s.dir, "evidence") });
     assert.deepEqual(res.errors, [], `${name}\n${res.errors.map((e) => `[${e.gate}] ${e.path}: ${e.message}`).join("\n")}`);
     assert.deepEqual(res.warnings, [], `${name}\n${res.warnings.map((w) => `[${w.gate}] ${w.path}: ${w.message}`).join("\n")}`);
+
+    // Negative control: the quotes and headings are really read from that full text. Break the
+    // first of each on a copy, and exactly one G2 error must appear on the broken field.
+    const withText = (key) => sourceRefsOf(s.ir).filter(([ref]) => ref[key]);
+    quoted += withText("quote").length;
+    for (const key of ["heading", "quote"]) {
+      const found = withText(key);
+      if (!found.length) continue;
+      const [ref, at] = found[0];
+      const broken = structuredClone(s.ir);
+      setAt(broken, `${at}.${key}`, `${ref[key]} 原文里没有这一句`);
+      const res2 = validateSkillIr(broken, { manifest: s.manifest, liveCase: s.liveCase, evidenceDir: join(s.dir, "evidence") });
+      assert.deepEqual(res2.errors.map((e) => [e.gate, e.path]), [["G2", `${at}.${key}`]], `${name}: a ${key} that is not in the source must fail G2`);
+    }
   }
+  assert.ok(quoted >= 4, `the samples exercise quotes (${quoted} found); the negative control needs them`);
 });
 
 test("T3.1 samples: every v1.1 field the page reads is present with the documented shape", () => {
@@ -369,7 +421,7 @@ test("T3.1 samples: each builds, and the four make one gallery", async () => {
       assert.ok(existsSync(join(site.outDir, name, "card.svg")), `${name}: gallery card`);
     }
     for (const name of NAMES) {
-      const entry = site.entries.find((e) => JSON.stringify(e).includes(name));
+      const entry = site.entries.find((e) => e.id === name);
       assert.ok(entry, `${name}: has a gallery-index entry`);
       assert.equal(entry.archetype, SAMPLES[name].archetype, `${name}: gallery entry archetype`);
     }

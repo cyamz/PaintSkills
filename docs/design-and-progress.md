@@ -96,7 +96,7 @@ site/index.html
 | 项目 | 状态 | 核对方式 |
 | --- | --- | --- |
 | 分支 | `main`，与 `origin/main` 一致 | `git ls-remote origin -h refs/heads/main` |
-| 测试 | 188 项通过 | `npm test` |
+| 测试 | 189 项通过 | `npm test` |
 | 四类原型样板（v1.1） | 四份 0 错 0 警（带各自的证据包），单页与四页画廊都能构建 | `npm test`（`test/fixtures/t3.1/`，由只读 `skill/` 文档的四个模型写出） |
 | 字段参考 ↔ 校验器 | `skill/references/ir-fields.md` 的每张字段表、每个枚举与校验器逐项一致，骨架 0 error | `npm test` |
 | `ui-taste` 校验 | 0 errors，1 warning（未传 manifest，预期） | `npm run validate:ui-taste` |

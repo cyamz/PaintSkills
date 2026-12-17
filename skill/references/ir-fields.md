@@ -14,8 +14,8 @@ lookup table.
 Every table below whose first column is `Field` is checked against the
 validator by a test: a field listed here is allowed, and every field the
 validator allows is listed here. "Required" says whether the validator fails
-without it; every other field may be omitted, but if it is written it must have
-the shape given.
+without it, or only warns where the cell says so; every other field may be
+omitted, but if it is written it must have the shape given.
 
 ## 1. Top level
 
@@ -43,7 +43,7 @@ the shape given.
 | Field | Shape | Required | Where it shows |
 | :--- | :--- | :--- | :--- |
 | `id` | string | yes | File name (`<id>.html`) and the id the gallery uses. |
-| `name` | string | yes | Page title and footer; on the README card it shares its line with the id badge, which covers everything past about 7 CJK characters — keep `name` short and put the full name in `tagline`. |
+| `name` | string | yes | Page title and footer. On the README card it shares its line with the id badge, which sits right after the title (an over-long title is cut with an ellipsis) — keep `name` short and put the full name in `tagline`. |
 | `archetype` | one of the 7 archetypes | yes (v1.1) | First verdict cell (能力原型). Decide it in `archetype-playbook.md`. |
 | `secondary_archetypes` | array of archetype names, max 3, no repeat of the primary | no (v1.1) | "兼 …" tags beside the archetype. |
 | `category` | one of the 17 categories | no | Gallery classification. |
@@ -52,9 +52,10 @@ the shape given.
 | `tagline` | string | no | Header subtitle. One line. |
 | `slug` | string | no | Header badge and footer. |
 | `install` | string | no | Install command shown with a copy button. |
-| `url` | `https://…` string | no | Source link (skills.sh page). Only `http(s)` links are kept. |
-| `gh` | `https://…` string | no | Source link (GitHub repository). Only `http(s)` links are kept. |
+| `url` | `https://…` string | no | Source link (skills.sh page). Only `http(s)` and `mailto:` links are kept. |
+| `gh` | `https://…` string | no | Source link (GitHub repository). Only `http(s)` and `mailto:` links are kept. |
 | `tags` | array of strings | no | Badges beside the links. |
+| `skill_file` | string | no | The file the "看源文件原文 ↗" link opens when neither the first rule group nor any node carries a `source_ref` (default `SKILL.md`). |
 | `design_id` | string | import-design only | Written by `import-design`. Do not type it. |
 | `summary` | string | import-design only | Not shown on the page; gallery metadata. |
 | `owner` | string | import-design only | Not shown on the page; gallery metadata. |
@@ -99,7 +100,7 @@ not check `meta` for unknown fields, so they pass as they are; keep them.
 | `name` | string | yes | The input's name. |
 | `desc` | string | yes | One sentence on what to put in. |
 | `required` | `true` / `false` | no | 必需 (accent tag) or 可选. |
-| `short` | string | legacy | v1.0 only; the page does not show it. Do not write it. |
+| `short` | string | no | A short input name: the scenario header on Tab 2 shows `short` when it is present and falls back to `name`. Omit it when the name is already short. |
 
 ### `overview.quality_and_output`
 
@@ -121,7 +122,7 @@ There is no `steps`, `preflight`, `what_it_is` or `deliverables` directly under
 
 **The `tool_bridge` pre-flight checklist is not a field you write.** The page
 builds it from `verdict.setup.requires[]`, `meta.permissions[]` and
-`overview.deps`; fill those three and the checklist appears at the top of Tab 1.
+`overview.deps`; fill those three and the checklist appears at the top of the "怎么用才对" section of Tab 1.
 
 ## 4. `flow` — Tab 2 "怎么运转"
 
@@ -142,8 +143,8 @@ builds it from `verdict.setup.requires[]`, `meta.permissions[]` and
 | `sublabel` | string | no | The line under the label; shown only when `rules_preview` is empty. |
 | `kind` | `llm` / `script` / `ref` / `gate` / `human` / `filter` / `ext` | yes | The badge after the number (`01 · AI 思考`). Table below. |
 | `stage` | `input` / `process` / `output` | yes | Required by the validator; the page does not draw it. Fill it truthfully. |
-| `order` | integer, 0–4 | yes | The COLUMN on the canvas (at most 5 columns). |
-| `lane` | integer | yes | The ROW inside the column. |
+| `order` | integer ≥ 0 | yes | The COLUMN on the canvas. Nodes with the same value share a column; columns stand side by side in ascending order, at most 5. |
+| `lane` | integer ≥ 0 | yes | The ROW inside the column. |
 | `rules_preview` | array of strings, max 3, each ≤ 22 CJK characters | no | Tags in the node hover card. The first tag is also the line under the label. |
 | `source_ref` | `{ "file": string, "lines": [start, end] }` | no | Where the node comes from; the hover card opens the excerpt. |
 | `assets` | array of file paths | no | Files this node stands for (counts for coverage, G3). |
@@ -199,8 +200,8 @@ builds it from `verdict.setup.requires[]`, `meta.permissions[]` and
 | `is_reject` | `true` | with `"__reject__"` | Marks the step that shows the red shield. |
 | `when_env` | `{ "<toggle id>": true \| false }` | no | The step exists only in that switch state. |
 | `skip_when_env` | `{ "<toggle id>": true \| false }` | no | The step is skipped in that switch state. |
-| `edge_by_env` | array of `{ "when": { … }, "edge": <edge id> }` | no | Picks the edge by switch state; the first match wins. |
-| `env_variant` | `{ "<toggle id>:true\|false": { "action": …, "detail": … } }` | no | Overrides the step's text by switch state. |
+| `edge_by_env` | array of `{ "when": { … }, "edge": <edge id>, "default": <edge id> }` | no | Picks the edge by switch state. The first rule whose `when` matches wins; until then a rule's `default` is used when its own `when` does not match. |
+| `env_variant` | `{ "<toggle id>:true\|false": <string> or { "action": …, "detail": … } }` | no | Overrides the step's text by switch state: a string replaces `detail`, an object replaces the members it names. |
 
 ### 4.6 `flow.scenarios[].output`
 
@@ -258,7 +259,7 @@ An item is a RULE in the reader's language.
 | `title` | string | yes | Card title. Never a file name (G3). |
 | `summary` | string | yes | Card text. |
 | `level` | `redline` / `checked` / `required` / `advice` | yes (v1.1) | Level badge, filter and sort order. Definitions: `ir-extraction.md` §5.3. |
-| `do_dont` | object (next table) | redlines | The "× 别这么做 / ✓ 正确做法" strip. |
+| `do_dont` | object (next table) | redlines — a redline without it draws a G1 warning | The "× 别这么做 / ✓ 正确做法" strip. |
 | `code` | string | no | Small tag on the card (a rule number such as `R3`). |
 | `source_ref` | `{ "file": string, "lines": [start, end] }` | per rule | Click opens the excerpt. The main proof of grounding. May also carry `heading` and `quote`, copied verbatim from the source in the source's language (checked against the file by G2, never for language). |
 | `severity` | — | legacy | v1.0 only; `level` replaces it. Do not write it. |
@@ -324,14 +325,15 @@ will see it: `verdict.caveat` (one sentence on the first screen),
 
 | Field | Shape | Required | Where it shows |
 | :--- | :--- | :--- | :--- |
-| `id` | string | for objects | The related Skill's id. |
-| `name` | string | for objects | The exit chip's text (falls back to `id`). |
+| `id` | string | yes (objects) | The related Skill's id. |
+| `name` | string | no | The exit chip's text (falls back to `id`). |
 | `note` | string | no | One line beside the chip. |
-| `href` | `https://…` string | no | Makes the chip a link. Only `http(s)` links are kept. |
+| `href` | `https://…` string | no | Makes the chip a link. Only `http(s)` and `mailto:` links are kept. |
 
 `related` is an array of strings or of these objects; `forks` is an array of
-strings. Shown as the exit strip on Tab 1. `import-design` fills them only when
-yours are empty.
+strings only (the page prints a fork as it is, so an object would read
+"[object Object]"). Shown as the exit strip on Tab 1. `import-design` fills them
+only when yours are empty.
 
 ## 11. Enums in one table
 

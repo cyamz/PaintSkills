@@ -208,9 +208,9 @@ Produce `.paintskills/skill-ir.json` strictly following `references/ir-extractio
   `edge` must run from the previous step's node to this step's node.
 - Catalog items are rules, not file listings; helper files go to
   `disclosure.omitted_interactive_demos`.
-- Fill `related` (at least the Skill's upstream repository when it has one)
-  and `forks` (strings, or objects with `id` / `name` / `note` / `href`) so the
-  reader can leave the page without hitting a dead end.
+- Fill `related` (at least the Skill's upstream repository when it has one;
+  strings, or objects with `id` / `name` / `note` / `href`) and `forks`
+  (strings only) so the reader can leave the page without hitting a dead end.
 - Set `disclosure.live_case_status` to `"disabled_to_save_tokens"` unless
   running Step 5.
 
