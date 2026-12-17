@@ -500,7 +500,7 @@ test("Module absent: the page still builds from a renderer directory without cas
 });
 
 test("All five v1.0 fixture samples still build; their pages start with every v1.1 block hidden", async () => {
-  await withTmp("examples", async (tmp) => {
+  await withTmp("samples", async (tmp) => {
     const names = (await readdir(join(REPO_ROOT, "test/fixtures/v1.0"), { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name);
     assert.deepEqual(names.sort(), ["brand-discovery", "design-taste-frontend", "paintskills", "ui-taste", "web-design-guidelines"], "the five v1.0 fixture ids are pinned");
     for (const name of names) {

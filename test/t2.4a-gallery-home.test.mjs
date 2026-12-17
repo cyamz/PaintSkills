@@ -535,7 +535,7 @@ test("page script: hostile entries neither inject nor throw", async () => {
 // ---- buildGallery on real skills ------------------------------------------------------------------------------
 
 test("buildGallery: the five v1.0 fixtures build into the new home; entries gain lead and heroSrc and nothing else changes", async () => {
-  await withTmp("examples", async (tmp) => {
+  await withTmp("samples", async (tmp) => {
     const skillsDir = join(tmp, "skills");
     await mkdir(skillsDir, { recursive: true });
     for (const name of ["brand-discovery", "design-taste-frontend", "paintskills", "ui-taste", "web-design-guidelines"]) {

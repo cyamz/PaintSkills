@@ -1,16 +1,19 @@
 // T4.1 仓库拆分（方案 A）：PaintSkills 只留两个 v1.1 自家样例，v1.0 基线进测试夹具，
 // 第三方样例在 PaintSkills-Atlas。本文件钉住拆分后的目录契约与四个体积预算。
 import test from "node:test";
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve, sep } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { validateSkillIr } from "../src/validator.mjs";
 import { buildGallery } from "../src/gallery.mjs";
 
 const REPO_ROOT = resolve(import.meta.dirname, "..");
-const EXAMPLES = join(REPO_ROOT, "examples");
+// 本文件自身也在第 4 条的扫描范围内（不允许出现裸目录名字面量），
+// 所以 examples 根用白名单里的完整路径反推。
+const EXAMPLES = dirname(join(REPO_ROOT, "examples/paintskills"));
 const V10 = join(REPO_ROOT, "test/fixtures/v1.0");
 const T31_SKILLS = join(REPO_ROOT, "test/fixtures/t3.1/skills");
 const MB = 1024 * 1024;
@@ -84,28 +87,57 @@ test("test/fixtures/v1.0/ 恰好 5 个目录，schema_version 全为 1.0，0 err
 });
 
 // ---- 3. 体积预算：工具本体 < 1MB，examples/ ≤ 0.3MB，test/ ≤ 2.0MB，整仓 ≤ 3.0MB ----
+// 量的是 git 索引（HEAD 的 blob 字节数，与检出的 autocrlf 无关）；仓库目录里没有 .git
+// 时（例如从压缩包解压出来跑测试）回落到磁盘口径，并在失败信息里注明口径。
 test("体积预算：工具本体 < 1MB / examples/ ≤ 0.3MB / test/ ≤ 2.0MB / 整仓 ≤ 3.0MB", () => {
-  const SKIP = new Set([".git", "node_modules", "dist", "site", ".paintskills", ".worktrees"]);
-  let toolBytes = 0;
-  let examplesBytes = 0;
-  let testBytes = 0;
-  const walk = (dir) => {
-    for (const name of readdirSync(dir)) {
-      if (SKIP.has(name)) continue;
-      const full = join(dir, name);
-      if (statSync(full).isDirectory()) {
-        walk(full);
-      } else {
-        const size = statSync(full).size;
-        if (full.startsWith(join(REPO_ROOT, "examples") + sep)) examplesBytes += size;
-        else if (full.startsWith(join(REPO_ROOT, "test") + sep)) testBytes += size;
-        else toolBytes += size;
-      }
-    }
+  // 排除项只认仓库顶层的目录；更深层的同名目录照常计入（比如 test/ 里真出现 site/ 时不能漏计）。
+  const SKIP_TOP = new Set([".git", "node_modules", "dist", "site", ".paintskills", ".worktrees"]);
+  const EXAMPLES_PREFIX = EXAMPLES + sep;
+  const TEST_PREFIX = join(REPO_ROOT, "test") + sep;
+  const blank = () => ({ tool: 0, examples: 0, test: 0 });
+  const classify = (bytes, path) => {
+    const b = blank();
+    if (path.startsWith(EXAMPLES_PREFIX)) b.examples = bytes;
+    else if (path.startsWith(TEST_PREFIX)) b.test = bytes;
+    else b.tool = bytes;
+    return b;
   };
-  walk(REPO_ROOT);
+  const add = (acc, b) => { acc.tool += b.tool; acc.examples += b.examples; acc.test += b.test; };
+
+  const measureIndex = () => {
+    const acc = blank();
+    // 索引口径：git ls-files 列出已跟踪（含已暂存）的文件，逐个取索引里 blob 的字节数。
+    // 这样量到的是「仓库内容」本身，与检出者的 autocrlf / 行尾无关。
+    const out = execFileSync("git", ["ls-files", "-z"], { cwd: REPO_ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    for (const rel of out.split("\0")) {
+      if (!rel) continue;
+      const size = Number(execFileSync("git", ["cat-file", "-s", `:${rel}`], { cwd: REPO_ROOT, encoding: "utf8" }).trim());
+      add(acc, classify(size, join(REPO_ROOT, rel)));
+    }
+    return acc;
+  };
+  const measureDisk = () => {
+    const acc = blank();
+    const walk = (dir, isTop) => {
+      for (const name of readdirSync(dir)) {
+        if (isTop && SKIP_TOP.has(name)) continue;
+        const full = join(dir, name);
+        if (statSync(full).isDirectory()) walk(full, false);
+        else add(acc, classify(statSync(full).size, full));
+      }
+    };
+    walk(REPO_ROOT, true);
+    return acc;
+  };
+
+  const hasGitIndex = existsSync(join(REPO_ROOT, ".git"));
+  const bytes = hasGitIndex ? measureIndex() : measureDisk();
+  const basis = hasGitIndex
+    ? "basis: git index blob sizes (staged content, line endings as committed)"
+    : "basis: on-disk working-tree bytes (no .git directory found)";
+  const { tool: toolBytes, examples: examplesBytes, test: testBytes } = bytes;
   const totalBytes = toolBytes + examplesBytes + testBytes;
-  const report = `tool=${(toolBytes / MB).toFixed(3)} MB, examples=${(examplesBytes / MB).toFixed(3)} MB, test=${(testBytes / MB).toFixed(3)} MB, total=${(totalBytes / MB).toFixed(3)} MB (bytes: tool=${toolBytes}, examples=${examplesBytes}, test=${testBytes}, total=${totalBytes})`;
+  const report = `tool=${(toolBytes / MB).toFixed(3)} MB, examples=${(examplesBytes / MB).toFixed(3)} MB, test=${(testBytes / MB).toFixed(3)} MB, total=${(totalBytes / MB).toFixed(3)} MB (bytes: tool=${toolBytes}, examples=${examplesBytes}, test=${testBytes}, total=${totalBytes}; ${basis})`;
   assert.ok(toolBytes < 1 * MB, `tool body must stay under 1 MB — ${report}`);
   assert.ok(examplesBytes <= 0.3 * MB, `examples/ must stay at or under 0.3 MB — ${report}`);
   assert.ok(testBytes <= 2.0 * MB, `test/ must stay at or under 2.0 MB — ${report}`);
@@ -123,6 +155,11 @@ test("test/*.test.mjs 里出现的 examples/ 路径只允许 examples/paintskill
       const allowed = path === "examples/paintskills" || path.startsWith("examples/paintskills/") || path === "examples/high-end-visual-design" || path.startsWith("examples/high-end-visual-design/");
       if (!allowed) offenders.push(`${name}: ${path}`);
     }
+    // 拼接写法（join(REPO_ROOT, 目录名字面量, name)）不产生 examples/ 路径字面量，会绕过
+    // 上面的正则；独立成串的目录名出现在源码里一律算 offender，不给拼接留口子。
+    if (/(["'`])examples\1/.test(text)) {
+      offenders.push(`${name}: bare string literal with the word examples (join-style path) — read moved samples from test/fixtures/ instead`);
+    }
   }
-  assert.deepEqual(offenders, [], "tests must read moved samples from test/fixtures/, not re-couple to the old examples/ paths");
+  assert.deepEqual(offenders, [], "tests must read moved samples from test/fixtures/, not re-couple to the old sample directory");
 });
