@@ -686,6 +686,20 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
     glossary.forEach((entry, gIdx) => checkFields(entry, "glossary[]", `$.glossary[${gIdx}]`));
   }
 
+  // v1.1: every env toggle needs a unique non-empty id (the Tab 2 switches key on it, and
+  // every requires_env / when_env points at it) and a non-empty label (the switch's text).
+  const seenToggleIds = new Set();
+  envToggles.forEach((toggle, tIdx) => {
+    if (!isV11 || !toggle || typeof toggle !== "object" || Array.isArray(toggle)) return;
+    const tp = `$.env_toggles[${tIdx}]`;
+    if (!isNonEmptyStr(toggle.id)) {
+      fail("G1", `${tp}.id`, `expected a non-empty string, got ${got(toggle.id)} — the Tab 2 switches key on it, and requires_env / when_env point at it.`);
+    } else if (seenToggleIds.has(toggle.id)) {
+      fail("G1", `${tp}.id`, `Duplicate env toggle id "${toggle.id}"`);
+    } else seenToggleIds.add(toggle.id);
+    if (!isNonEmptyStr(toggle.label)) fail("G1", `${tp}.label`, `expected a non-empty string, got ${got(toggle.label)} — this is the switch's text on Tab 2; without it the switch renders blank.`);
+  });
+
   const envIds = new Set(envToggles.map((t) => t.id));
   const nodeIds = new Set();
   const edgeIds = new Set();
@@ -724,6 +738,16 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
 
   nodes.forEach((n, idx) => {
     const p = `$.flow.nodes[${idx}]`;
+    // v1.1: `order`/`lane` are required — the canvas places each node at column `order`,
+    // row `lane`; a node without them collapses into column 0 / row 0 on top of the others.
+    if (isV11) {
+      if (!Number.isInteger(n.order) || n.order < 0) {
+        fail("G1", `${p}.order`, `expected a non-negative integer, got ${got(n.order)} — \`order\` is the canvas COLUMN; without it every node falls into column 0 and the nodes stack on top of each other.`);
+      }
+      if (!Number.isInteger(n.lane) || n.lane < 0) {
+        fail("G1", `${p}.lane`, `expected a non-negative integer, got ${got(n.lane)} — \`lane\` is the ROW inside its column; without it every node falls into row 0 and the nodes stack on top of each other.`);
+      }
+    }
     if (!n.id) fail("G1", `${p}.id`, "Missing node id");
     else if (nodeIds.has(n.id)) fail("G1", `${p}.id`, `Duplicate node id "${n.id}"`);
     else nodeIds.add(n.id);
@@ -800,8 +824,32 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
 
   let hitCount = 0;
   let missCount = 0;
+  const seenScenarioIds = new Set();
   scenarios.forEach((sc, sIdx) => {
     const p = `$.flow.scenarios[${sIdx}]`;
+    // v1.1: a scenario needs its context files (they may be empty) and its output card —
+    // without the card the right-hand "你会得到什么" column stays empty for this scenario.
+    // id / title / prompt are the scenario button and the quoted request; the buttons key
+    // on id, so two scenarios sharing one id would both highlight the first scenario.
+    if (isV11) {
+      if (!Array.isArray(sc.context_files)) {
+        fail("G1", `${p}.context_files`, `expected an array of file paths (may be empty), got ${got(sc.context_files)} — the page lists these as the scenario's "附带的上下文文件".`);
+      } else {
+        sc.context_files.forEach((cf, cIdx) => {
+          if (!isNonEmptyStr(cf)) fail("G1", `${p}.context_files[${cIdx}]`, `expected a non-empty string file path, got ${got(cf)} — the page lists each entry as a context file.`);
+        });
+      }
+      if (!sc.output || typeof sc.output !== "object" || Array.isArray(sc.output)) {
+        fail("G1", `${p}.output`, `expected an output card object, got ${got(sc.output)} — without it the right-hand card "你会得到什么" stays empty.`);
+      }
+      if (!isNonEmptyStr(sc.id)) {
+        fail("G1", `${p}.id`, `expected a non-empty string, got ${got(sc.id)} — the scenario buttons and their selected state key on it; without it every button selects the first scenario.`);
+      } else if (seenScenarioIds.has(sc.id)) {
+        fail("G1", `${p}.id`, `Duplicate scenario id "${sc.id}"`);
+      } else seenScenarioIds.add(sc.id);
+      if (!isNonEmptyStr(sc.title)) fail("G1", `${p}.title`, `expected a non-empty string, got ${got(sc.title)} — without it the scenario button has no text.`);
+      if (!isNonEmptyStr(sc.prompt)) fail("G1", `${p}.prompt`, `expected a non-empty string, got ${got(sc.prompt)} — without it the "需求引用" quote bubble is empty.`);
+    }
     if (!ENUMS.outcome.has(sc.outcome)) {
       fail("G1", `${p}.outcome`, `Invalid scenario outcome "${sc.outcome}" (expected one of: ${[...ENUMS.outcome].join("/")})`);
     } else if (sc.outcome === "hit") {
@@ -810,6 +858,11 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
       missCount++;
       if (!sc.reject_reason || !String(sc.reject_reason).trim()) {
         fail("G5", `${p}.reject_reason`, "miss scenario must provide non-empty reject_reason");
+      }
+      // v1.1: the red shield on the last step shows exactly this line — without it the
+      // shield falls back to its default text (or to another miss scenario's line).
+      if (isV11 && !isNonEmptyStr(sc.reject_short)) {
+        fail("G1", `${p}.reject_short`, `expected a non-empty string, got ${got(sc.reject_short)} — the red shield on the last step shows exactly this line; without it the shield keeps its default text "超出本 Skill 作用域", or another miss scenario's line.`);
       }
     }
 
@@ -838,6 +891,18 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
       }
       if (st.is_reject !== undefined && typeof st.is_reject !== "boolean") {
         shapeFail(`${sp}.is_reject`, `expected a boolean, got ${got(st.is_reject)} — the page uses it to style the reject-shield step.`);
+      }
+      // v1.1: from the second step on the guide cat needs an arrow to walk into this step —
+      // a non-empty `edge`, or a non-empty `edge_by_env` picking one by switch state. The
+      // first step has no arrow to walk (edge: null is the normal shape there).
+      if (isV11 && stIdx >= 1 && !isNonEmptyStr(st.edge) && !(Array.isArray(st.edge_by_env) && st.edge_by_env.length > 0)) {
+        fail("G1", `${sp}.edge`, `expected a non-empty edge id (or a non-empty edge_by_env array), got ${got(st.edge)} — the guide cat walks this arrow into the step; from the second step on there is no arrow without it.`);
+      }
+      // v1.1: `is_reject` is the explicit "this is the rejection" marker on a "__reject__"
+      // step. The last step of a miss shows the red shield anyway; without the marker the
+      // shield (and the guide cat's reject position) only appear if this step IS the last.
+      if (isV11 && st.edge === "__reject__" && st.is_reject !== true) {
+        fail("G1", `${sp}.is_reject`, `expected true on a "__reject__" step, got ${got(st.is_reject)} — \`is_reject\` marks the rejection: without it the red shield and the guide cat's reject position only happen if this step happens to be the last one.`);
       }
       if (!nodeIds.has(st.node)) fail("G5", `${sp}.node`, `Unknown node "${st.node}"`);
       if (st.edge && st.edge !== "__reject__" && !edgeIds.has(st.edge)) {
@@ -917,13 +982,46 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
 
   const manifestPaths = new Set(((manifest && manifest.files) || []).map((f) => f.path.toLowerCase()));
   const manifestBases = new Set(((manifest && manifest.files) || []).map((f) => f.path.split("/").pop().toLowerCase()));
+  const seenGroupIds = new Set();
   (ir.catalog || []).forEach((g, gIdx) => {
+    // v1.1: a rule group needs its filter key (unique non-empty group_id), its title and
+    // its items — the page drops a group without a title or without items entirely.
+    if (isV11 && g && typeof g === "object" && !Array.isArray(g)) {
+      const gp = `$.catalog[${gIdx}]`;
+      if (!isNonEmptyStr(g.group_id)) {
+        fail("G1", `${gp}.group_id`, `expected a non-empty string, got ${got(g.group_id)} — the group filter buttons key on it; without it the group cannot be filtered.`);
+      } else if (seenGroupIds.has(g.group_id)) {
+        fail("G1", `${gp}.group_id`, `Duplicate group_id "${g.group_id}"`);
+      } else seenGroupIds.add(g.group_id);
+      if (!isNonEmptyStr(g.group_title)) fail("G1", `${gp}.group_title`, `expected a non-empty string, got ${got(g.group_title)} — the page drops a rule group without a title entirely.`);
+      if (!Array.isArray(g.items) || !g.items.length) {
+        fail("G1", `${gp}.items`, `expected a non-empty array of rules, got ${got(g.items)} — the page drops an empty rule group entirely.`);
+      }
+    }
     (g.items || []).forEach((it, iIdx) => {
       if (it.severity && !ENUMS.severity.has(it.severity)) {
         fail("G1", `$.catalog[${gIdx}].items[${iIdx}].severity`, `Invalid severity "${it.severity}" (expected one of: ${[...ENUMS.severity].join("/")})`);
       }
       if (it.level !== undefined && it.level !== null && !ENUMS.ruleLevel.has(it.level)) {
         fail("G1", `$.catalog[${gIdx}].items[${iIdx}].level`, `Invalid level "${it.level}" (redline/checked/required/advice)`);
+      }
+      // v1.1: title/summary/level are required — an item without them is drawn as an empty
+      // rule card, and the level filter and sort skip it entirely.
+      if (isV11) {
+        if (!isNonEmptyStr(it.title)) fail("G1", `$.catalog[${gIdx}].items[${iIdx}].title`, `expected a non-empty string, got ${got(it.title)} — without it the rule card is drawn without a title.`);
+        if (!isNonEmptyStr(it.summary)) fail("G1", `$.catalog[${gIdx}].items[${iIdx}].summary`, `expected a non-empty string, got ${got(it.summary)} — without it the rule card is drawn without text.`);
+        if (it.level === undefined || it.level === null) {
+          fail("G1", `$.catalog[${gIdx}].items[${iIdx}].level`, `v1.1 rules need a level (one of ${[...ENUMS.ruleLevel].join("/")}); without it the level filter and sort skip the rule.`);
+        }
+        if (it.level === "redline" && !(it.do_dont && typeof it.do_dont === "object" && !Array.isArray(it.do_dont))) {
+          warn("G1", `$.catalog[${gIdx}].items[${iIdx}].do_dont`, "a redline without `do_dont` has no wrong-way / right-way strip; add one concrete wrong way and one right way.");
+        }
+        // v1.1: a written do_dont needs both halves — the "× 别这么做 / ✓ 正确做法" strip
+        // renders half-empty otherwise.
+        if (it.do_dont && typeof it.do_dont === "object" && !Array.isArray(it.do_dont)) {
+          if (!isNonEmptyStr(it.do_dont.do)) fail("G1", `$.catalog[${gIdx}].items[${iIdx}].do_dont.do`, `expected a non-empty string, got ${got(it.do_dont.do)} — without it the "✓ 正确做法" half of the strip renders empty.`);
+          if (!isNonEmptyStr(it.do_dont.dont)) fail("G1", `$.catalog[${gIdx}].items[${iIdx}].do_dont.dont`, `expected a non-empty string, got ${got(it.do_dont.dont)} — without it the "× 别这么做" half of the strip renders empty.`);
+        }
       }
       if (it.source_ref) {
         checkRef(it.source_ref.file, it.source_ref.lines, `$.catalog[${gIdx}].items[${iIdx}].source_ref`);
@@ -941,6 +1039,70 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
       }
     });
   });
+
+  // ---- G1: v1.1 required shapes for audit.files / related / forks ----
+  // audit.files draws the 文件构成 bars in Tab 5; related/forks are the exit strip on Tab 1.
+  // A field that is absent is not demanded here (audit itself is required above); what is
+  // written must have the shape the page reads. v1.0 keeps its historical shapes unchecked.
+  if (isV11) {
+    if (ir.audit && typeof ir.audit === "object" && !Array.isArray(ir.audit)) {
+      const auditFiles = ir.audit.files;
+      if (!Array.isArray(auditFiles)) {
+        fail("G1", "$.audit.files", `expected an array of { path, role, tokens }, got ${got(auditFiles)} — these are the "文件构成与 AI 阅读量" bars in Tab 5; copy them verbatim from scan-manifest.json → files.`);
+      } else {
+        auditFiles.forEach((f, fIdx) => {
+          const fp = `$.audit.files[${fIdx}]`;
+          if (!f || typeof f !== "object" || Array.isArray(f)) {
+            fail("G1", fp, `expected an object { path, role, tokens }, got ${got(f)} — each file bar reads path, role and tokens from this object.`);
+            return;
+          }
+          if (!isNonEmptyStr(f.path)) fail("G1", `${fp}.path`, `expected a non-empty string, got ${got(f.path)} — this is the file bar's label.`);
+          if (!isNonEmptyStr(f.role)) fail("G1", `${fp}.role`, `expected a non-empty string, got ${got(f.role)} — this is the role tag on the file bar.`);
+          if (!Number.isInteger(f.tokens) || f.tokens < 0) fail("G1", `${fp}.tokens`, `expected a non-negative integer, got ${got(f.tokens)} — tokens set the bar's length and the token count.`);
+          for (const key of ["bytes", "line_count"]) {
+            if (f[key] !== undefined && f[key] !== null && (!Number.isInteger(f[key]) || f[key] < 0)) {
+              fail("G1", `${fp}.${key}`, `expected a non-negative integer, got ${got(f[key])} — the page prints it beside the bar.`);
+            }
+          }
+        });
+      }
+    } else if (ir.audit !== undefined && ir.audit !== null) {
+      // A truthy non-object audit ("x" / [] / 42) slips past the required-top-level check
+      // above: without this, audit.files would be missing and Tab 5's strip silently gone.
+      fail("G1", "$.audit", `expected an object { files: [...] }, got ${got(ir.audit)} — the "文件构成与 AI 阅读量" bars in Tab 5 read it; in this shape the whole strip silently disappears.`);
+    }
+
+    if (ir.related !== undefined && ir.related !== null) {
+      if (!Array.isArray(ir.related)) {
+        fail("G1", "$.related", `expected an array of strings or { id, name?, note?, href? }, got ${got(ir.related)} — the exit strip on Tab 1 renders one chip per entry.`);
+      } else {
+        ir.related.forEach((r, rIdx) => {
+          const rp = `$.related[${rIdx}]`;
+          if (isNonEmptyStr(r)) return;
+          if (!r || typeof r !== "object" || Array.isArray(r)) {
+            fail("G1", rp, `expected a non-empty string or an object { id }, got ${got(r)} — each exit chip needs the related skill's id.`);
+            return;
+          }
+          if (!isNonEmptyStr(r.id)) fail("G1", `${rp}.id`, `expected a non-empty string, got ${got(r.id)} — this is the related skill's id; the chip's text falls back to it.`);
+          for (const key of ["name", "note", "href"]) {
+            if (r[key] !== undefined && r[key] !== null && typeof r[key] !== "string") {
+              fail("G1", `${rp}.${key}`, `expected a string, got ${got(r[key])} — the page prints it on the exit chip.`);
+            }
+          }
+        });
+      }
+    }
+
+    if (ir.forks !== undefined && ir.forks !== null) {
+      if (!Array.isArray(ir.forks)) {
+        fail("G1", "$.forks", `expected an array of strings, got ${got(ir.forks)} — a fork is a string \`owner/repo@skill\`; an object renders as "[object Object]" on the page.`);
+      } else {
+        ir.forks.forEach((fk, kIdx) => {
+          if (!isNonEmptyStr(fk)) fail("G1", `$.forks[${kIdx}]`, `expected a non-empty string, got ${got(fk)} — a fork is a string \`owner/repo@skill\`; an object renders as "[object Object]" on the page.`);
+        });
+      }
+    }
+  }
 
   if (manifestMap) {
     const manifestFiles = manifest.files || [];
@@ -1116,11 +1278,19 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
           if (ref.quote && !quoteInLines(full, start, end, ref.quote)) {
             fail("G2", `${at}.quote`, `Declared quote not found verbatim inside lines [${start}, ${end}] of "${file}" (checked against the numbered full text)`);
           }
-        } else if (ref.heading) {
-          const headings = Array.isArray(outlineMap.get(file)?.headings) ? outlineMap.get(file).headings : [];
-          const inRange = headings.filter((h) => Number.isFinite(h?.line_start) && h.line_start >= start && h.line_start <= end);
-          if (!inRange.some((h) => String(h.text) === String(ref.heading).trim())) {
-            warn("G2", `${at}.heading`, `Declared heading "${ref.heading}" does not match any outline heading inside lines [${start}, ${end}] of "${file}" (no full text available; pass --full-text to verify verbatim).`);
+        } else {
+          if (ref.heading) {
+            const headings = Array.isArray(outlineMap.get(file)?.headings) ? outlineMap.get(file).headings : [];
+            const inRange = headings.filter((h) => Number.isFinite(h?.line_start) && h.line_start >= start && h.line_start <= end);
+            if (!inRange.some((h) => String(h.text) === String(ref.heading).trim())) {
+              warn("G2", `${at}.heading`, `Declared heading "${ref.heading}" does not match any outline heading inside lines [${start}, ${end}] of "${file}" (no full text available; pass --full-text to verify verbatim).`);
+            }
+          }
+          // v1.1: a written quote with no full text behind it is silently unverifiable —
+          // name it instead of letting it pass as grounded (the heading above still falls
+          // back to the outline; a quote has no outline fallback to check against).
+          if (isV11 && isNonEmptyStr(ref.quote)) {
+            warn("G2", `${at}.quote`, `Declared quote is NOT verified: no full text for "${file}" (scan with --full-text, or pass the evidence folder that holds fulltext/)`);
           }
         }
       }
