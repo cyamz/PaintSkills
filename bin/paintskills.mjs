@@ -233,11 +233,14 @@ async function main() {
     }
 
     // --- 分组中文名（--design-root 存在时返回文案写成 ← 返回「<分组中文名>」）。
+    // design 的 data/skills.js 里分组对象的键是 id（没有 group 键）。
     let groupTitles = null;
+    let designSkillIds = null;
     if (designRoot && existsSync(resolve(designRoot, "data", "skills.js"))) {
       try {
         const data = await loadDesignData(designRoot);
-        groupTitles = new Map((data.groups || []).map((g) => [g.group, g.title]));
+        groupTitles = new Map((data.groups || []).map((g) => [g.id, g.title]));
+        designSkillIds = new Set((data.groups || []).flatMap((g) => (g.skills || []).map((s) => s.id)));
       } catch (err) {
         console.warn(`  [WARN build-batch] Could not load design data for group titles: ${err.message}`);
       }
@@ -265,6 +268,9 @@ async function main() {
       const ir = irs.get(s.name);
       const designId = ir.meta?.design_id || ir.meta?.id || s.name;
       const category = ir.meta?.category || "other";
+      if (designRoot && designSkillIds && !designSkillIds.has(designId)) {
+        console.warn(`[WARN build-batch] ${designId} is not in the design data`);
+      }
 
       // --- related[].href 回填：只作用于构建时的 IR 副本，不改写源文件。
       const buildIr = structuredClone(ir);
