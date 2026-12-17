@@ -955,6 +955,9 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
   if (missCount < 1) fail("G5", "$.flow.scenarios", "Must include at least 1 outcome=\"miss\" boundary scenario");
 
   // ---- G2 & G3: Anti-Hallucination & Zero-Omission Coverage against scan-manifest ----
+  // Preset items are collected up front: their source_ref runs through checkRef below
+  // (SKILL.md Ground Rule 8: a preset's source_ref counts for coverage too).
+  const presetItems = Array.isArray(ir.presets?.items) ? ir.presets.items : [];
   const referencedFiles = new Set();
   const manifestMap = manifest ? new Map((manifest.files || []).map((f) => [f.path, f])) : null;
 
@@ -978,6 +981,13 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
   nodes.forEach((n, idx) => {
     (n.assets || []).forEach((a, aIdx) => checkRef(a, null, `$.flow.nodes[${idx}].assets[${aIdx}]`));
     if (n.source_ref) checkRef(n.source_ref.file, n.source_ref.lines, `$.flow.nodes[${idx}].source_ref`);
+  });
+  // A preset's source_ref is a citation like any other: it counts for coverage (G3)
+  // and is checked against the manifest (G2) the same way.
+  presetItems.forEach((p, iIdx) => {
+    if (p && typeof p === "object" && p.source_ref) {
+      checkRef(p.source_ref.file, p.source_ref.lines, `$.presets.items[${iIdx}].source_ref`);
+    }
   });
 
   const manifestPaths = new Set(((manifest && manifest.files) || []).map((f) => f.path.toLowerCase()));
@@ -1112,7 +1122,7 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
       const base = f.path.split("/").pop().toLowerCase();
       const covered = referencedFiles.has(f.path) || disclosureBlob.includes(f.path.toLowerCase()) || disclosureBlob.includes(base);
       if (!covered) {
-        fail("G3", `$.catalog / $.disclosure`, `Uncovered ${f.role} file "${f.path}": cite it in flow.nodes[].assets, a catalog item's source_ref, or disclosure.omitted_interactive_demos`);
+        fail("G3", `$.catalog / $.disclosure`, `Uncovered ${f.role} file "${f.path}": cite it in flow.nodes[].assets, a catalog item's or a preset item's source_ref (catalog[].items[].source_ref / presets.items[].source_ref), or disclosure.omitted_interactive_demos`);
       }
     }
   } else {
@@ -1120,7 +1130,7 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
   }
 
   // ---- G3: presets catalogue strong checks (template_pack / skill_suite, v1.1) ----
-  const presetItems = Array.isArray(ir.presets?.items) ? ir.presets.items : [];
+  // presetItems is declared with the G2/G3 coverage state above (checkRef reads it there).
   if (isV11 && ["template_pack", "skill_suite"].includes(ir.meta?.archetype) && !presetItems.length) {
     fail("G3", "$.presets", `archetype "${ir.meta.archetype}" requires a non-empty presets.items catalogue in v1.1 (the template/skill gallery tab would be empty)`);
   }

@@ -123,7 +123,7 @@ Every value is a fact with a source, never an opinion score.
 
 | Field | Allowed values | Must be backed by |
 | :--- | :--- | :--- |
-| `rigor.tier` | `principles_only`（纯原则建议） / `structured_rules`（结构化硬标准） / `script_checked`（含自动检查脚本） / `verified_loop`（含脚本或真渲染自检闭环） | the rule levels you assigned and the script facts |
+| `rigor.tier` | `principles_only`（纯原则建议） / `structured_rules`（结构化硬标准） / `script_checked`（含自动检查脚本） / `verified_loop`（含脚本或浏览器自检闭环） | the rule levels you assigned and the script facts |
 | `rigor.label`, `rigor.evidence` | short label — start from the bracketed Chinese name of the tier; the facts (rule count, redline count, script count) | `scan-manifest.json` |
 | `token_cost.tier` | `light`（轻，< 2500） / `medium`（中，2500–8000） / `heavy`（重，> 8000） | `meta.token_budget.full` — **G1 fails a mismatch** |
 | `token_cost.label`, `token_cost.note` | e.g. "入口轻 · 全量偏重"; entry vs full tokens in plain words | `meta.token_budget` |
@@ -148,9 +148,16 @@ the INPUT or the rules (lint, a checklist runner, a schema check). Use
 builds the output and verifies that output (a screenshot comparison, a rebuild
 loop, a headless render check). "There is a validate step" is not a loop.
 
-A self-check the Skill makes conditional ("if your environment supports it")
-still counts as `verified_loop` only when `rigor.evidence` says so in the
-reader's words; otherwise pick `structured_rules`. `rigor.evidence` is read by
+What the manifest can back decides the tier. `verified_loop` has a mechanical
+precondition: `scan-manifest.json` must show `verdict_signals.script_count > 0`
+or an `exec_browser` permission. A skill whose own words merely demand a
+render-and-check loop — no script in the scan, no browser check — records
+`structured_rules`, and `rigor.evidence` carries the demanded loop and its
+conditions in the reader's words; G1 warns on a `verified_loop` (or
+`script_checked`) tier the manifest cannot back. A self-check the Skill makes
+conditional ("if your environment supports it") counts as `verified_loop` only
+when the manifest can back the tier AND `rigor.evidence` says so in the
+reader's words. `rigor.evidence` is read by
 people who do not have the file open: state the fact, never a line number.
 
 ### 5.3 Rule levels and do / don't
@@ -180,8 +187,13 @@ wrong way, one concrete right way, each a short phrase.
   inclusive. **Copy the numbers from `outline.json`; never estimate.** G2 fails
   a range that runs past the file's real line count.
 - Optional `heading`: a heading copied verbatim from `outline.json`; it must sit
-  inside `lines` (G2 checks it). Optional `quote`: a short verbatim excerpt from
-  inside `lines`. Both are source text in the source's language: they are never
+  inside `lines` (G2 checks it), so start `lines` at the heading's own line —
+  the `line_start` that `outline.json` records — never at the line after it: a
+  range starting below the heading makes the heading unfindable and fails the
+  same check. Optional `quote`: a short verbatim excerpt from inside `lines`,
+  copied from the Markdown source — the backticks of inline code, the asterisks
+  of bold text and such are part of the text and stay exactly as written. Both
+  are source text in the source's language: they are never
   checked for untranslated English, so copy an English heading as it is written.
 - Coverage (G3): every level-2 heading of the Skill's Markdown —
   `coverage.json` → `headings[]` — must be touched by some `source_ref` range

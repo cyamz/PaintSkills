@@ -1900,7 +1900,11 @@
       list.push(`<li><strong>没有单独演示的分支 · ${annotate(o.item)}：</strong>完整说明已收录于 ${annotate(o.where_documented)}。</li>`);
     });
     list.push(
-      `<li><strong>实际效果模块状态：</strong>${LIVE_CASE ? "本次编译已显式挂载 live-case.json，展示完整前后对比与 Shadow DOM 隔离渲染。" : "本次为默认省 Token 编译，未挂载实战包；需要时可追加 --case 重新编译。"}</li>`
+      `<li><strong>实际效果模块状态：</strong>${
+        window.PaintLiveCaseStatus?.statusSentence
+          ? window.PaintLiveCaseStatus.statusSentence(LIVE_CASE)
+          : "本次为默认省 Token 编译，未挂载实战包；需要时可追加 --case 重新编译。"
+      }</li>`
     );
     if (disc.imported_from) {
       list.push(

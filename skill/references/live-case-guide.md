@@ -129,7 +129,16 @@ groups cases that share a brief and lays them out side by side.
    `import-design` writes the artifact inline (`artifact.html`) while declaring
    `assets_mode: "external"`: save the stripped deliverable as
    `assets/<name>.html` next to `live-case.json` and point
-   `artifact.html_src` at it.
+   `artifact.html_src` at it. Then judge which piece really is the deliverable:
+   when `artifact` holds only one fragment (say a bare SVG) while the complete
+   deliverable page sits in `process_parts[]`, swap the two — and do not keep a
+   second copy of the deliverable in `process_parts[]`. The `kind` the import
+   assigns can outrank the material it actually brings (it once wrote
+   `before_after` with no no-Skill counterpart anywhere): lower such a case
+   back to `kind: "artifact"` per item 2 and say so in `limits`. The sentence
+   the import appends to `limits` itself (externalised fonts, and the like)
+   goes stale once you have reorganised the case by hand: delete it and write
+   your own.
 2. **Set the stage honestly.** The archetype card names a stage the import
    cannot deliver by itself: a no-Skill `baseline`, a `critique_report`'s
    findings, a `terminal_trace`'s commands, the other `multi_variant` variants.
@@ -188,7 +197,11 @@ what it does ("抽方向的脚本"), not by file name; keep each `basis` item to
 sentences; put execution trivia (seeds, checksums, byte sizes, exit codes) in
 `process_parts[]` or `terminal_trace[]`, not in these texts. `limits` states
 honestly what was not verified — including any optional tool that was
-disconnected.
+disconnected. When you cite a section of the source files, use its translated
+name (the English original may follow in brackets): a whole English sentence or
+passage — including a long English section name — reads as an untranslated
+sentence to G6. `prompts[]` is the verbatim record of what was sent to the
+external tool: keep it in its original language; G6 does not check it.
 
 ## Adding a case the user ran later
 When the user says a result they got after using the Skill is good and asks to

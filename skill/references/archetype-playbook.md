@@ -11,6 +11,9 @@ to `meta.secondary_archetypes`.
 2. `scan-manifest.json` → `archetype_scores` and `recommended_archetype` are a
    hint computed from folder names and keywords. They are evidence, not a
    verdict. When the Skill's own words disagree with the hint, the words win.
+   When every `archetype_scores` entry is 0, `recommended_archetype` is only
+   the fallback default after a keyword miss — it is not a hint at all: decide
+   the archetype by comparing the Skill's own text against the cards below.
 3. Ask the reader's question (the "Reader asks" column below). The archetype
    whose question the reader would ask FIRST is the primary one.
 4. On a tie, pick the archetype whose live-case stage you can really produce,

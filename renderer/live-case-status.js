@@ -1,0 +1,54 @@
+/* ==========================================================================
+   PaintSkills Live-Case Status — the "实际效果模块状态" disclosure line
+   --------------------------------------------------------------------------
+   The host app (Tab 5) used to hard-code "展示完整前后对比" for every attached
+   live-case. Most imported cases (import-design) carry no skill-less baseline,
+   so that sentence described material the page does not show. This module is
+   the one pure function that looks at the case data and words the line
+   accordingly.
+
+   Classic script (no ES module) so a page opens from file://; the builder
+   inlines it with the other renderer modules (see src/builder.mjs MODULES).
+   Registers
+     window.PaintLiveCaseStatus = { statusSentence(liveCase) }
+   Pure data in, string out; nothing here touches a DOM.
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  function text(v) {
+    return v == null ? "" : typeof v === "string" ? v : String(v);
+  }
+
+  // A before/after curtain needs real material: a case that carries a baseline,
+  // or whose declared kind is itself a comparison / multi-variant layout. The
+  // v1.0 subtabs pair is the same thing pre-normalisation (normalizeCases turns
+  // it into one before_after case), so it counts too.
+  function hasComparison(liveCase) {
+    var lc = liveCase && typeof liveCase === "object" ? liveCase : {};
+    var cases = Array.isArray(lc.cases) ? lc.cases : [];
+    for (var i = 0; i < cases.length; i++) {
+      var c = cases[i];
+      if (!c || typeof c !== "object") continue;
+      if (c.baseline) return true;
+      if (c.kind === "before_after" || c.kind === "multi_variant") return true;
+    }
+    var sub = lc.subtabs;
+    if (sub && typeof sub === "object" && sub.before && sub.after) return true;
+    return false;
+  }
+
+  function statusSentence(liveCase) {
+    if (!liveCase || typeof liveCase !== "object") {
+      return "本次为默认省 Token 编译，未挂载实战包；需要时可追加 --case 重新编译。";
+    }
+    return hasComparison(liveCase)
+      ? "本次编译已显式挂载 live-case.json，展示完整前后对比与 Shadow DOM 隔离渲染。"
+      : "本次编译已显式挂载 live-case.json，展示真实案例与 Shadow DOM 隔离渲染。";
+  }
+
+  window.PaintLiveCaseStatus = {
+    statusSentence: statusSentence,
+    hasComparison: hasComparison,
+  };
+})();

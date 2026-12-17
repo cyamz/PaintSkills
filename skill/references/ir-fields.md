@@ -202,7 +202,7 @@ builds it from `verdict.setup.requires[]`, `meta.permissions[]` and
 | `is_reject` | `true` | yes with `"__reject__"` | Marks the step as the rejection: it shows the red shield and puts the mascot beside it. On the last step of a `miss` both happen either way; write it always, so a reject step that is not last shows the shield too. |
 | `when_env` | `{ "<toggle id>": true \| false }` | no | The step exists only in that switch state. |
 | `skip_when_env` | `{ "<toggle id>": true \| false }` | no | The step is skipped in that switch state. |
-| `edge_by_env` | array of `{ "when": { … }, "edge": <edge id>, "default": <edge id> }` | no | Picks the edge by switch state. The rules are read in order: the first `when` that matches picks that rule's `edge`; until then the step uses the `default` of the latest rule read. |
+| `edge_by_env` | array of `{ "when": { … }, "edge": <edge id>, "default": <edge id> }` | no | Picks the edge by switch state. The rules are read in order: the first `when` that matches picks that rule's `edge`; until then the step uses the `default` of the latest rule read. `default` is a member of EACH rule object, not a field of the step: with one rule the whole value is `[ { "when": …, "edge": …, "default": … } ]`. |
 | `env_variant` | `{ "<toggle id>:true\|false": <string> or { "action": …, "detail": … } }` | no | Overrides the step's text by switch state: a string replaces `detail`, an object replaces the members it names. |
 
 ### 4.6 `flow.scenarios[].output`

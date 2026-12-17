@@ -219,16 +219,26 @@ Produce `.paintskills/skill-ir.json` strictly following `references/ir-extractio
 real case. It only fills `overview` fields that are EMPTY and never replaces a
 plain-language summary you already wrote; design's own guide text is kept in
 `design_guide` for cross-checking. It also writes `meta.design_id` and
-`meta.category`. Design notes can be outdated: before adopting
-`when_to_use` / `not_for` from design, verify them against the target SKILL.md
-(a page once said "not for dashboards" while the Skill itself ships an
-app-screen workflow, producing a self-contradicting page). It also writes `doc`
+`meta.category`. Design notes can be outdated, and the cached design data can
+describe an older version of the skill: before adopting design's `overview.lead`,
+`how_it_works`, `deps`, `when_to_use`, `not_for`, `quotes` — and the gallery
+metadata it writes (such as `meta.summary`) — verify each item against the
+target SKILL.md, and fix or drop what disagrees (a page once said "not for
+dashboards" while the Skill itself ships an app-screen workflow, producing a
+self-contradicting page). It also writes `doc`
 (the SKILL.md original text, shown as a folding strip on Tab 5) and
 `disclosure.imported_from`, and fills `related` / `forks` only when yours are
-empty. The case it brings is a real case the design site already published, as
-`kind: "artifact"` inside the site's page shell. You may attach it without
-running anything (Ground Rule 4 is about execution cost): follow "Imported
-cases" in `references/live-case-guide.md`, then the packaging rules of Step 5.
+empty; when the design data lists no related skills, `related` stays empty, so
+check it after the import and add the upstream repository yourself. Run
+`import-design` once per skill, before you hand-tune anything: rerunning it
+re-exports the case into `live-case.json` (hand-written `basis`, `limits` and
+thumbnails on the imported case are lost) and rewrites `doc`,
+`disclosure.imported_from`, and `meta.design_id` / `meta.category` /
+`meta.tags`. The case it brings is a real case the design site already
+published, as `kind: "artifact"` inside the site's page shell. You may attach
+it without running anything (Ground Rule 4 is about execution cost): follow
+"Imported cases" in `references/live-case-guide.md`, then the packaging rules
+of Step 5.
 When the target skill directory is on disk and the page should show exactly
 that version, pass `--source <skill-dir>`: the doc strip is then rendered from
 that directory's own SKILL.md instead of the design cache, which can be an
