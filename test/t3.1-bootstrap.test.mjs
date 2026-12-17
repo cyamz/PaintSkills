@@ -178,6 +178,130 @@ test("T3.1 docs: the minimal skeleton in ir-fields.md validates with 0 errors", 
   assert.deepEqual(res.warnings.filter((w) => !w.message.startsWith("No --manifest")), []);
 });
 
+// ---- The Required column tells the truth, row by row ----
+// For every row whose Required cell says "yes", delete the field from the minimal skeleton (with
+// the row's condition set up first) and the validator MUST report an error. For every row marked
+// "no" that the skeleton carries, deleting it must not add an error. A row may promise neither
+// more nor less than the validator does — this is what keeps the reference honest after a
+// validator change, and the validator complete after a documentation change.
+const skeletonIr = () => JSON.parse([...FIELDS_MD.matchAll(/```json\n([\s\S]*?)```/g)][0][1]);
+const OBJECT_OF = {
+  "Top level": (ir) => ir,
+  meta: (ir) => ir.meta,
+  overview: (ir) => ir.overview,
+  "overview.how_to_use": (ir) => ir.overview.how_to_use,
+  "overview.how_to_use.inputs[]": (ir) => ir.overview.how_to_use.inputs[0],
+  "overview.quality_and_output": (ir) => ir.overview.quality_and_output,
+  "overview.quality_and_output.quality_levers[]": (ir) => ir.overview.quality_and_output.quality_levers[0],
+  flow: (ir) => ir.flow,
+  "flow.nodes[]": (ir) => ir.flow.nodes[0],
+  "flow.edges[]": (ir) => ir.flow.edges[0],
+  "flow.scenarios[]": (ir) => ir.flow.scenarios[0],
+  "flow.scenarios[].steps[]": (ir) => ir.flow.scenarios[0].steps[0],
+  "flow.scenarios[].output": (ir) => ir.flow.scenarios[0].output,
+  "catalog[]": (ir) => ir.catalog[0],
+  "catalog[].items[]": (ir) => ir.catalog[0].items[0],
+  "catalog[].items[].do_dont": (ir) => ir.catalog[0].items[1].do_dont,
+  "glossary[]": (ir) => ir.glossary[0],
+  "env_toggles[]": (ir) => ir.env_toggles[0],
+  disclosure: (ir) => ir.disclosure,
+  audit: (ir) => ir.audit,
+  "audit.files[]": (ir) => ir.audit.files[0],
+  related: (ir) => ir.related[0],
+};
+// Rows whose condition the minimal skeleton does not show by default: set it up, return the object.
+const CONDITION_SETUP = {
+  "flow.scenarios[]|reject_reason": (ir) => ir.flow.scenarios[1],
+  "flow.scenarios[]|reject_short": (ir) => ir.flow.scenarios[1],
+  "flow.scenarios[].steps[]|edge": (ir) => ir.flow.scenarios[0].steps[1],
+  "flow.scenarios[].steps[]|is_reject": (ir) => ir.flow.scenarios[1].steps[1],
+  "flow.scenarios[].output|preview_states": (ir) => {
+    const o = ir.flow.scenarios[0].output;
+    o.kind = "ui_preview";
+    o.preview_states = [{ label: "默认", title: "标题", body: "正文" }];
+    return o;
+  },
+  "flow.scenarios[].output|diff": (ir) => {
+    const o = ir.flow.scenarios[0].output;
+    o.kind = "code_diff";
+    o.diff = "- 旧\n+ 新";
+    return o;
+  },
+  "catalog[].items[]|do_dont": (ir) => ir.catalog[0].items[1],
+  "env_toggles[]|id": (ir) => { ir.env_toggles = [{ id: "browser", label: "浏览器", default: false, hint: "提示" }]; return ir.env_toggles[0]; },
+  "env_toggles[]|label": (ir) => { ir.env_toggles = [{ id: "browser", label: "浏览器", default: false, hint: "提示" }]; return ir.env_toggles[0]; },
+  "related|id": (ir) => { ir.related = ["ui-taste", { id: "brand-discovery", name: "品牌洞察" }]; return ir.related[1]; },
+};
+
+function requiredColumnProblems(markdown) {
+  const problems = [];
+  const seen = [];
+  for (const t of parseTables(markdown).filter((x) => x.header[0] === "Field")) {
+    const key = sectionKey(t.heading);
+    for (const row of t.rows) {
+      const field = row[0].match(/`([^`]+)`/)?.[1];
+      if (!field) continue;
+      const req = (row[2] || "").trim();
+      if (!/^(yes|no|redlines)/i.test(req)) continue;
+      const id = `${key}.${field}`;
+      const ir = structuredClone(skeletonIr());
+      // A row with a condition (a miss scenario, a ui_preview card, …) is tried on an object that
+      // satisfies it; every other row on the section's first object of the plain skeleton.
+      let target = CONDITION_SETUP[`${key}|${field}`]?.(ir);
+      if (!target) {
+        try { target = OBJECT_OF[key]?.(ir); } catch { target = undefined; }
+      }
+      if (!target || !(field in target)) {
+        if (!/^no\b/i.test(req)) problems.push(`${id}: Required says "${req}" but the skeleton has no such field to delete (add it to the skeleton or to CONDITION_SETUP)`);
+        continue;
+      }
+      seen.push(`${id} [${req}]`);
+      const container = target[field] !== null && typeof target[field] === "object";
+      delete target[field];
+      const res = validateSkillIr(ir);
+      const errors = res.errors; // the baseline skeleton has none, so every error is new
+      const warnings = res.warnings.filter((w) => !w.message.startsWith("No --manifest")); // and no real warning
+      // A leaf must be named in the error; a container (array / object) counts if anything fails.
+      const named = (list) => (container ? list : list.filter((x) => String(x.path).includes(field)));
+      if (/^yes/i.test(req) && !named(errors).length) {
+        problems.push(`${id}: Required says "${req}" but deleting it reports no error (${named(warnings).length ? `only a warning: ${named(warnings)[0].message}` : "0 errors, 0 warnings"})`);
+      }
+      if (/^redlines/i.test(req) && !res.warnings.some((x) => x.path.includes("do_dont"))) {
+        problems.push(`${id}: Required says "${req}" but deleting it from a redline reports no warning`);
+      }
+      if (/^no\b/i.test(req) && errors.length) {
+        problems.push(`${id}: Required says "${req}" but deleting it fails: ${errors.map((x) => `[${x.gate}] ${x.path}`).join("; ")}`);
+      }
+    }
+  }
+  return { problems, seen };
+}
+
+test("T3.1 docs: every Required cell in ir-fields.md matches what the validator does without that field", () => {
+  const { problems, seen } = requiredColumnProblems(FIELDS_MD);
+  assert.deepEqual(problems, [], problems.join("\n"));
+  // The check must have actually tried every kind of row, or an empty run would pass too.
+  assert.ok(seen.filter((s) => /\[yes/.test(s)).length >= 55, `only ${seen.length} rows tried`);
+  assert.ok(seen.some((s) => s.startsWith("flow.scenarios[].reject_short")), "conditional yes rows are set up and tried");
+  assert.ok(seen.some((s) => s.startsWith("related.id")), "yes (objects) rows are set up and tried");
+  assert.ok(seen.some((s) => s.startsWith("flow.nodes[].sublabel")), "no rows are tried");
+  // What a Required cell promises in words is tried too: the first step may omit `edge`.
+  const first = skeletonIr();
+  first.flow.scenarios.forEach((sc) => { delete sc.steps[0].edge; });
+  assert.deepEqual(validateSkillIr(first).errors, [], "edge may be omitted on the first step");
+});
+
+test("T3.1 docs: the Required-column check itself catches a drift (mutation)", () => {
+  // A row that promises an error the validator never raises…
+  const overstated = FIELDS_MD.replace("| `sublabel` | string | no |", "| `sublabel` | string | yes |");
+  const p1 = requiredColumnProblems(overstated).problems;
+  assert.ok(p1.some((p) => p.includes('flow.nodes[].sublabel: Required says "yes" but deleting it reports no error')), p1.join("\n"));
+  // …and a row that calls optional what the validator demands.
+  const understated = FIELDS_MD.replace("| `mascot` | `cat` / `pulse` / `none` | yes |", "| `mascot` | `cat` / `pulse` / `none` | no |");
+  const p2 = requiredColumnProblems(understated).problems;
+  assert.ok(p2.some((p) => p.includes('flow.mascot: Required says "no" but deleting it fails')), p2.join("\n"));
+});
+
 test("T3.1 docs: SKILL.md points at every reference file, and at the field reference from Step 2", () => {
   for (const file of readdirSync(join(SKILL_DIR, "references")).filter((f) => f.endsWith(".md"))) {
     assert.ok(SKILL_MD.includes(`references/${file}`), `SKILL.md never mentions references/${file}`);

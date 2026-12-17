@@ -149,8 +149,8 @@ builds it from `verdict.setup.requires[]`, `meta.permissions[]` and
 | `source_ref` | `{ "file": string, "lines": [start, end] }` | no | Where the node comes from; the hover card opens the excerpt. |
 | `assets` | array of file paths | no | Files this node stands for (counts for coverage, G3). |
 | `requires_env` | an `env_toggles[].id` | no | The node only runs when that switch is on; its number becomes `可选 · <TOGGLE>`. |
-| `disabled_label` | string | with `requires_env` | The node's title while the switch is off. |
-| `disabled_sublabel` | string | with `requires_env` | The line under the title while the switch is off. |
+| `disabled_label` | string | no (write it with `requires_env`) | The node's title while the switch is off; without it the page shows the normal title followed by "(已关)". |
+| `disabled_sublabel` | string | no (write it with `requires_env`) | The line under the title while the switch is off; without it the page shows "条件关闭·自动降级". |
 
 ### 4.2 `flow.nodes[].kind` — who does the step
 
@@ -186,18 +186,18 @@ builds it from `verdict.setup.requires[]`, `meta.permissions[]` and
 | `action_tag` | string | no | Short word beside the badge (defaults to the outcome). |
 | `steps` | array of objects, at least 1 | yes | Next table. The timeline under the canvas. |
 | `output` | object | yes | The right-hand card "你会得到什么". One per scenario, never reused. Tables below. |
-| `reject_reason` | string | `miss` only | Full reason, shown in the output card. |
-| `reject_short` | string | `miss` only | Short reason on the red shield at the last step. |
+| `reject_reason` | string | yes for `miss` | Full reason, shown in the output card. |
+| `reject_short` | string | yes for `miss` | Short reason on the red shield at the last step. Without it the shield keeps its default line ("超出本 Skill 作用域") or the line of another `miss` scenario. |
 
 ### 4.5 `flow.scenarios[].steps[]`
 
 | Field | Shape | Required | Where it shows |
 | :--- | :--- | :--- | :--- |
 | `node` | node id | yes | The node this step stops at. |
-| `edge` | edge id | yes | The arrow the mascot walks INTO this node. `null` on the first step; `"__reject__"` on the last step of a `miss`. It must run from the previous step's node to this one (G5). |
+| `edge` | edge id | yes (from the 2nd step) | The arrow the mascot walks INTO this node. `null` on the first step, where it may be omitted; `"__reject__"` on the last step of a `miss`. From the second step on it must be there (or be chosen by `edge_by_env`) and run from the previous step's node to this one (G5). |
 | `action` | string, one short line | yes | **The step's title in the timeline.** The page reads `action`, not `title`. |
 | `detail` | string | no | The longer line under the title. |
-| `is_reject` | `true` | with `"__reject__"` | Marks the step that shows the red shield. |
+| `is_reject` | `true` | yes with `"__reject__"` | Marks the step as the rejection: it shows the red shield and puts the mascot beside it. On the last step of a `miss` both happen either way; write it always, so a reject step that is not last shows the shield too. |
 | `when_env` | `{ "<toggle id>": true \| false }` | no | The step exists only in that switch state. |
 | `skip_when_env` | `{ "<toggle id>": true \| false }` | no | The step is skipped in that switch state. |
 | `edge_by_env` | array of `{ "when": { … }, "edge": <edge id>, "default": <edge id> }` | no | Picks the edge by switch state. The first rule whose `when` matches wins; until then a rule's `default` is used when its own `when` does not match. |
@@ -208,9 +208,9 @@ builds it from `verdict.setup.requires[]`, `meta.permissions[]` and
 | Field | Shape | Required | Where it shows |
 | :--- | :--- | :--- | :--- |
 | `kind` | `ui_preview` / `report` / `code_diff` / `bypass` | yes | Which card is drawn. Table below. |
-| `preview_states` | array of `{ "label": string, "title": string, "body": string, "is_error"?: true \| false }` | `ui_preview` only | One tab per state; the active state's `title` + `body`. |
-| `items` | array of `{ "level": string, "title": string, "detail": string }` | `report` only | One row per item; `level` is a tag (P0 / P1 in red). |
-| `diff` | string | `code_diff` only | The diff in a code block. Code, any language. |
+| `preview_states` | array of `{ "label": string, "title": string, "body": string, "is_error"?: true \| false }` | yes for `ui_preview` | One tab per state; the active state's `title` + `body`. |
+| `items` | array of `{ "level": string, "title": string, "detail": string }` | yes for `report` | One row per item; `level` is a tag (P0 / P1 in red). |
+| `diff` | string | yes for `code_diff` | The diff in a code block. Code, any language. |
 | `title` | string | no | The heading of the `bypass` card (default "旁路放行 · 0 额外 Token 消耗"). |
 | `badge` | string | no | The tag on the card (each `kind` has its own default). |
 | `summary` | string, one line | no | A line under the card. The README card prints it for `hit` scenarios. |
@@ -261,7 +261,7 @@ An item is a RULE in the reader's language.
 | `level` | `redline` / `checked` / `required` / `advice` | yes (v1.1) | Level badge, filter and sort order. Definitions: `ir-extraction.md` §5.3. |
 | `do_dont` | object (next table) | redlines — a redline without it draws a G1 warning | The "× 别这么做 / ✓ 正确做法" strip. |
 | `code` | string | no | Small tag on the card (a rule number such as `R3`). |
-| `source_ref` | `{ "file": string, "lines": [start, end] }` | per rule | Click opens the excerpt. The main proof of grounding. May also carry `heading` and `quote`, copied verbatim from the source in the source's language (checked against the file by G2, never for language). |
+| `source_ref` | `{ "file": string, "lines": [start, end] }` | no (expected on every rule) | Click opens the excerpt. The main proof of grounding. May also carry `heading` and `quote`, copied verbatim from the source in the source's language (checked against the file by G2, never for language). |
 | `severity` | — | legacy | v1.0 only; `level` replaces it. Do not write it. |
 
 ### 5.2 `catalog[].items[].do_dont`
@@ -317,9 +317,9 @@ will see it: `verdict.caveat` (one sentence on the first screen),
 | :--- | :--- | :--- | :--- |
 | `path` | string | yes | File path. |
 | `role` | string | yes | `entry` / `reference` / `script` / … |
-| `bytes` | integer | no | From the manifest. |
-| `tokens` | integer | yes | The bar's length and the token count. |
-| `line_count` | integer | no | From the manifest. |
+| `bytes` | integer ≥ 0 | no | From the manifest. |
+| `tokens` | integer ≥ 0 | yes | The bar's length and the token count. |
+| `line_count` | integer ≥ 0 | no | From the manifest. |
 
 ## 10. `related`, `forks`
 
