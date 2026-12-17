@@ -101,7 +101,10 @@ export function loadSourceDoc(sourceDir, fallbackTitle = "") {
     throw new Error(`--source: no SKILL.md under ${sourceDir}`);
   }
   let text = readFileSync(file, "utf-8");
+  // T5.0 修复轮：BOM 与 CRLF 在这里归一化——extractFrontMatter 只吃归一化文本，
+  // 这层剥离是唯一防线（有测试钉住）。renderMarkdown 内部还会再归一化一次，幂等。
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+  text = text.replace(/\r\n/g, "\n");
   const { frontMatter, body } = extractFrontMatter(text);
   return {
     title: String(frontMatter.name ?? "").trim() || fallbackTitle,

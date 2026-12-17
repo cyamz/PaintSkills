@@ -91,16 +91,19 @@ function parseFrontMatterLines(block) {
 /**
  * 剥离文件开头的 front matter（`---` 块），返回其键值与剩余正文。
  *
- * @param {string} text 已归一化（LF）的文本
+ * T5.0 修复轮起不再在内部做 BOM/CRLF 归一化：调用方（renderMarkdown、
+ * loadSourceDoc）必须先传归一化（去 BOM、LF）的文本——这样每一层的归一化
+ * 都是唯一防线，各自有测试钉住。
+ *
+ * @param {string} text 已归一化（去 BOM、LF）的文本
  * @returns {{ frontMatter: Record<string, string>, body: string }}
  * @author cy
  * @since 1.1.0
  */
 export function extractFrontMatter(text) {
-  const raw = normalizeText(text);
-  const m = raw.match(/^---\n([\s\S]*?)\n---(?=\n|$)/);
-  if (!m) return { frontMatter: {}, body: raw };
-  return { frontMatter: parseFrontMatterLines(m[1]), body: raw.slice(m[0].length).replace(/^\n/, "") };
+  const m = text.match(/^---\n([\s\S]*?)\n---(?=\n|$)/);
+  if (!m) return { frontMatter: {}, body: text };
+  return { frontMatter: parseFrontMatterLines(m[1]), body: text.slice(m[0].length).replace(/^\n/, "") };
 }
 
 // ---------------------------------------------------------------------------
@@ -111,7 +114,7 @@ const FENCE_OPEN_RE = /^ {0,3}(`{3,}|~{3,})/;
 const HR_RE = /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/;
 const ATX_RE = /^ {0,3}(#{1,6})(\s+|$)(.*)$/;
 const QUOTE_RE = /^ {0,3}>/;
-const ITEM_RE = /^(\s*)([-*+]|\d{1,9}[.)])(\s+|$)(.*)$/;
+const ITEM_RE = /^(\s*)([-*+]|(\d{1,9})[.)])(\s+|$)(.*)$/;
 const SETEXT_EQ_RE = /^ {0,3}=+\s*$/;
 const SETEXT_DASH_RE = /^ {0,3}-+\s*$/;
 
@@ -130,21 +133,24 @@ function fenceOf(line) {
  * 该行是否为列表项行（`-`、`*`、`+`、`1.`、`1)`）。
  *
  * @param {string} line 行文本
- * @returns {{ indent: number, ordered: boolean, content: string } | null}
+ * @returns {{ indent: number, ordered: boolean, num: number, content: string } | null}
+ *   num 为有序列表项的起始编号（`3.` → 3；无序项为 0），供 <ol start> 用。
  */
 function matchItem(line) {
   const m = ITEM_RE.exec(line);
   if (!m) return null;
   return {
     indent: m[1].length,
-    ordered: /\d/.test(m[2]),
-    content: m[4] || "",
+    ordered: m[3] !== undefined,
+    num: m[3] !== undefined ? parseInt(m[3], 10) : 0,
+    content: m[5] || "",
   };
 }
 
 /**
  * 去掉 HTML 注释（`<!-- -->`，可跨行），跳过围栏代码块——里面的注释属于
- * 代码内容，必须原样保留。
+ * 代码内容，必须原样保留（T5.0 修复轮：围栏行与围栏体直接进 out，绝不进
+ * 参与注释清洗的 buffer；未闭合围栏直到文末同样保留）。
  *
  * @param {string} text 已归一化的正文
  * @returns {string} 去注释后的文本
@@ -163,17 +169,15 @@ function stripHtmlComments(text) {
   for (const line of lines) {
     const f = fenceOf(line);
     if (fence) {
-      buf.push(line);
-      if (f && f.char === fence.char && f.len >= fence.len) {
-        fence = null;
-        flushMd();
-      }
+      // 围栏内的行（含闭合行）原样进 out，不做注释清洗。
+      out.push(line);
+      if (f && f.char === fence.char && f.len >= fence.len) fence = null;
       continue;
     }
     if (f) {
       flushMd();
       fence = { char: f.char, len: f.len };
-      buf.push(line);
+      out.push(line);
       continue;
     }
     buf.push(line);
@@ -337,6 +341,7 @@ function parseList(lines, start) {
       rawItems.push({
         indent: item.indent,
         ordered: item.ordered,
+        num: item.num,
         text: [item.content],
         afterBlank: prevBlank && rawItems.length > 0,
         looseInside: false,
@@ -364,8 +369,8 @@ function parseList(lines, start) {
  * 按缩进把扁平的列表项建成树（2 空格一级；同缩进换标记类型时另起一个列表），
  * 并按空行位置给每个列表节点标注松散。
  *
- * @param {Array<{ indent: number, ordered: boolean, text: string[], afterBlank: boolean, looseInside: boolean }>} rawItems 扁平项
- * @returns {Array<{ ordered: boolean, loose: boolean, items: Array<{ text: string[], children: Array }> }>} 顶层列表节点
+ * @param {Array<{ indent: number, ordered: boolean, num: number, text: string[], afterBlank: boolean, looseInside: boolean }>} rawItems 扁平项
+ * @returns {Array<{ ordered: boolean, loose: boolean, start: number, items: Array<{ text: string[], children: Array }> }>} 顶层列表节点（start 为首项编号，<ol start> 用）
  */
 function buildListTree(rawItems) {
   const root = [];
@@ -382,7 +387,7 @@ function buildListTree(rawItems) {
     }
     if (attach) {
       const parentNode = stack.length ? stack[stack.length - 1].node : null;
-      const node = { ordered: item.ordered, loose: false, items: [] };
+      const node = { ordered: item.ordered, loose: false, items: [], start: item.num };
       attach.push(node);
       stack.push({ indent: item.indent, ordered: item.ordered, node });
       // 空行出现在父项内容里（子列表之前）→ 父列表松散。
@@ -409,13 +414,15 @@ function renderListNodes(nodes) {
 
 function renderListNode(node) {
   const tag = node.ordered ? "ol" : "ul";
+  // 首项编号不是 1 时写 start 属性（`3. 甲` → <ol start="3">，浏览器从 3 起数）。
+  const startAttr = node.ordered && node.start && node.start !== 1 ? ` start="${node.start}"` : "";
   const items = node.items.map((it) => {
     let inner = renderInline(it.text.join(" "));
     if (node.loose) inner = `<p>${inner}</p>`;
     if (it.children.length) inner += `\n${renderListNodes(it.children)}`;
     return `<li>${inner}</li>`;
   });
-  return `<${tag}>\n${items.join("\n")}\n</${tag}>`;
+  return `<${tag}${startAttr}>\n${items.join("\n")}\n</${tag}>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -669,7 +676,8 @@ function renderInline(s) {
  */
 export function renderMarkdown(text) {
   try {
-    const { body } = extractFrontMatter(text);
+    // 渲染入口自己归一化（去 BOM、CRLF→LF）；extractFrontMatter 只吃归一化文本。
+    const { body } = extractFrontMatter(normalizeText(text));
     return renderBlocks(body);
   } catch {
     return "";

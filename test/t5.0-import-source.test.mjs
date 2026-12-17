@@ -213,6 +213,32 @@ test("markdown: HTML 注释丢弃", () => {
   assert.ok(!html.includes("独立注释"));
 });
 
+test("markdown: 围栏代码块内的 HTML 注释原样保留（T5.0 修复轮）", () => {
+  // 闭合围栏：注释行逐字保留（转义形式），且代码体首行不为空。
+  const html = renderMarkdown('```html\n<!-- header comment -->\n<div>x</div>\n```');
+  assert.ok(
+    html.includes('<pre><code class="language-html">&lt;!-- header comment --&gt;\n&lt;div&gt;x&lt;/div&gt;</code></pre>'),
+    "comment line survives verbatim inside <pre><code>, no leading blank line"
+  );
+  // 围栏外的注释照旧丢弃。
+  const mixed = renderMarkdown("甲<!-- 隐藏 -->乙\n\n```html\n<!-- 代码里的注释 -->\n```\n\n<!-- 独立注释 -->");
+  assert.ok(!mixed.includes("隐藏"), "comment outside fences is still dropped");
+  assert.ok(!mixed.includes("独立注释"));
+  assert.ok(mixed.includes("&lt;!-- 代码里的注释 --&gt;"), "comment inside fence survives");
+  // 未闭合围栏（直到文末）同样保留。
+  const unclosed = renderMarkdown("```\n<!-- c -->\ncode");
+  assert.ok(unclosed.includes("<pre><code>&lt;!-- c --&gt;\ncode</code></pre>"), "unclosed fence keeps its comment line");
+});
+
+test("markdown: 有序列表起始编号 → <ol start>（T5.0 修复轮 Nit）", () => {
+  const html = renderMarkdown("3. 甲\n4. 乙");
+  assert.ok(html.includes('<ol start="3">'));
+  assert.ok(html.includes("<li>甲</li>"));
+  assert.ok(html.includes("<li>乙</li>"));
+  assert.ok(renderMarkdown("3) 甲\n4) 乙").includes('<ol start="3">'), "paren markers get start too");
+  assert.ok(!renderMarkdown("1. 甲\n2. 乙").includes("start="), "start=1 is omitted");
+});
+
 test("markdown: 输出只含白名单标签", () => {
   const html = renderMarkdown([
     "# 标题",
@@ -252,6 +278,17 @@ test("markdown: 任何输入都不抛错且返回字符串", () => {
     const out = renderMarkdown(input);
     assert.equal(typeof out, "string");
   }
+});
+
+test("markdown: BOM 输入——BOM 不出现在输出、front matter 照常剥离、标题照常渲染", () => {
+  // BOM 紧接 front matter。
+  const fm = renderMarkdown("\uFEFF---\nname: demo\n---\n\n正文一段");
+  assert.equal(fm, "<p>正文一段</p>");
+  assert.ok(!fm.includes("\uFEFF"), "BOM must not leak into the output");
+  // BOM 紧接标题。
+  const heading = renderMarkdown("\uFEFF# 标题一");
+  assert.equal(heading, "<h1>标题一</h1>");
+  assert.ok(!heading.includes("\uFEFF"));
 });
 
 // ---------------------------------------------------------------------------
@@ -388,6 +425,27 @@ test("import-design --source: front matter 没有 name 时 title 用 design 技�
       ir.disclosure.imported_from.note,
       "本页原文条由目标技能目录的 SKILL.md 渲染而来（用于展示而非行级溯源）；design 的 skills.sh 缓存未用于原文条。flow/catalog 依据目标目录的文件整理。"
     );
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test("import-design --source: 目标 SKILL.md 以 BOM 开头时 title/description 仍取到 front matter（T5.0 修复轮）", async () => {
+  const tmp = await mkdtemp(join(tmpdir(), "ps-t50-bom-"));
+  try {
+    const { designRoot, seed } = await stageFixture(tmp, { sourceMd: "\uFEFF" + SOURCE_SKILL_MD });
+    const res = await importDesignSkill({
+      irPath: join(seed, "skill-ir.json"),
+      designRoot,
+      id: "alpha-design",
+      outDir: join(tmp, "out"),
+      sourceDir: join(tmp, "target-skill"),
+    });
+    const ir = JSON.parse(await readFile(res.irPath, "utf-8"));
+    assert.equal(ir.doc.title, "source-skill-name", "front matter name must survive a leading BOM");
+    assert.equal(ir.doc.description, "带引号的目标描述", "front matter description must survive a leading BOM");
+    assert.ok(!ir.doc.html.includes("\uFEFF"), "no BOM may leak into the rendered html");
+    assert.ok(ir.doc.html.includes("<h2>目标版本标题</h2>"), "front matter is stripped despite the BOM");
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }
