@@ -37,7 +37,7 @@ is not `yes` may be omitted, but if it is written it must have the shape given.
 | `audit` | object | yes | Section 9. |
 | `related` | array | no | Section 10. |
 | `forks` | array | no | Section 10. |
-| `doc` | object | never by hand | Written by `import-design`. |
+| `doc` | object | never by hand | Written by `import-design`; with `--source <skill-dir>` the strip is rendered from the target directory's SKILL.md instead of the design cache. |
 | `design_guide` | object | never by hand | Written by `import-design`. |
 
 ## 2. `meta`

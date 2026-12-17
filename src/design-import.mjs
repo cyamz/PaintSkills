@@ -1,6 +1,7 @@
 import { readFile, writeFile, mkdir, copyFile } from "node:fs/promises";
 import { dirname, join, resolve, basename, extname } from "node:path";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { renderMarkdown, extractFrontMatter } from "./markdown.mjs";
 
 /**
  * 读取 design 站点的构建产物 data/skills.js。
@@ -70,6 +71,46 @@ export function decodeHtmlEntities(s) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// T5.0: --source <skill-dir> —— 原文条由目标技能目录的 SKILL.md 渲染而来，
+// 不再使用 design 的 skills.sh 缓存（后者可能是另一个版本）。
+// ---------------------------------------------------------------------------
+
+/**
+ * 读取目标技能目录的 SKILL.md（UTF-8、去 BOM、CRLF 规范成 LF），剥离 front
+ * matter 后由 src/markdown.mjs 渲染成原文条的 HTML。
+ *
+ * 目录不存在 SKILL.md 或它不是普通文件时抛错（调用方保证在任何写盘之前调用，
+ * 因此失败时不产生任何输出文件）。
+ *
+ * @param {string} sourceDir 目标技能目录
+ * @param {string} fallbackTitle front matter 没有 name 时的标题（design 数据里的技能名）
+ * @returns {{ title: string, description: string, fetched_at: string, html: string }}
+ * @author cy
+ * @since 1.1.0
+ */
+export function loadSourceDoc(sourceDir, fallbackTitle = "") {
+  const file = resolve(sourceDir, "SKILL.md");
+  let stat = null;
+  try {
+    stat = statSync(file);
+  } catch {
+    stat = null;
+  }
+  if (!stat || !stat.isFile()) {
+    throw new Error(`--source: no SKILL.md under ${sourceDir}`);
+  }
+  let text = readFileSync(file, "utf-8");
+  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+  const { frontMatter, body } = extractFrontMatter(text);
+  return {
+    title: String(frontMatter.name ?? "").trim() || fallbackTitle,
+    description: String(frontMatter.description ?? "").trim(),
+    fetched_at: "",
+    html: renderMarkdown(body),
+  };
+}
+
 /**
  * 把 design 技能数据合并进已有 IR，保留手写的 flow / catalog / overview 主体。
  * 只补充导入字段，不覆盖人工精修的内容。
@@ -77,14 +118,20 @@ export function decodeHtmlEntities(s) {
  * T2.4b 起同时写入 `meta.design_id = skill.id` 与 `meta.category = skill.group`
  * （build-batch 的输出目录名与 manifest 键都取 design_id）。
  *
+ * T5.0 起可传 `sourceDoc`（loadSourceDoc 的结果）：此时 `doc` 始终由目标目录的
+ * SKILL.md 渲染而来（title / description 取 front matter，fetched_at 为空），
+ * 且 `disclosure.imported_from.note` 改写为说明原文条来源的文本；不给时行为与
+ * 之前逐字节一致。
+ *
  * @param {object} ir 现有 skill-ir
  * @param {object} skill design 技能
  * @param {object} data ATLAS_DATA
+ * @param {{ title: string, description: string, fetched_at: string, html: string } | null} [sourceDoc] 目标 SKILL.md 渲染结果（T5.0）
  * @returns {object} 新 IR（不修改入参）
  * @author cy
  * @since 1.0.0
  */
-export function enrichIr(ir, skill, data) {
+export function enrichIr(ir, skill, data, sourceDoc = null) {
   const out = structuredClone(ir);
   const guide = skill.guide || {};
 
@@ -135,7 +182,15 @@ export function enrichIr(ir, skill, data) {
     quotes: guide.quotes || [],
   };
 
-  if (skill.doc && skill.doc.html) {
+  if (sourceDoc) {
+    // T5.0: --source 给了就始终由目标文件渲染，不做「和缓存像不像」的判断。
+    out.doc = {
+      title: sourceDoc.title,
+      description: sourceDoc.description,
+      fetched_at: "",
+      html: sourceDoc.html,
+    };
+  } else if (skill.doc && skill.doc.html) {
     out.doc = {
       title: decodeHtmlEntities(skill.doc.title || ""),
       description: decodeHtmlEntities(skill.doc.description || ""),
@@ -151,13 +206,25 @@ export function enrichIr(ir, skill, data) {
   out.forks = keepOwnList(out.forks, skill.forks);
 
   out.disclosure = out.disclosure || {};
+  // T5.0: --source 时 note 改写为「原文条由目标目录渲染」的说明；缓存抓取日期取
+  // design 数据里 doc.fetchedAt 的日期部分，没有缓存时省略「（抓取于 …）」。
+  let note;
+  if (sourceDoc) {
+    const fetchedDate = skill?.doc?.fetchedAt ? String(skill.doc.fetchedAt).slice(0, 10) : "";
+    const cacheClause = fetchedDate
+      ? `design 的 skills.sh 缓存（抓取于 ${fetchedDate}）未用于原文条`
+      : "design 的 skills.sh 缓存未用于原文条";
+    note = `本页原文条由目标技能目录的 SKILL.md 渲染而来（用于展示而非行级溯源）；${cacheClause}。flow/catalog 依据目标目录的文件整理。`;
+  } else {
+    note = out.doc
+      ? "本页原文来自 design 的 skills.sh 缓存（HTML），用于展示而非行级溯源；flow/catalog 由人工或 AI 依据原文整理。"
+      : "未导入 SKILL.md 原文，仅使用 design 的结构化摘要。";
+  }
   out.disclosure.imported_from = {
     source: "design",
     skill_id: skill.id,
     group: skill.group,
-    note: out.doc
-      ? "本页原文来自 design 的 skills.sh 缓存（HTML），用于展示而非行级溯源；flow/catalog 由人工或 AI 依据原文整理。"
-      : "未导入 SKILL.md 原文，仅使用 design 的结构化摘要。",
+    note,
   };
 
   return out;
@@ -660,17 +727,22 @@ export function buildV11Case(skill, { snapshotDate = "", media = null, artifactH
  * assets_mode "external" + cases[] + hero_preview），并复制 example 引用的
  * 媒体与剥离的大字体到目标目录 assets/，供 `build --assets-mode external` 一步带走。
  *
+ * T5.0 起可传 `sourceDir`（对应 CLI 的 `--source <skill-dir>`）：原文条由该目录
+ * 的 SKILL.md 渲染而来，不用 design 缓存。校验在任何写盘之前完成——SKILL.md
+ * 缺失时抛错退出，IR 与 live-case 均保持原样，不产生任何输出文件。
+ *
  * @param {object} options 配置
  * @param {string} options.irPath 现有 skill-ir.json
  * @param {string|null} options.casePath 现有 live-case.json
  * @param {string} options.designRoot design 仓库根目录
  * @param {string} [options.id] 覆盖技能 id（默认取 IR meta.id）
  * @param {string} [options.outDir] 输出目录（默认覆盖原文件所在目录）
+ * @param {string|null} [options.sourceDir] 目标技能目录（T5.0 --source；原文条改由该目录的 SKILL.md 渲染）
  * @returns {Promise<object>} 结果
  * @author cy
  * @since 1.1.0
  */
-export async function importDesignSkill({ irPath, casePath = null, designRoot, id = null, outDir = null }) {
+export async function importDesignSkill({ irPath, casePath = null, designRoot, id = null, outDir = null, sourceDir = null }) {
   const ir = JSON.parse(await readFile(irPath, "utf-8"));
   const key = id || ir.meta?.id;
   if (!key) throw new Error("Missing skill id: pass --id or set meta.id in the IR.");
@@ -679,7 +751,10 @@ export async function importDesignSkill({ irPath, casePath = null, designRoot, i
   const skill = findDesignSkill(data, key);
   if (!skill) throw new Error(`Skill "${key}" not found in ${join(designRoot, "data", "skills.js")}`);
 
-  const enriched = enrichIr(ir, skill, data);
+  // T5.0: --source 的校验与渲染在任何写盘之前完成，失败时不会写任何输出文件。
+  const sourceDoc = sourceDir ? loadSourceDoc(resolve(sourceDir), skill.name || "") : null;
+
+  const enriched = enrichIr(ir, skill, data, sourceDoc);
   const snapshotDate = data.meta?.snapshotDate || "";
 
   const targetDir = outDir ? resolve(outDir) : dirname(resolve(irPath));

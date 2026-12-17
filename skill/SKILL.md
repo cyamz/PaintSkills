@@ -229,6 +229,10 @@ empty. The case it brings is a real case the design site already published, as
 `kind: "artifact"` inside the site's page shell. You may attach it without
 running anything (Ground Rule 4 is about execution cost): follow "Imported
 cases" in `references/live-case-guide.md`, then the packaging rules of Step 5.
+When the target skill directory is on disk and the page should show exactly
+that version, pass `--source <skill-dir>`: the doc strip is then rendered from
+that directory's own SKILL.md instead of the design cache, which can be an
+older version of the same skill.
 
 ### Step 4 — Fail-Closed Validation Gate (Loop Until 0 Errors)
 Run all 6 gates (G1–G6) with both the manifest and the evidence folder:
