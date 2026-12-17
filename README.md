@@ -65,9 +65,11 @@ bash ./scripts/init-github.sh PaintSkills public
 PaintSkills 可以把 `design` 站点已经整理好的技能数据合并进现有 IR，用生成的独立页替换 design 的 skill 详情页。合并内容包括：安装命令与来源链接、中文导读、何时用/别用、依赖、原文、相关技能，以及最直接的 **真实案例**（直接进入 ④ 实战表现，作为「真实案例」视图与原有前后对比并存）。
 
 ```bash
-# 把 design 的数据合并进现有 IR 与 live-case
+# 把 design 的数据合并进现有 IR 与 live-case（--source 指向目标技能目录时，
+# 原文条改由该目录的 SKILL.md 渲染，不用 design 缓存——缓存可能是旧版本）
 node ./bin/paintskills.mjs import-design ./examples/high-end-visual-design/skill-ir.json \
   --design ../design --id <design-skill-id> \
+  --source ./<skill-dir> \
   --case ./examples/high-end-visual-design/live-case.json
 
 # 再按原流程编译独立页
@@ -81,7 +83,7 @@ node ./bin/paintskills.mjs build ./examples/high-end-visual-design/skill-ir.json
   --out ../design/skills/<id>/index.html --home ../../index.html
 ```
 
-`import-design` 只补充导入字段，不覆盖手写的 `flow` / `catalog`；原文来自 design 的 skills.sh 缓存（HTML），页面 ⑤ 透明交代会注明“非行级溯源”。真实案例为 HTML 时直接内嵌并自动测高，为图片时按 prompts 渲染图集。
+`import-design` 只补充导入字段，不覆盖手写的 `flow` / `catalog`；默认原文来自 design 的 skills.sh 缓存（HTML），页面 ⑤ 透明交代会注明“非行级溯源”；给了 `--source <skill-dir>` 时，原文条由目标技能目录里的 SKILL.md 渲染而来，页面讲的就是这个版本。真实案例为 HTML 时直接内嵌并自动测高，为图片时按 prompts 渲染图集。
 
 ## 投稿约定
 

@@ -70,6 +70,10 @@ Commands:
         --design <dir>      design repo root (default: ../design)
         --id <id>           skill id or slug (default: IR meta.id)
         --case <path>       existing live-case.json to merge the real case into
+        --source <dir>      render the doc strip from <dir>/SKILL.md instead of the
+                            design cache — use it when the target skill directory is
+                            on disk and the page should show exactly that version
+                            (the skills.sh cache can be an older one)
         --out <dir>         output directory (default: directory of the IR)
 `);
 }
@@ -340,6 +344,7 @@ async function main() {
       designRoot: resolve(typeof flags.design === "string" ? flags.design : "../design"),
       id: typeof flags.id === "string" ? flags.id : null,
       outDir: flags.out ? resolve(flags.out) : null,
+      sourceDir: typeof flags.source === "string" ? flags.source : null,
     });
     console.log(`[PaintSkills] Imported design data for ${result.skill.id} (${result.skill.tier})`);
     console.log(`  IR       : ${result.irPath}`);
