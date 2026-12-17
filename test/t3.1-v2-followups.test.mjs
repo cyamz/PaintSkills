@@ -17,6 +17,8 @@ function makeV11Ir() {
   const ir = JSON.parse(readFileSync(join(REPO_ROOT, "examples/ui-taste/skill-ir.json"), "utf-8"));
   ir.schema_version = "1.1";
   ir.meta.archetype = "taste_filter";
+  // v1.0 items only carry the legacy `severity`; a v1.1 rule needs a level (T3.1-V4).
+  for (const g of ir.catalog) for (const it of g.items) it.level = it.level || "required";
   ir.verdict = {
     rigor: { tier: "principles_only", label: "纯原则与硬标准", evidence: "内置 14 条红线与 38 条规则，纯文本无脚本。" },
     token_cost: { tier: tierFor(ir.meta.token_budget.full), label: "入口轻 · 全量偏重", note: "常驻约 420 tok。" },
