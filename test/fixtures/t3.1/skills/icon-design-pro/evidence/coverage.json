@@ -1,0 +1,503 @@
+{
+  "schema_version": "1.1",
+  "files": [
+    {
+      "file": "references/accessibility.md",
+      "role": "reference",
+      "line_count": 129,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/icon-templates.md",
+      "role": "reference",
+      "line_count": 268,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/library-comparison.md",
+      "role": "reference",
+      "line_count": 157,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/migration-guide.md",
+      "role": "reference",
+      "line_count": 130,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/semantic-mapping.md",
+      "role": "reference",
+      "line_count": 174,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "SKILL.md",
+      "role": "entry",
+      "line_count": 97,
+      "covered": false,
+      "covered_by": []
+    }
+  ],
+  "headings": [
+    {
+      "file": "references/accessibility.md",
+      "level": 2,
+      "text": "Decorative vs Meaningful Icons",
+      "line_start": 11,
+      "line_end": 33,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/accessibility.md",
+      "level": 2,
+      "text": "Icon-Only Buttons",
+      "line_start": 34,
+      "line_end": 51,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/accessibility.md",
+      "level": 2,
+      "text": "Icon-Only Links",
+      "line_start": 52,
+      "line_end": 61,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/accessibility.md",
+      "level": 2,
+      "text": "Tooltip Wrapping for Lucide",
+      "line_start": 62,
+      "line_end": 71,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/accessibility.md",
+      "level": 2,
+      "text": "Status Icons with Screen Reader Text",
+      "line_start": 72,
+      "line_end": 91,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/accessibility.md",
+      "level": 2,
+      "text": "Color and Contrast",
+      "line_start": 92,
+      "line_end": 106,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/accessibility.md",
+      "level": 2,
+      "text": "Focus Indicators",
+      "line_start": 107,
+      "line_end": 119,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/accessibility.md",
+      "level": 2,
+      "text": "Common Mistakes",
+      "line_start": 120,
+      "line_end": 129,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/icon-templates.md",
+      "level": 2,
+      "text": "Feature Card Icon (Rounded Square)",
+      "line_start": 11,
+      "line_end": 30,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/icon-templates.md",
+      "level": 2,
+      "text": "Feature Card Icon (Circle)",
+      "line_start": 31,
+      "line_end": 40,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/icon-templates.md",
+      "level": 2,
+      "text": "Inline Icon (Contact Info)",
+      "line_start": 41,
+      "line_end": 61,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/icon-templates.md",
+      "level": 2,
+      "text": "List Item with Icon",
+      "line_start": 62,
+      "line_end": 84,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/icon-templates.md",
+      "level": 2,
+      "text": "Button with Icon",
+      "line_start": 85,
+      "line_end": 100,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/icon-templates.md",
+      "level": 2,
+      "text": "Icon-Only Button",
+      "line_start": 101,
+      "line_end": 127,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/icon-templates.md",
+      "level": 2,
+      "text": "Feature Grid Card",
+      "line_start": 128,
+      "line_end": 152,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/icon-templates.md",
+      "level": 2,
+      "text": "Status Badge with Icon",
+      "line_start": 153,
+      "line_end": 178,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/icon-templates.md",
+      "level": 2,
+      "text": "Navigation Item",
+      "line_start": 179,
+      "line_end": 208,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/icon-templates.md",
+      "level": 2,
+      "text": "Input with Icon",
+      "line_start": 209,
+      "line_end": 232,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/icon-templates.md",
+      "level": 2,
+      "text": "Dynamic Icon Map (Tree-Shaking Safe)",
+      "line_start": 233,
+      "line_end": 253,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/icon-templates.md",
+      "level": 2,
+      "text": "Color Reference",
+      "line_start": 254,
+      "line_end": 268,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/library-comparison.md",
+      "level": 2,
+      "text": "Overview",
+      "line_start": 11,
+      "line_end": 22,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/library-comparison.md",
+      "level": 2,
+      "text": "Lucide (Default Recommendation)",
+      "line_start": 23,
+      "line_end": 62,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/library-comparison.md",
+      "level": 2,
+      "text": "Heroicons",
+      "line_start": 63,
+      "line_end": 83,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/library-comparison.md",
+      "level": 2,
+      "text": "Phosphor",
+      "line_start": 84,
+      "line_end": 105,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/library-comparison.md",
+      "level": 2,
+      "text": "Tree-Shaking Patterns",
+      "line_start": 106,
+      "line_end": 136,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/library-comparison.md",
+      "level": 2,
+      "text": "Bundle Size (20 Icons)",
+      "line_start": 137,
+      "line_end": 145,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/library-comparison.md",
+      "level": 2,
+      "text": "Recommendation Matrix",
+      "line_start": 146,
+      "line_end": 157,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/migration-guide.md",
+      "level": 2,
+      "text": "Font Awesome to Lucide/Phosphor",
+      "line_start": 11,
+      "line_end": 60,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/migration-guide.md",
+      "level": 2,
+      "text": "Material Icons to Lucide/Phosphor",
+      "line_start": 61,
+      "line_end": 91,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/migration-guide.md",
+      "level": 2,
+      "text": "Feather Icons to Lucide",
+      "line_start": 92,
+      "line_end": 103,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/migration-guide.md",
+      "level": 2,
+      "text": "Emoji to Icon Components",
+      "line_start": 104,
+      "line_end": 130,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/semantic-mapping.md",
+      "level": 2,
+      "text": "Quality and Recognition",
+      "line_start": 11,
+      "line_end": 23,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/semantic-mapping.md",
+      "level": 2,
+      "text": "Price and Value",
+      "line_start": 24,
+      "line_end": 36,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/semantic-mapping.md",
+      "level": 2,
+      "text": "Location and Local",
+      "line_start": 37,
+      "line_end": 47,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/semantic-mapping.md",
+      "level": 2,
+      "text": "Expertise and Professional",
+      "line_start": 48,
+      "line_end": 60,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/semantic-mapping.md",
+      "level": 2,
+      "text": "Support and Service",
+      "line_start": 61,
+      "line_end": 73,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/semantic-mapping.md",
+      "level": 2,
+      "text": "Security and Trust",
+      "line_start": 74,
+      "line_end": 85,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/semantic-mapping.md",
+      "level": 2,
+      "text": "Speed and Efficiency",
+      "line_start": 86,
+      "line_end": 97,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/semantic-mapping.md",
+      "level": 2,
+      "text": "Trade-Specific",
+      "line_start": 98,
+      "line_end": 119,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/semantic-mapping.md",
+      "level": 2,
+      "text": "Contact Information",
+      "line_start": 120,
+      "line_end": 132,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/semantic-mapping.md",
+      "level": 2,
+      "text": "Navigation and Actions",
+      "line_start": 133,
+      "line_end": 148,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/semantic-mapping.md",
+      "level": 2,
+      "text": "Status and Feedback",
+      "line_start": 149,
+      "line_end": 159,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "references/semantic-mapping.md",
+      "level": 2,
+      "text": "Decision Tree",
+      "line_start": 160,
+      "line_end": 174,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "Quick Reference",
+      "line_start": 17,
+      "line_end": 41,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "Library Selection",
+      "line_start": 42,
+      "line_end": 51,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "Selection Process",
+      "line_start": 52,
+      "line_end": 59,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "Icon Style Rules",
+      "line_start": 60,
+      "line_end": 71,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "Common Mistakes",
+      "line_start": 72,
+      "line_end": 83,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "Delegation",
+      "line_start": 84,
+      "line_end": 89,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "References",
+      "line_start": 90,
+      "line_end": 97,
+      "covered": false,
+      "covered_by": []
+    }
+  ],
+  "summary": {
+    "files_total": 6,
+    "headings_total": 50
+  }
+}

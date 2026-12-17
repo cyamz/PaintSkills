@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aural One · 旗舰头戴式耳机 | Aural</title>
+<meta name="description" content="Aural One 旗舰头戴式耳机：一体成型阳极氧化铝，小羊皮耳垫，40mm 铍膜单元，主动降噪 42dB。">
+<style>
+/* ============================================================
+   Aural One 产品页 —— 依据 high-end-visual-design 执行
+   Vibe：Soft Structuralism（银灰 / 白底、超大 Grotesk、极软的环境阴影）
+   Layout：The Editorial Split（左半幅大字排版，右半幅可交互产品）
+   字体：技能点名的 Clash Display / PP Editorial New / Geist 为商用字体，
+   本页离线不可加载，改用系统 Grotesk 字体栈（不含技能禁用的 Inter / Roboto / Arial / Open Sans / Helvetica）
+   ============================================================ */
+:root{
+  --canvas:#EFEFED;
+  --canvas-2:#F6F6F4;
+  --paper:#FCFCFB;
+  --ink:#141414;
+  --ink-2:#585854;
+  --ink-3:#8C8C88;
+  --line:rgba(20,20,20,.08);
+  --line-strong:rgba(20,20,20,.14);
+  --bronze:#8C6F4F;
+  /* 产品配色（由颜色切换按钮改写） */
+  --cup-hi:#3D3D3B; --cup-lo:#151514;
+  --pad:#1C1C1B;
+  --shell-a:#E6E6E2; --shell-b:#A7A7A3;
+  --cushion:#2B2B29;
+  /* 技能要求的统一运动曲线：cubic-bezier(0.32, 0.72, 0, 1) */
+  --ease:cubic-bezier(.32,.72,0,1);
+  --font:"Avenir Next","Segoe UI Variable Display","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --radius-xl:32px;      /* 外壳圆角 rounded-[2rem] */
+  --radius-in:26px;      /* 内芯圆角 2rem - 0.375rem，形成同心曲线 */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font);
+  background:var(--canvas);
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+  line-height:1.6;
+  overflow-x:hidden;
+}
+/* 底部颗粒：只挂在 fixed、pointer-events:none 的伪元素上，opacity 0.03 */
+body::after{
+  content:"";position:fixed;inset:0;z-index:50;pointer-events:none;opacity:.03;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background-size:220px 220px;
+}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+svg{display:block}
+::selection{background:var(--bronze);color:#fff}
+
+
+/* ---------- 岛式导航：脱离顶边、悬浮的玻璃药丸 ---------- */
+.nav-wrap{position:sticky;top:16px;z-index:40;height:0;display:flex;justify-content:center;pointer-events:none}
+.nav{
+  pointer-events:auto;
+  display:flex;align-items:center;gap:28px;
+  margin-top:8px;padding:8px 8px 8px 22px;
+  border-radius:999px;
+  background:rgba(252,252,251,.74);
+  -webkit-backdrop-filter:blur(20px) saturate(1.2);
+  backdrop-filter:blur(20px) saturate(1.2);
+  box-shadow:inset 0 0 0 1px var(--line-strong),0 24px 48px -28px rgba(20,20,20,.28);
+  transition:transform .7s var(--ease),box-shadow .7s var(--ease);
+}
+.nav:hover{box-shadow:inset 0 0 0 1px var(--line-strong),0 28px 56px -28px rgba(20,20,20,.34)}
+.brand{font-weight:600;letter-spacing:.22em;font-size:13px;text-transform:uppercase}
+.nav-links{display:flex;gap:22px}
+.nav-links a{font-size:13px;color:var(--ink-2);position:relative;padding:6px 0;transition:color .5s var(--ease)}
+.nav-links a::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .6s var(--ease)}
+.nav-links a:hover{color:var(--ink)}
+.nav-links a:hover::after{transform:scaleX(1)}
+.nav-links a:focus-visible,.burger:focus-visible,.swatch:focus-visible,.btn:focus-visible,a:focus-visible{outline:2px solid var(--bronze);outline-offset:4px;border-radius:999px}
+
+/* 汉堡：两条线在打开时旋转平移成 X */
+.burger{width:40px;height:40px;border-radius:999px;display:grid;place-items:center;background:rgba(20,20,20,.05);transition:background .5s var(--ease),transform .5s var(--ease)}
+.burger:hover{background:rgba(20,20,20,.09)}
+.burger:active{transform:scale(.96)}
+.burger span{position:absolute;width:16px;height:1.5px;background:var(--ink);border-radius:2px;transition:transform .7s var(--ease)}
+.burger span:nth-child(1){transform:translateY(-3.5px)}
+.burger span:nth-child(2){transform:translateY(3.5px)}
+.burger[aria-expanded="true"] span:nth-child(1){transform:rotate(45deg)}
+.burger[aria-expanded="true"] span:nth-child(2){transform:rotate(-45deg)}
+
+/* 全屏菜单：厚玻璃 + 链接从遮罩中依次滑入 */
+.menu{position:fixed;inset:0;z-index:45;display:none;padding:120px 24px 48px;background:rgba(239,239,237,.82);-webkit-backdrop-filter:blur(36px);backdrop-filter:blur(36px)}
+.menu.open{display:block}
+.menu ul{list-style:none;max-width:1160px;margin:0 auto}
+.menu li{overflow:hidden;border-bottom:1px solid var(--line)}
+.menu a{display:flex;align-items:baseline;justify-content:space-between;gap:24px;padding:18px 0;font-size:clamp(28px,4.6vw,52px);font-weight:600;letter-spacing:-.02em;line-height:1.1;
+  transform:translateY(48px);opacity:0;transition:transform .9s var(--ease),opacity .9s var(--ease);transition-delay:0ms}
+.menu.open a{transform:translateY(0);opacity:1;transition-delay:calc(100ms + var(--i,0) * 60ms)}
+.menu a small{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-3);font-weight:500}
+.menu-foot{max-width:1160px;margin:40px auto 0;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;font-size:13px;color:var(--ink-2)}
+
+/* ---------- 版心与节奏 ---------- */
+.wrap{max-width:1160px;margin:0 auto;padding:0 40px}
+section{padding:clamp(96px,12vw,160px) 0}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;padding:6px 12px 6px 10px;border-radius:999px;font-size:10px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-2);background:rgba(20,20,20,.035);box-shadow:inset 0 0 0 1px var(--line)}
+.eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--bronze)}
+h1,h2{font-weight:600;letter-spacing:-.025em;line-height:1.02}
+h1{font-size:clamp(46px,7.2vw,92px)}
+h2{font-size:clamp(34px,4.6vw,60px);max-width:14em}
+.lead{font-size:clamp(16px,1.4vw,19px);color:var(--ink-2);max-width:34em}
+.num{font-variant-numeric:tabular-nums}
+
+/* 入场：translateY(64px) + blur(8px) + opacity 0 → 复位，900ms 自定义曲线 */
+.reveal{opacity:0;transform:translateY(64px);filter:blur(8px);will-change:transform,opacity,filter;transition:opacity .9s var(--ease),transform .9s var(--ease),filter .9s var(--ease)}
+.reveal.is-in{opacity:1;transform:none;filter:none;will-change:auto}
+
+/* ---------- 按钮：Button-in-Button ---------- */
+.btn{display:inline-flex;align-items:center;gap:14px;padding:6px 6px 6px 24px;border-radius:999px;font-size:15px;font-weight:500;letter-spacing:.01em;min-height:52px;
+  transition:transform .6s var(--ease),background-color .6s var(--ease),color .6s var(--ease),box-shadow .6s var(--ease)}
+.btn:active{transform:scale(.98)}
+.btn-ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);transition:transform .6s var(--ease)}
+.btn:hover .btn-ico{transform:translate(2px,-1px) scale(1.05)}
+.btn-primary{background:var(--ink);color:#fff}
+.btn-primary:hover{background:#0c0c0c}
+.btn-ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-strong);padding-right:24px}
+.btn-ghost:hover{background:rgba(20,20,20,.04)}
+
+/* ---------- 首屏：Editorial Split ---------- */
+.hero{padding:0;min-height:min(calc(100dvh - 40px),840px);display:grid;align-items:center}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);gap:clamp(24px,4vw,56px);align-items:center;padding-top:112px;padding-bottom:72px}
+.hero h1{margin:28px 0 24px}
+.hero h1 em{font-style:normal;color:var(--ink-3)}
+.hero .lead{margin-bottom:36px}
+.cta{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.facts{display:grid;grid-template-columns:repeat(4,auto);gap:0;margin-top:56px;border-top:1px solid var(--line)}
+.facts div{padding:18px 24px 0 0}
+.facts b{display:block;font-size:22px;font-weight:600;letter-spacing:-.02em}
+.facts span{font-size:12px;color:var(--ink-3);letter-spacing:.04em}
+
+/* 颜色切换 */
+.swatches{display:flex;align-items:center;gap:12px;margin-top:32px}
+.swatch{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--line-strong);transition:transform .5s var(--ease),box-shadow .5s var(--ease)}
+.swatch i{width:22px;height:22px;border-radius:50%;display:block}
+.swatch:hover{transform:translateY(-2px)}
+.swatch[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--line-strong),0 0 0 3px var(--canvas),0 0 0 4px var(--bronze)}
+.swatch-name{margin-left:8px;font-size:13px;color:var(--ink-2)}
+
+/* Double-Bezel：外壳 + 内芯 */
+.bezel{padding:8px;border-radius:var(--radius-xl);background:rgba(20,20,20,.045);box-shadow:inset 0 0 0 1px var(--line-strong)}
+.bezel-in{position:relative;border-radius:var(--radius-in);background:var(--paper);overflow:hidden;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 0 0 0 1px rgba(20,20,20,.04)}
+.hero-visual{position:relative}
+.hero-visual .bezel-in{aspect-ratio:1/1.02;display:grid;place-items:center;padding:8%;
+  background:radial-gradient(120% 90% at 30% 20%,#FFFFFF 0%,var(--paper) 45%,#E9E9E6 100%)}
+.hp{width:100%;height:auto;filter:drop-shadow(0 40px 50px rgba(20,20,20,.18))}
+/* 悬浮信息片：漂浮的小组件 */
+.chip{position:absolute;left:24px;bottom:24px;display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;border-radius:18px;background:rgba(252,252,251,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px var(--line-strong),0 30px 40px -30px rgba(20,20,20,.35);font-size:12px;color:var(--ink-2);animation:float 6s ease-in-out infinite}
+.chip b{display:block;font-size:13px;color:var(--ink);font-weight:600;letter-spacing:.02em}
+.chip i{width:36px;height:36px;border-radius:12px;background:var(--ink);display:grid;place-items:center}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.chip-2{left:auto;right:24px;top:24px;bottom:auto;animation-delay:-3s}
+
+/* ---------- 材质 ---------- */
+.materials{background:var(--canvas-2)}
+.split{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(32px,6vw,88px);align-items:center}
+.tex .bezel-in{aspect-ratio:4/3}
+.tex svg{width:100%;height:100%}
+.mat-list{list-style:none;margin-top:40px;border-top:1px solid var(--line)}
+.mat-list li{display:grid;grid-template-columns:44px 1fr;gap:18px;padding:26px 0;border-bottom:1px solid var(--line);transition:padding-left .6s var(--ease)}
+.mat-list li:hover{padding-left:10px}
+.mat-list b{display:block;font-size:18px;font-weight:600;letter-spacing:-.01em;margin-bottom:6px}
+.mat-list p{font-size:14.5px;color:var(--ink-2);max-width:30em}
+.mat-ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(20,20,20,.04);box-shadow:inset 0 0 0 1px var(--line)}
+.mat-ico svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- 声音 ---------- */
+.sound .split{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.spec{list-style:none;margin-top:36px}
+.spec li{display:flex;justify-content:space-between;align-items:baseline;gap:24px;padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}
+.spec li span{color:var(--ink-3);font-size:13px;letter-spacing:.04em}
+.spec li b{font-weight:500;font-variant-numeric:tabular-nums}
+.chart .bezel-in{aspect-ratio:16/10;padding:28px}
+.chart svg{width:100%;height:100%}
+.chart-meta{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3);letter-spacing:.12em;text-transform:uppercase;margin-top:14px}
+
+/* ---------- 门店（字体主导的段落） ---------- */
+.stores{padding-top:0}
+.stores .bezel-in{padding:clamp(36px,6vw,72px);background:linear-gradient(180deg,#FFFFFF,#F1F1EE)}
+.cities{list-style:none;margin-top:40px}
+.cities li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:baseline;padding:22px 0;border-top:1px solid var(--line);transition:padding-left .6s var(--ease)}
+.cities li:hover{padding-left:10px}
+.cities b{font-size:clamp(26px,3.4vw,44px);font-weight:600;letter-spacing:-.02em}
+.cities span{font-size:14px;color:var(--ink-2)}
+
+/* ---------- 页脚 ---------- */
+footer{padding:48px 0 56px;border-top:1px solid var(--line)}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;font-size:13px;color:var(--ink-3)}
+.foot nav{display:flex;gap:20px}
+.foot a:hover{color:var(--ink)}
+
+/* ---------- 响应式：<860px 全部塌成单列 ---------- */
+@media (max-width:860px){
+  .wrap{padding:0 20px}
+  .hero-grid,.split,.sound .split{grid-template-columns:minmax(0,1fr)}
+  .hero-grid{padding-top:104px}
+  .facts{grid-template-columns:repeat(2,1fr);row-gap:18px}
+  .nav-links{display:none}
+  .nav{gap:16px}
+  .chip-2{display:none}
+  h1{font-size:clamp(40px,11vw,64px)}
+}
+@media (max-width:520px){
+  .cta .btn{width:100%;justify-content:space-between}
+  .btn-ghost{padding-right:6px}
+  .btn-ghost::after{content:"";width:40px;height:40px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+  .reveal{opacity:1;transform:none;filter:none}
+  .menu a{transform:none;opacity:1}
+}
+</style>
+</head>
+<body>
+
+
+<!-- 岛式导航 -->
+<div class="nav-wrap">
+  <nav class="nav" aria-label="主导航">
+    <a class="brand" href="#top">Aural</a>
+    <div class="nav-links">
+      <a href="#materials">材质</a>
+      <a href="#sound">声音</a>
+      <a href="#stores">门店</a>
+    </div>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="打开菜单">
+      <span></span><span></span>
+    </button>
+  </nav>
+</div>
+
+<!-- 全屏菜单 -->
+<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="站点菜单">
+  <ul>
+    <li style="--i:0"><a href="#top">Aural One<small>产品</small></a></li>
+    <li style="--i:1"><a href="#materials">材质<small>铝 · 皮 · 棉</small></a></li>
+    <li style="--i:2"><a href="#sound">声音<small>40mm 铍膜</small></a></li>
+    <li style="--i:3"><a href="#stores">门店<small>上海 · 北京 · 深圳</small></a></li>
+    <li style="--i:4"><a href="#buy">购买 Aural One<small>¥6,800</small></a></li>
+  </ul>
+  <div class="menu-foot"><span>周一至周日 10:00 – 22:00</span><span>support@aural.example</span></div>
+</div>
+
+<main id="top">
+  <!-- 首屏 -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow reveal"><i></i>Aural One · 旗舰头戴式耳机</span>
+        <h1 class="reveal" style="transition-delay:80ms">把世界，<br>调低 <span class="num">42</span> 分贝。</h1>
+        <p class="lead reveal" style="transition-delay:160ms">一体成型的阳极氧化铝，包覆小羊皮的记忆棉耳垫，40mm 铍膜单元。主动降噪最深 42dB，一次充电聆听 38 小时，整机 289 克。</p>
+        <div class="cta reveal" style="transition-delay:240ms" id="buy">
+          <a class="btn btn-primary" href="#stores">
+            <span>购买 Aural One · <span class="num">¥6,800</span></span>
+            <span class="btn-ico" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 12 12 2M4 2h8v8" fill="none" stroke="#fff" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </a>
+          <a class="btn btn-ghost" href="#stores">预约线下试听</a>
+        </div>
+        <div class="swatches reveal" style="transition-delay:300ms" role="group" aria-label="选择颜色">
+          <button class="swatch" type="button" data-name="炭黑" data-cup-hi="#3D3D3B" data-cup-lo="#151514" data-pad="#1C1C1B" data-cushion="#2B2B29" data-shell-a="#E6E6E2" data-shell-b="#A7A7A3" aria-pressed="true" aria-label="炭黑"><i style="background:#2A2A28"></i></button>
+          <button class="swatch" type="button" data-name="月白" data-cup-hi="#E3DCCD" data-cup-lo="#B9B1A0" data-pad="#CFC7B6" data-cushion="#D9D2C3" data-shell-a="#F2F2EF" data-shell-b="#C2C2BE" aria-pressed="false" aria-label="月白"><i style="background:#D9D2C5"></i></button>
+          <button class="swatch" type="button" data-name="苔绿" data-cup-hi="#6B7359" data-cup-lo="#3A4030" data-pad="#454C39" data-cushion="#5A6149" data-shell-a="#E6E6E2" data-shell-b="#A7A7A3" aria-pressed="false" aria-label="苔绿"><i style="background:#5E6650"></i></button>
+          <span class="swatch-name" id="swatch-name">炭黑</span>
+        </div>
+        <div class="facts reveal" style="transition-delay:360ms">
+          <div><b class="num">42 dB</b><span>主动降噪深度</span></div>
+          <div><b class="num">38 h</b><span>单次充电续航</span></div>
+          <div><b class="num">289 g</b><span>整机重量</span></div>
+          <div><b class="num">40 mm</b><span>铍膜单元</span></div>
+        </div>
+      </div>
+
+      <div class="hero-visual reveal" style="transition-delay:200ms">
+        <div class="bezel">
+          <div class="bezel-in">
+            <svg class="hp" viewBox="0 0 640 640" role="img" aria-label="Aural One 头戴式耳机，炭黑色" id="hp">
+              <defs>
+                <linearGradient id="alu" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" style="stop-color:var(--shell-a)"/>
+                  <stop offset=".5" style="stop-color:var(--shell-b)"/>
+                  <stop offset="1" style="stop-color:var(--shell-a)"/>
+                </linearGradient>
+                <radialGradient id="cup" cx="32%" cy="28%" r="85%">
+                  <stop offset="0" style="stop-color:var(--cup-hi)"/>
+                  <stop offset="1" style="stop-color:var(--cup-lo)"/>
+                </radialGradient>
+                <radialGradient id="pad" cx="50%" cy="45%" r="60%">
+                  <stop offset="0" style="stop-color:var(--cushion)"/>
+                  <stop offset="1" style="stop-color:var(--pad)"/>
+                </radialGradient>
+                <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="20"/></filter>
+              </defs>
+              <!-- 地面软阴影 -->
+              <ellipse cx="320" cy="572" rx="200" ry="22" fill="#141414" opacity=".22" filter="url(#soft)"/>
+              <!-- 头梁外圈：铝 -->
+              <path d="M160 322 C160 140 480 140 480 322" fill="none" stroke="url(#alu)" stroke-width="30" stroke-linecap="round"/>
+              <!-- 头梁内衬：皮 -->
+              <path d="M160 322 C160 140 480 140 480 322" fill="none" stroke="var(--cushion)" stroke-width="12" stroke-linecap="round" transform="translate(0 10)"/>
+              <!-- 连接臂 -->
+              <path d="M160 322v54M480 322v54" fill="none" stroke="url(#alu)" stroke-width="12" stroke-linecap="round"/>
+              <!-- 左耳罩 -->
+              <ellipse cx="160" cy="432" rx="82" ry="96" fill="url(#alu)"/>
+              <ellipse cx="160" cy="432" rx="72" ry="86" fill="url(#cup)"/>
+              <ellipse cx="160" cy="438" rx="54" ry="66" fill="url(#pad)"/>
+              <ellipse cx="142" cy="396" rx="26" ry="18" fill="#fff" opacity=".10"/>
+              <!-- 右耳罩 -->
+              <ellipse cx="480" cy="432" rx="82" ry="96" fill="url(#alu)"/>
+              <ellipse cx="480" cy="432" rx="72" ry="86" fill="url(#cup)"/>
+              <ellipse cx="480" cy="438" rx="54" ry="66" fill="url(#pad)"/>
+              <ellipse cx="462" cy="396" rx="26" ry="18" fill="#fff" opacity=".10"/>
+              <!-- 铭牌点 -->
+              <circle cx="480" cy="500" r="3" fill="var(--shell-a)" opacity=".9"/>
+            </svg>
+            <div class="chip" aria-hidden="true"><i><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 10V8a6 6 0 0 1 12 0v2M2 10h2.5v4H3a1 1 0 0 1-1-1v-3Zm12 0h-2.5v4H13a1 1 0 0 0 1-1v-3Z" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span><b>40 mm 铍膜单元</b>频响 4 Hz – 40 kHz</span></div>
+            <div class="chip chip-2" aria-hidden="true"><i><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 2.5v11M3.5 6v4M12.5 6v4M1 7.5v1M15 7.5v1" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/></svg></i><span><b>主动降噪 42 dB</b>六麦克风阵列</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 材质 -->
+  <section class="materials" id="materials">
+    <div class="wrap split">
+      <div class="tex reveal">
+        <div class="bezel">
+          <div class="bezel-in">
+            <!-- 拉丝铝特写：横向细纹 + 斜向光带 -->
+            <svg viewBox="0 0 800 600" role="img" aria-label="阳极氧化铝表面的细拉丝纹理特写">
+              <defs>
+                <pattern id="brush" width="8" height="4" patternUnits="userSpaceOnUse">
+                  <rect width="8" height="4" fill="#C6C6C2"/>
+                  <rect y="0" width="8" height="1" fill="#DADAD6" opacity=".85"/>
+                  <rect y="2" width="8" height="1" fill="#B2B2AE" opacity=".6"/>
+                </pattern>
+                <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#fff" stop-opacity=".55"/>
+                  <stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+                  <stop offset=".6" stop-color="#141414" stop-opacity=".08"/>
+                  <stop offset="1" stop-color="#141414" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <rect width="800" height="600" fill="url(#brush)"/>
+              <rect width="800" height="600" fill="url(#sheen)"/>
+              <!-- CNC 倒角边 -->
+              <path d="M0 470 L800 470" stroke="#8E8E8A" stroke-width="2"/>
+              <path d="M0 474 L800 474" stroke="#fff" stroke-width="1" opacity=".7"/>
+              <rect y="474" width="800" height="126" fill="#2A2A28"/>
+              <rect y="474" width="800" height="126" fill="url(#sheen)" opacity=".3"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div>
+        <span class="eyebrow reveal"><i></i>材质</span>
+        <h2 class="reveal" style="transition-delay:80ms;margin-top:24px">每一种材质，<br>都有它的理由。</h2>
+        <p class="lead reveal" style="transition-delay:160ms;margin-top:22px">铝负责结构，皮负责触感，棉负责长时间佩戴不闷。没有装饰性的缝线，也没有多余的 Logo。</p>
+        <ul class="mat-list">
+          <li class="reveal"><span class="mat-ico"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 4v16"/></svg></span><div><b>阳极氧化铝</b><p>一体成型，CNC 倒角 0.3mm。表面细拉丝处理，不留指纹，也不反光刺眼。</p></div></li>
+          <li class="reveal" style="transition-delay:80ms"><span class="mat-ico"><svg viewBox="0 0 24 24"><path d="M5 7c3-3 11-3 14 0v10c-3 3-11 3-14 0V7Z"/><path d="M5 7c3 2 11 2 14 0"/></svg></span><div><b>小羊皮</b><p>植鞣处理，厚度 0.8mm。刚拆封是浅灰褐色，用得越久，颜色越深。</p></div></li>
+          <li class="reveal" style="transition-delay:160ms"><span class="mat-ico"><svg viewBox="0 0 24 24"><path d="M4 15l8-4 8 4M4 18l8-4 8 4M4 12l8-4 8 4"/></svg></span><div><b>慢回弹记忆棉</b><p>密度 45kg/m³ 的慢回弹棉，外层覆蛋白皮。连续佩戴四小时，耳廓没有压痕。</p></div></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 声音 -->
+  <section class="sound" id="sound">
+    <div class="wrap split">
+      <div>
+        <span class="eyebrow reveal"><i></i>声音</span>
+        <h2 class="reveal" style="transition-delay:80ms;margin-top:24px">不修饰，<br>只还原。</h2>
+        <p class="lead reveal" style="transition-delay:160ms;margin-top:22px">40mm 铍膜单元刚性高、失真低，频响覆盖 4Hz 到 40kHz。蓝牙 5.4，支持 LDAC 与 aptX Lossless；附赠的 3.5mm 线可切换为有线模式。</p>
+        <ul class="spec reveal" style="transition-delay:240ms">
+          <li><span>驱动单元</span><b>40 mm 铍膜</b></li>
+          <li><span>频率响应</span><b>4 Hz – 40 kHz</b></li>
+          <li><span>无线编码</span><b>LDAC · aptX Lossless · AAC</b></li>
+          <li><span>降噪深度</span><b>最深 42 dB</b></li>
+        </ul>
+      </div>
+      <div class="chart reveal" style="transition-delay:120ms">
+        <div class="bezel">
+          <div class="bezel-in">
+            <svg viewBox="0 0 640 400" role="img" aria-label="Aural One 频率响应曲线：低频轻微上扬，中频平直，高频在 20kHz 后自然衰减">
+              <defs>
+                <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#141414" stop-opacity=".14"/>
+                  <stop offset="1" stop-color="#141414" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <!-- 网格 -->
+              <g stroke="#141414" stroke-opacity=".08" stroke-width="1">
+                <path d="M60 40H600M60 120H600M60 200H600M60 280H600"/>
+                <path d="M60 40V320M150 40V320M240 40V320M330 40V320M420 40V320M510 40V320M600 40V320"/>
+              </g>
+              <path d="M60 200H600" stroke="#141414" stroke-opacity=".2"/>
+              <!-- 响应曲线 -->
+              <path d="M60 182 C90 170 120 168 160 176 C220 190 280 198 340 200 C400 201 460 198 500 184 C530 172 560 150 600 128 L600 320 L60 320 Z" fill="url(#area)"/>
+              <path d="M60 182 C90 170 120 168 160 176 C220 190 280 198 340 200 C400 201 460 198 500 184 C530 172 560 150 600 128" fill="none" stroke="#141414" stroke-width="2"/>
+              <!-- 坐标标签 -->
+              <g fill="#8C8C88" font-size="12" font-family="inherit">
+                <text x="60" y="346">20 Hz</text><text x="150" y="346">60</text><text x="240" y="346">250</text><text x="330" y="346">1k</text><text x="420" y="346">4k</text><text x="510" y="346">16k</text><text x="586" y="346">40k</text>
+                <text x="14" y="204">0</text><text x="6" y="124">+10</text><text x="6" y="284">−10</text><text x="10" y="44">+20</text>
+              </g>
+              <text x="60" y="384" fill="#8C8C88" font-size="11" letter-spacing="2">FREQUENCY (HZ) · dB</text>
+            </svg>
+          </div>
+        </div>
+        <div class="chart-meta"><span>频率响应 · 1kHz 参考 0dB</span><span>有源模式 · 默认调音</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 门店 -->
+  <section class="stores" id="stores">
+    <div class="wrap">
+      <div class="bezel reveal">
+        <div class="bezel-in">
+          <span class="eyebrow"><i></i>线下试听</span>
+          <h2 style="margin-top:24px">先听，再决定。</h2>
+          <p class="lead" style="margin-top:18px">三家门店各备有全部三种颜色，以及一台可以对比的参考播放器。试听不需要预约，但预约可以留座。</p>
+          <ul class="cities">
+            <li><b>上海</b><span>衡山路 8 号 · 10:00 – 22:00</span></li>
+            <li><b>北京</b><span>三里屯太古里北区 · 10:00 – 22:00</span></li>
+            <li><b>深圳</b><span>万象天地 · 10:00 – 22:00</span></li>
+          </ul>
+          <div class="cta" style="margin-top:36px">
+            <a class="btn btn-primary" href="mailto:stores@aural.example?subject=预约试听">
+              <span>预约试听</span>
+              <span class="btn-ico" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 12 12 2M4 2h8v8" fill="none" stroke="#fff" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span class="brand" style="letter-spacing:.22em">Aural</span>
+    <nav aria-label="页脚"><a href="#materials">材质</a><a href="#sound">声音</a><a href="#stores">门店</a><a href="mailto:support@aural.example">联系我们</a></nav>
+    <span>© 2026 Aural Audio · 本页为设计案例，数据为示意</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- 入场动画：首屏在加载时进入，其余用 IntersectionObserver ---------- */
+  var heroEls = document.querySelectorAll('.hero .reveal');
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){
+    heroEls.forEach(function(el){ el.classList.add('is-in'); });
+  });});
+  if ('IntersectionObserver' in window && !reduce) {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+      });
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.12 });
+    document.querySelectorAll('main > section:not(.hero) .reveal, .stores .reveal').forEach(function(el){
+      if (!el.classList.contains('is-in')) io.observe(el);
+    });
+  } else {
+    document.querySelectorAll('.reveal').forEach(function(el){ el.classList.add('is-in'); });
+  }
+
+  /* ---------- 全屏菜单：汉堡变 X，链接错峰滑入，焦点管理 ---------- */
+  var burger = document.querySelector('.burger');
+  var menu = document.getElementById('menu');
+  var firstLink = menu.querySelector('a');
+  function setMenu(open){
+    burger.setAttribute('aria-expanded', String(open));
+    burger.setAttribute('aria-label', open ? '关闭菜单' : '打开菜单');
+    menu.classList.toggle('open', open);
+    document.body.style.overflow = open ? 'hidden' : '';
+    if (open) { firstLink.focus(); }
+  }
+  burger.addEventListener('click', function(){
+    setMenu(burger.getAttribute('aria-expanded') !== 'true');
+  });
+  menu.addEventListener('click', function(e){ if (e.target === menu) setMenu(false); });
+  menu.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') { setMenu(false); burger.focus(); }
+  });
+  menu.querySelectorAll('a').forEach(function(a){
+    a.addEventListener('click', function(){ setMenu(false); });
+  });
+
+  /* ---------- 颜色切换：改写 CSS 变量，产品图与内衬同步变色 ---------- */
+  var swatches = document.querySelectorAll('.swatch');
+  var hp = document.getElementById('hp');
+  var name = document.getElementById('swatch-name');
+  swatches.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var d = btn.dataset;
+      var r = document.documentElement.style;
+      r.setProperty('--cup-hi', d.cupHi); r.setProperty('--cup-lo', d.cupLo);
+      r.setProperty('--pad', d.pad);       r.setProperty('--cushion', d.cushion);
+      r.setProperty('--shell-a', d.shellA); r.setProperty('--shell-b', d.shellB);
+      swatches.forEach(function(b){ b.setAttribute('aria-pressed', String(b === btn)); });
+      name.textContent = d.name;
+      hp.setAttribute('aria-label', 'Aural One 头戴式耳机，' + d.name);
+    });
+  });
+})();
+</script>
+</body>
+</html>

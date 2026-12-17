@@ -1,0 +1,130 @@
+  1 | ---
+  2 | title: Migration Guide
+  3 | description: Mapping tables for migrating from Font Awesome, Material Icons, Feather Icons, and emoji to modern icon libraries
+  4 | tags: [migration, font-awesome, material, feather, emoji, mapping]
+  5 | ---
+  6 | 
+  7 | # Migration Guide
+  8 | 
+  9 | Migrate from legacy icon libraries to modern alternatives.
+ 10 | 
+ 11 | ## Font Awesome to Lucide/Phosphor
+ 12 | 
+ 13 | | Font Awesome               | Lucide         | Phosphor          |
+ 14 | | -------------------------- | -------------- | ----------------- |
+ 15 | | `fa-home`                  | `Home`         | `House`           |
+ 16 | | `fa-user`                  | `User`         | `User`            |
+ 17 | | `fa-users`                 | `Users`        | `Users`           |
+ 18 | | `fa-cog` / `fa-gear`       | `Settings`     | `Gear`            |
+ 19 | | `fa-search`                | `Search`       | `MagnifyingGlass` |
+ 20 | | `fa-envelope`              | `Mail`         | `Envelope`        |
+ 21 | | `fa-phone`                 | `Phone`        | `Phone`           |
+ 22 | | `fa-map-marker`            | `MapPin`       | `MapPin`          |
+ 23 | | `fa-check`                 | `Check`        | `Check`           |
+ 24 | | `fa-times` / `fa-close`    | `X`            | `X`               |
+ 25 | | `fa-plus`                  | `Plus`         | `Plus`            |
+ 26 | | `fa-trash`                 | `Trash2`       | `Trash`           |
+ 27 | | `fa-edit` / `fa-pencil`    | `Pencil`       | `Pencil`          |
+ 28 | | `fa-star`                  | `Star`         | `Star`            |
+ 29 | | `fa-heart`                 | `Heart`        | `Heart`           |
+ 30 | | `fa-bell`                  | `Bell`         | `Bell`            |
+ 31 | | `fa-calendar`              | `Calendar`     | `Calendar`        |
+ 32 | | `fa-clock`                 | `Clock`        | `Clock`           |
+ 33 | | `fa-download`              | `Download`     | `Download`        |
+ 34 | | `fa-upload`                | `Upload`       | `Upload`          |
+ 35 | | `fa-share`                 | `Share2`       | `Share`           |
+ 36 | | `fa-link`                  | `Link`         | `Link`            |
+ 37 | | `fa-lock`                  | `Lock`         | `Lock`            |
+ 38 | | `fa-eye`                   | `Eye`          | `Eye`             |
+ 39 | | `fa-eye-slash`             | `EyeOff`       | `EyeSlash`        |
+ 40 | | `fa-bars`                  | `Menu`         | `List`            |
+ 41 | | `fa-chevron-down`          | `ChevronDown`  | `CaretDown`       |
+ 42 | | `fa-external-link`         | `ExternalLink` | `ArrowSquareOut`  |
+ 43 | | `fa-shopping-cart`         | `ShoppingCart` | `ShoppingCart`    |
+ 44 | | `fa-credit-card`           | `CreditCard`   | `CreditCard`      |
+ 45 | | `fa-tag`                   | `Tag`          | `Tag`             |
+ 46 | | `fa-trophy`                | `Trophy`       | `Trophy`          |
+ 47 | | `fa-shield`                | `Shield`       | `Shield`          |
+ 48 | | `fa-bolt` / `fa-lightning` | `Zap`          | `Lightning`       |
+ 49 | | `fa-spinner`               | `Loader2`      | `CircleNotch`     |
+ 50 | 
+ 51 | ### Font Awesome Style Mapping
+ 52 | 
+ 53 | | FA Style               | Lucide  | Heroicons     | Phosphor           |
+ 54 | | ---------------------- | ------- | ------------- | ------------------ |
+ 55 | | `fa-regular` (outline) | Default | `/24/outline` | `weight="regular"` |
+ 56 | | `fa-solid`             | N/A     | `/24/solid`   | `weight="fill"`    |
+ 57 | | `fa-light`             | N/A     | N/A           | `weight="light"`   |
+ 58 | | `fa-thin`              | N/A     | N/A           | `weight="thin"`    |
+ 59 | | `fa-duotone`           | N/A     | N/A           | `weight="duotone"` |
+ 60 | 
+ 61 | ## Material Icons to Lucide/Phosphor
+ 62 | 
+ 63 | | Material Icon              | Lucide         | Phosphor          |
+ 64 | | -------------------------- | -------------- | ----------------- |
+ 65 | | `home`                     | `Home`         | `House`           |
+ 66 | | `person`                   | `User`         | `User`            |
+ 67 | | `people` / `group`         | `Users`        | `Users`           |
+ 68 | | `settings`                 | `Settings`     | `Gear`            |
+ 69 | | `search`                   | `Search`       | `MagnifyingGlass` |
+ 70 | | `mail` / `email`           | `Mail`         | `Envelope`        |
+ 71 | | `phone`                    | `Phone`        | `Phone`           |
+ 72 | | `place` / `location_on`    | `MapPin`       | `MapPin`          |
+ 73 | | `check`                    | `Check`        | `Check`           |
+ 74 | | `close`                    | `X`            | `X`               |
+ 75 | | `delete`                   | `Trash2`       | `Trash`           |
+ 76 | | `edit`                     | `Pencil`       | `Pencil`          |
+ 77 | | `star`                     | `Star`         | `Star`            |
+ 78 | | `favorite`                 | `Heart`        | `Heart`           |
+ 79 | | `notifications`            | `Bell`         | `Bell`            |
+ 80 | | `event` / `calendar_today` | `Calendar`     | `Calendar`        |
+ 81 | | `schedule` / `access_time` | `Clock`        | `Clock`           |
+ 82 | | `description`              | `FileText`     | `FileText`        |
+ 83 | | `visibility`               | `Eye`          | `Eye`             |
+ 84 | | `visibility_off`           | `EyeOff`       | `EyeSlash`        |
+ 85 | | `menu`                     | `Menu`         | `List`            |
+ 86 | | `open_in_new`              | `ExternalLink` | `ArrowSquareOut`  |
+ 87 | | `shopping_cart`            | `ShoppingCart` | `ShoppingCart`    |
+ 88 | | `security`                 | `Shield`       | `Shield`          |
+ 89 | | `flash_on` / `bolt`        | `Zap`          | `Lightning`       |
+ 90 | | `autorenew` / `sync`       | `RefreshCw`    | `ArrowsClockwise` |
+ 91 | 
+ 92 | ## Feather Icons to Lucide
+ 93 | 
+ 94 | Lucide is a direct fork of Feather Icons with the same naming:
+ 95 | 
+ 96 | ```tsx
+ 97 | import { Home, User, Settings } from 'feather-icons-react';
+ 98 | 
+ 99 | import { Home, User, Settings } from 'lucide-react';
+100 | ```
+101 | 
+102 | Migration is a package swap -- icon names are identical in PascalCase.
+103 | 
+104 | ## Emoji to Icon Components
+105 | 
+106 | Never use emoji for UI icons. Replace with proper icon components:
+107 | 
+108 | | Emoji | Lucide          | Heroicons              | Phosphor          |
+109 | | ----- | --------------- | ---------------------- | ----------------- |
+110 | | check | `Check`         | `check`                | `Check`           |
+111 | | cross | `X`             | `x-mark`               | `X`               |
+112 | | warn  | `AlertTriangle` | `exclamation-triangle` | `Warning`         |
+113 | | info  | `Info`          | `information-circle`   | `Info`            |
+114 | | phone | `Phone`         | `phone`                | `Phone`           |
+115 | | mail  | `Mail`          | `envelope`             | `Envelope`        |
+116 | | pin   | `MapPin`        | `map-pin`              | `MapPin`          |
+117 | | lock  | `Lock`          | `lock-closed`          | `Lock`            |
+118 | | bolt  | `Zap`           | `bolt`                 | `Lightning`       |
+119 | | star  | `Star`          | `star`                 | `Star`            |
+120 | | heart | `Heart`         | `heart`                | `Heart`           |
+121 | | award | `Trophy`        | `trophy`               | `Trophy`          |
+122 | | bell  | `Bell`          | `bell`                 | `Bell`            |
+123 | | clock | `Clock`         | `clock`                | `Clock`           |
+124 | | lens  | `Search`        | `magnifying-glass`     | `MagnifyingGlass` |
+125 | | user  | `User`          | `user`                 | `User`            |
+126 | | house | `Home`          | `home`                 | `House`           |
+127 | | gear  | `Settings`      | `cog-6-tooth`          | `Gear`            |
+128 | 
+129 | Why icons over emoji: consistent styling across platforms, accessible to screen readers, themeable with CSS, tree-shakeable for performance.
+130 | 

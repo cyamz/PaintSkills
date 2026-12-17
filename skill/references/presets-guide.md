@@ -16,7 +16,10 @@ sub-skill commands (Ground Rule 12).
 produces — a theme, a layout, a style, a sub-command. A tool's own
 configuration knobs (CLI flags, verbosity levels, the page themes a renderer
 ships with, internal modes) are NOT presets; they belong in `overview.how_to_use`
-or `env_toggles`.
+or `env_toggles`. Options listed inside the text ("pick one of these three")
+count like folder-based ones, family by family: a family with fewer than four
+options the user can choose is not a catalogue. A mode the Skill picks by
+itself, silently, is not a choice and therefore not a preset.
 
 **Threshold:** when `items` is longer than `standalone_threshold` (default
 `12`), the builder also writes a standalone `templates.html`. You do nothing
@@ -88,7 +91,14 @@ Rules:
 - No image? Set `thumb` to `null` and pick the `wireframe` id whose skeleton
   matches: `split_hero` | `editorial_grid` | `poster_center` | `cards_3col` |
   `timeline` | `matrix`. The page draws a monochrome architectural wireframe
-  from it. Never pick one "to look nice" — it must match the layout.
+  from it. Never pick one "to look nice" — it must match the layout. The six
+  skeletons are page-level; for a component-level template (a button, a card,
+  a badge) take the nearest one and say what the template really is in `summary`
+  and `tags`. A workable mapping: card / grid / tile families → `cards_3col`;
+  stacked rows, forms, lists → `timeline`; a single control or a hero-like
+  block → `split_hero`; one centred object (an icon button, a badge) →
+  `poster_center`; tables, mappings, matrices → `matrix`; two-pane layouts →
+  `split_hero` or `editorial_grid`.
 - Name the medium and ratio in `tags` (e.g. `16:9`, `竖版海报`, `封面`).
 - If a live case was produced with this template, set `case_id` to that case's
   `id`; the page then offers "看此模板实跑".

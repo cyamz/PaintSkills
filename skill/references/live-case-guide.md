@@ -13,6 +13,8 @@ Older pages put a process report and the deliverable into one long HTML: "01
 Setup", palette tables, a `basis-bar`, and only then the artifact at the bottom.
 That pattern is retired. Validator G6 warns when an `artifact.html` still
 contains report wrappers such as `class="basis-bar"`, `CASE ·`, or `01 Setup`.
+It does not see every wrapper (the design site's shell below, for one), so
+judge the artifact with Ground Rule 13, not with the validator's silence.
 
 Every live case is a three-piece set instead:
 1. **`artifact`** — the clean deliverable itself.
@@ -41,6 +43,19 @@ the field.
 }
 ```
 
+The top-level `lead` introduces the whole tab in one line — what was run and how to read it. The page prints it above the case list and then each case's own `brief`, so never copy a brief into it.
+
+The enums of this file, exactly (the same list an enum error from
+`validate` prints):
+
+| Enum | Values |
+| :--- | :--- |
+| `cases[].kind` | `before_after` / `artifact` / `multi_variant` / `critique_report` / `dialogue_trace` / `terminal_trace` |
+| `artifact.medium` | `html` / `image` / `svg` / `video` / `slides` |
+| `findings[].severity` | `P0` / `P1` / `P2` / `P3` |
+| `prompt_breakdown[].kind` | `need` / `skill` / `ref` / `negative` |
+| `dialogue_turns[].role` | `ai` / `user` |
+
 ### One case
 
 | Field | What it is |
@@ -56,9 +71,18 @@ the field.
 | `prompt_breakdown[]` | `{ kind: need / skill / ref / negative, label, text }` — which part of a prompt came from the user and which the Skill injected. 2–4 parts, one line each. |
 | `dialogue_turns[]` | `{ role: ai / user, text, doc_delta }` — 3–6 distilled turns; `doc_delta` is what the round added to the document. |
 | `terminal_trace[]` | `{ cmd, exit_code, output, files[], note }` — real commands with their real exit code and a trimmed output. |
-| `basis[]`, `notes`, `limits`, `prompts[]` | Why each choice was made; what actually happened; what was not verified. |
+| `basis[]`, `notes`, `limits`, `prompts[]` | Why each choice was made; what actually happened; what was not verified; `prompts[]` are strings — the prompts the case was run with. |
 | `process_parts[]` | `{ id, label, html (inline) or html_src (external) }` — the process pages. |
 | `source` | `{ label, snapshot_date }` — which version of the Skill was run. |
+
+### `hero_preview` (top level)
+The first-screen effect card: `case_id` (the case that shows the effect best),
+`summary`, `metric_highlight` (one emphasised number such as `强调色 5 → 1`),
+and `thumb` — a relative path in `external` mode, omitted in `inline` mode.
+`thumb` is a thumbnail the page loads on first screen: a small screenshot
+(about 1200 px wide, well under 200 KB), never a full-resolution capture.
+Give it a real render of the artifact's first screen: without `thumb` the
+first-screen card keeps a neutral placeholder frame instead of a picture.
 
 ### `artifact`
 
@@ -92,6 +116,33 @@ put numbered red dots on the picture; each marker points at a `findings[].id`.
 For `multi_variant`, each variant is its OWN case: the same `brief` copied
 verbatim, `kind: "multi_variant"`, a different `preset_used` and `tags`. The page
 groups cases that share a brief and lays them out side by side.
+
+## Imported cases (`import-design`)
+`import-design` brings a case the design site already published: one artifact,
+`kind: "artifact"`, no execution needed. Four things before it can be the stage:
+
+1. **Strip the site's shell.** The imported `artifact.html` is wrapped in the
+   design site's own page: a second `<!DOCTYPE html>`, an `atlas-note` banner on
+   top, and an execution-record `<section class="record">` at the bottom. Keep
+   only the deliverable's own document (Ground Rule 13). The execution record is
+   evidence, not a deliverable: move it into `process_parts[]` or drop it.
+   `import-design` writes the artifact inline (`artifact.html`) while declaring
+   `assets_mode: "external"`: save the stripped deliverable as
+   `assets/<name>.html` next to `live-case.json` and point
+   `artifact.html_src` at it.
+2. **Set the stage honestly.** The archetype card names a stage the import
+   cannot deliver by itself: a no-Skill `baseline`, a `critique_report`'s
+   findings, a `terminal_trace`'s commands, the other `multi_variant` variants.
+   Produce them by really running the Skill, or — when that was not asked for —
+   keep `kind: "artifact"` and say so in the case's `limits`. Never write a
+   baseline, a finding list or a terminal output by hand: the page presents
+   them as real runs.
+3. **Write for the reader.** `basis[]`, `notes`, `findings` and `limits` come in
+   the source's language: translate each into one sentence and cite the section
+   (G6 warns on an untranslated English sentence).
+4. **Fill what the import leaves empty:** `default_viewport`, `tags[]`,
+   `preset_used` (`null` when no preset produced it), `prompts[]`,
+   `hero_preview`, and `disclosure.live_case_status: "optional_attached"`.
 
 ## Step 0 — Let the user choose the case direction
 Before executing, show a selection question with 2–4 directions taken from the

@@ -72,7 +72,20 @@ verified?".
 9. **Look Before Delivering.** Validation cannot see the rendered page. Before
    delivery, open the built HTML at a narrow width (about 740 px) and play one
    scenario: every node must be inside the canvas, the cat must follow the
-   arrows step by step, and no tab may open on an untranslated wall of text.
+   arrows step by step, every step must show its title in the timeline, each
+   scenario's output card must show its own content, and no tab may open on an
+   untranslated wall of text or on a blank block. Open tabs by address
+   (`#tab=overview`, `#tab=flow`, `#tab=rules`, `#tab=presets`, `#tab=case`,
+   `#tab=disclosure`; one case: `#case=<id>`) and compare Tab 1 and Tab 5 with
+   the lines you wrote: a line missing from the page is a field with the wrong
+   name or shape. A headless screenshot can come back blank where a sandboxed
+   frame or a large image sits, and it only shows a static frame: check those
+   spots, and the playback, in a browser you can click in before you call
+   anything a defect. The page has no address for "scenario X, step N", so
+   drive it instead: start the local browser with a DevTools port and send
+   clicks to the play button, the scenario buttons and the env switch. A page
+   with an entrance animation is captured at its transparent first frame by a
+   virtual-time screenshot — force reduced motion or wait for the animation.
 10. **Archetype Before Diagram.** Decide the Skill's primary capability
     archetype (`meta.archetype`, exactly one of seven) BEFORE writing any JSON,
     then follow that archetype's card in `references/archetype-playbook.md`.
@@ -89,9 +102,14 @@ verified?".
     such as "9.5/10". `verdict.caveat` must state one real limitation or one
     case where the reader should NOT use the Skill; empty praise is a defect.
 12. **Presets Are Not Rules.** When the Skill ships four or more themes, layout
-    templates, or sub-skill commands, list them in `presets` (see
-    `references/presets-guide.md`) with real colours, real thumbnails, or real
-    commands. Never flatten them into a pile of text rule cards with no visual
+    templates, or sub-skill commands, list them in `presets` (what counts as a
+    preset is defined in `references/presets-guide.md`; the manifest's
+    `preset_candidates` count only looks at folder and file names; count each
+    family on its own — three themes and three layouts are two families of
+    three, not one catalogue of six; a tool's own knobs, such as the themes a
+    renderer ships with, are not presets) with real
+    colours, real thumbnails, or real commands. Never flatten them into a pile
+    of text rule cards with no visual
     preview. More than 12 items automatically produce a standalone
     `templates.html`. `presets` is mandatory for the `template_pack` and
     `skill_suite` archetypes (G3).
@@ -129,15 +147,25 @@ Read what it produced in `./.paintskills/`:
 - `snippets.json` — numbered excerpts of each file.
 
 Add `--full-text` only when you must quote lines that `snippets.json` truncated.
+It writes `fulltext/`: one file per source file, named `<path with "/" as
+"__">.txt`, every line prefixed with its line number and ` | `. G2 checks a
+declared `source_ref.quote` against this text.
 
 ### Step 2 — Read Extraction References & Target Skill
 Load only the references needed for this run:
 - Always read `references/ir-extraction.md`, `references/topology-selection.md`,
   and `references/archetype-playbook.md`.
+- Keep `references/ir-fields.md` at hand from Step 3 to the end of Step 4. It
+  lists every field the page reads and the exact shape of each; the page shows
+  nothing else.
 - Read `references/presets-guide.md` when `verdict_signals.preset_candidates.count`
-  is 4 or more, or when the archetype is `template_pack` or `skill_suite`.
+  is 4 or more, when the Skill ships four or more themes / layouts / sub-commands
+  (the count only looks at folder and file names), or when the archetype is
+  `template_pack` or `skill_suite`.
 - Read the target Skill's `SKILL.md` and inspect all files listed under
-  `references/` and `scripts/` in `scan-manifest.json`.
+  `references/` and `scripts/` in `scan-manifest.json`. A file you did not need
+  to read still counts for coverage (G3): read at least its headings from
+  `outline.json` so you can cite them or disclose them.
 
 You are the analyst here: understand what the Skill is for, who uses it, and
 why each step exists before writing any JSON. The scanner only supplies facts
@@ -155,9 +183,13 @@ Produce `.paintskills/skill-ir.json` strictly following `references/ir-extractio
 - Create 2–4 distinct scenarios, including **at least 1 `hit` scenario** and
   **at least 1 `miss` boundary scenario** (showing when the Skill refuses to
   trigger and saves tokens).
-- If the Skill has optional external dependencies (e.g., paid MCP, image tool),
-  declare them in `env_toggles` and bind conditional edges/steps so users can
-  toggle them interactively.
+- `env_toggles` is always present: `[]` when the Skill has no optional external
+  dependency; otherwise one entry per optional tool (e.g. paid MCP, image tool),
+  with conditional edges/steps bound to it so users can toggle it interactively.
+- Copy `meta.permissions` from `scan-manifest.json`; the page shows that list.
+- Write every field in the shape `references/ir-fields.md` gives. The page reads
+  only those fields: a step's title is `action`, each scenario's `output` has
+  the shape of its `kind`, and a field that is not in the reference is not shown.
 - Write `overview.lead` as one plain sentence a non-expert can understand.
 - Give every catalog item a `level` (`redline` | `checked` | `required` |
   `advice`); add `do_dont` to every redline and to the checks a reader is most
@@ -165,7 +197,8 @@ Produce `.paintskills/skill-ir.json` strictly following `references/ir-extractio
 - Copy every `source_ref.lines` from `outline.json`; never estimate a line
   number.
 - Build `presets` when Rule 12 applies.
-- Add 5–15 `glossary` entries for every technical term used on the page. Terms in the
+- Add 5–15 `glossary` entries (`{ "term": …, "plain": … }`) for every technical
+  term used on the page. Terms in the
   built-in list (`renderer/builtin-glossary.json`: Token, Agent, MCP, iframe, sandbox,
   ...) are already explained on every page; do not repeat them unless this skill needs a
   different explanation.
@@ -175,8 +208,9 @@ Produce `.paintskills/skill-ir.json` strictly following `references/ir-extractio
   `edge` must run from the previous step's node to this step's node.
 - Catalog items are rules, not file listings; helper files go to
   `disclosure.omitted_interactive_demos`.
-- Fill `related` and `forks` (strings, or objects with `id` / `name` / `note` /
-  `href`) so the reader can leave the page without hitting a dead end.
+- Fill `related` (at least the Skill's upstream repository when it has one;
+  strings, or objects with `id` / `name` / `note` / `href`) and `forks`
+  (strings only) so the reader can leave the page without hitting a dead end.
 - Set `disclosure.live_case_status` to `"disabled_to_save_tokens"` unless
   running Step 5.
 
@@ -188,7 +222,13 @@ plain-language summary you already wrote; design's own guide text is kept in
 `meta.category`. Design notes can be outdated: before adopting
 `when_to_use` / `not_for` from design, verify them against the target SKILL.md
 (a page once said "not for dashboards" while the Skill itself ships an
-app-screen workflow, producing a self-contradicting page).
+app-screen workflow, producing a self-contradicting page). It also writes `doc`
+(the SKILL.md original text, shown as a folding strip on Tab 5) and
+`disclosure.imported_from`, and fills `related` / `forks` only when yours are
+empty. The case it brings is a real case the design site already published, as
+`kind: "artifact"` inside the site's page shell. You may attach it without
+running anything (Ground Rule 4 is about execution cost): follow "Imported
+cases" in `references/live-case-guide.md`, then the packaging rules of Step 5.
 
 ### Step 4 — Fail-Closed Validation Gate (Loop Until 0 Errors)
 Run all 6 gates (G1–G6) with both the manifest and the evidence folder:
@@ -201,17 +241,22 @@ npx paintskills validate ./.paintskills/skill-ir.json \
 
 If any error is reported, fix the exact JSON path and re-run `validate` until
 exit code is `0`. Never skip validation. Gates cover: schema, enums, required
-v1.1 fields, and the verdict-vs-manifest cross-checks (G1); citations inside
-real line counts and headings (G2); file coverage, rule-vs-file catalog titles,
-preset requirements, and uncovered level-2 headings (G3); canvas fit and word
-budgets (G4); edge/scenario connectivity including step-edge continuity (G5);
-live-case sandbox safety and asset-path safety (G6). Also fix every warning:
-unexplained jargon, script names in reader-facing text, a missing plain-language
-lead, an uncovered heading, a verdict tier that overclaims.
+v1.1 fields, the shape of every field the page reads, and the
+verdict-vs-manifest cross-checks (G1); citations inside real line counts and
+headings (G2); file coverage, rule-vs-file catalog titles, preset requirements,
+and uncovered level-2 headings (G3); canvas fit and word budgets (G4);
+edge/scenario connectivity including step-edge continuity (G5); live-case
+sandbox safety and asset-path safety (G6). An enum error lists the legal
+values; a shape error names the shape the page expects (all of them:
+`references/ir-fields.md`). Never work around an error by renaming or inventing
+a field. Also fix every warning: unexplained jargon, script names in
+reader-facing text, a missing plain-language lead, an uncovered heading, a
+verdict tier that overclaims, a field the page does not read, `meta.permissions`
+that differ from the manifest.
 
 ### Step 5 — Optional Live Case (`--with-case` ONLY)
 Skip this step in default mode. If and only if the user explicitly requested a
-live case:
+live case (or `import-design` in Step 3b brought one):
 1. Read `references/live-case-guide.md`.
 2. **Let the user pick the direction.** Before executing anything, list 2–4
    candidate task directions taken from the target Skill's own branches (its
@@ -248,20 +293,25 @@ Compile the offline HTML and README SVG card:
 npx paintskills build ./.paintskills/skill-ir.json \
   --snippets ./.paintskills/snippets.json \
   --out ./dist/<skill-id>.html \
-  --card ./dist/<skill-id>-card.svg \
-  --assets-mode inline
+  --card ./dist/<skill-id>-card.svg
 ```
 
-(Add `--case ./.paintskills/live-case.json` only if Step 5 was executed.)
+(Add `--case ./.paintskills/live-case.json` only if Step 5 was executed. Pass
+no `--assets-mode`: the build follows the `assets_mode` that `live-case.json`
+declares — `import-design` writes `external` — and falls back to `inline`.)
 
-- `--assets-mode inline` (default) bundles everything into one shareable file.
+- `--assets-mode inline` bundles everything into one shareable file.
 - `--assets-mode external` writes an `assets/` folder next to the page (artifact
   HTML, process pages, images, video, slides). Use it for gallery sites.
 - When `presets.items` is longer than `presets.standalone_threshold` (default
   12), the builder also writes `templates.html` next to the page.
 
 Then perform the visual check from Ground Rule 9 (narrow viewport, one played
-scenario, every tab readable) and rebuild if anything is cut off or jumps.
+scenario, every tab readable) and rebuild if anything is cut off, jumps, or is
+missing.
+
+A gallery of several pages, and batch builds, are outside this workflow — see
+the README (`gallery`, `build-batch`).
 
 Deliver the generated file paths and briefly report: chosen archetype, verdict
 summary (rigor / token cost / setup), whether `templates.html` was produced,

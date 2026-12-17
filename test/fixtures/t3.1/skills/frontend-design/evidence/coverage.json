@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.1",
+  "files": [
+    {
+      "file": "SKILL.md",
+      "role": "entry",
+      "line_count": 72,
+      "covered": false,
+      "covered_by": []
+    }
+  ],
+  "headings": [
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "Ground your designs in the subject matter",
+      "line_start": 11,
+      "line_end": 14,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "Design principles",
+      "line_start": 15,
+      "line_end": 35,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "Process: plan, review against the brief, build, critique",
+      "line_start": 36,
+      "line_end": 56,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "Restraint and self-critique",
+      "line_start": 57,
+      "line_end": 60,
+      "covered": false,
+      "covered_by": []
+    },
+    {
+      "file": "SKILL.md",
+      "level": 2,
+      "text": "More on writing in design",
+      "line_start": 61,
+      "line_end": 72,
+      "covered": false,
+      "covered_by": []
+    }
+  ],
+  "summary": {
+    "files_total": 1,
+    "headings_total": 5
+  }
+}

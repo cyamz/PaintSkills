@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>执行记录 · 晨野落地页是怎么按流程做出来的</title>
+<style>
+:root{--serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun","STSong",serif;--sans:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Helvetica Neue",Arial,sans-serif;--mono:"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace}
+body{margin:0;background:#F7F8F4;padding:32px 24px 48px}
+.card{max-width:860px;margin:0 auto;background:#FFFFFF;padding:28px 32px 12px;border:1px solid #D9DDD2;border-radius:6px}
+/* ---------- 执行记录（图谱展示用，不属于落地页） ---------- */
+.record{margin:0 0 48px;border-top:2px solid #A6ACA0;padding-top:22px;font:14px/1.7 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:#3B443B}
+.record h2{font:600 15px/1.4 var(--sans);letter-spacing:0;margin:0 0 6px;color:#2A312A}
+.record .scope{color:#6B746A;margin:0 0 16px}
+.record h3{font:600 13px/1.4 var(--sans);margin:16px 0 6px;color:#2A312A}
+.record p{margin:0 0 6px;max-width:none}
+.record ul{margin:0 0 6px;padding-left:1.2em}
+.record li{margin:0 0 3px}
+.record code{font:12.5px/1.4 var(--mono);background:#E6E9E1;padding:1px 5px;border-radius:3px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 4px}
+.sw{display:flex;align-items:center;gap:8px;font-size:13px}
+.sw i{display:inline-block;width:18px;height:18px;border-radius:3px;border:1px solid rgba(0,0,0,.08)}
+.record table{border-collapse:collapse;margin:6px 0 8px;font-size:13px;width:100%}
+.record th,.record td{text-align:left;vertical-align:top;padding:6px 10px 6px 0;border-bottom:1px solid #D9DDD2}
+.record th{font-weight:600;color:#2A312A}
+</style>
+</head>
+<body>
+<div class="card">
+<section class="record" aria-label="执行记录">
+
+
+    <h2>执行记录：这份页面是怎么按 SKILL.md 做出来的</h2>
+    <p class="scope">这部分不是交付给「晨野」的页面内容，而是把 frontend-design 的流程摊开给图谱读者看。</p>
+
+    <h3>第一步：先确定主题、受众与页面的首要任务</h3>
+    <p>主题是手冲咖啡豆的季订，品牌只做一件事：一季一个产地。受众是在家自己手冲、想知道豆子从哪来的一二线城市咖啡爱好者。页面的首要任务不是「展示品牌形象」，而是让人读懂这一季的产地，并愿意订一季。后面每一个视觉选择都从手冲世界的材质和行话里来：晒床、等高线、冲煮卡、咖啡樱桃。</p>
+
+    <h3>第二步：令牌方案（色、字、版式、原则）</h3>
+    <div class="swatches">
+      <span class="sw"><i style="background:#F3F5F0"></i>杯白 #F3F5F0</span>
+      <span class="sw"><i style="background:#1F2A24"></i>叶墨 #1F2A24</span>
+      <span class="sw"><i style="background:#5B675C"></i>梗绿 #5B675C</span>
+      <span class="sw"><i style="background:#C9D1BE"></i>生豆青 #C9D1BE</span>
+      <span class="sw"><i style="background:#B7301C"></i>樱桃红 #B7301C</span>
+    </div>
+    <ul>
+      <li><strong>色</strong>：底色是偏冷的杯白，不是暖米色；文字与冲煮卡用叶墨；分隔线和等高线用生豆青；唯一的强调色是咖啡樱桃红，只用在按钮、本期标记和计时器的当前步骤上。</li>
+      <li><strong>字</strong>：标题用宋体（系统衬线），因为产地档案和冲煮说明本来是印在纸上的；正文用系统无衬线；冲煮卡里的克数、温度、计时用等宽字体，因为它们要对比着看。标题不做单个词变色的强调，不用全大写标签，不在标题上方加眉题。</li>
+      <li><strong>版式</strong>：左对齐单栏 1100px；首屏左 7 右 5，左边是标题和订票入口，右边是一张能真的按着冲的卡；下面各节用一条细线分隔，不用卡片。每行不超过 36 个汉字。</li>
+      <li><strong>原则</strong>：页面里最响的东西只有一处，就是那张会走的冲煮卡；其余部分安静、像一份印刷品。</li>
+    </ul>
+
+    <h3>第三步：对照简报审查第一版方案，并修订</h3>
+    <table>
+      <thead><tr><th>第一版的默认倾向</th><th>为什么它是默认</th><th>修订后</th></tr></thead>
+      <tbody>
+        <tr><td>暖米色底 + 高对比衬线 + 陶土色强调</td><td>SKILL.md 点名的第一类生成式默认组合，咖啡品牌几乎都会落到这里</td><td>底色改为偏冷的杯白，强调色改为樱桃红，衬线只留给标题</td></tr>
+        <tr><td>首屏放一张大图、一句大标语</td><td>「产地故事」类页面最常见的开场</td><td>首屏直接给出本期冲煮卡和会走的计时器，这是手冲世界里最有代表性的东西，而且能用</td></tr>
+        <tr><td>每节标题上方加「第 7 期 · 2026 冬」这类眉题，按钮文字后加箭头</td><td>SKILL.md 列出的模板化痕迹：全大写眉题、中点连接的元信息、按钮箭头</td><td>期数写进标题「第 7 期，去潞江坝。」；按钮只写动作「订第 7 期，128 元」</td></tr>
+        <tr><td>三个产地做成三张同款圆角卡片</td><td>SaaS 卡片套件</td><td>产地用一段叙述加一张等高线图；四季是一条真实的序列，所以保留编号</td></tr>
+        <tr><td>每节进入时淡入上滑，卡片悬停过渡</td><td>SKILL.md 明确点名的散射式动效</td><td>只保留首屏一次入场，其余动效都由用户触发（计时器、展开问答）</td></tr>
+      </tbody>
+    </table>
+
+    <h3>第四步：克制与质量底线</h3>
+    <ul>
+      <li>亮点只有冲煮卡一处；删掉了原本想加在页脚的樱桃图案装饰。</li>
+      <li>响应式到 800px：首屏与产地改为单栏，四季改为两列，订阅上下排列。</li>
+      <li>键盘焦点可见（红色外框），<code>prefers-reduced-motion</code> 下关闭全部动效。</li>
+      <li>文案按「写作」一节处理：按钮写明会发生什么，句子用主动语态，数字具体到克、度、天。</li>
+    </ul>
+    <p>品牌「晨野」、新寨村合作社的三十七户、价格与日期都是为这份案例虚构的；等高线图是示意图。</p>
+  
+
+</section>
+</div>
+</body>
+</html>
