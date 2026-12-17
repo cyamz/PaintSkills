@@ -13,9 +13,11 @@ lookup table.
 
 Every table below whose first column is `Field` is checked against the
 validator by a test: a field listed here is allowed, and every field the
-validator allows is listed here. "Required" says whether the validator fails
-without it, or only warns where the cell says so; every other field may be
-omitted, but if it is written it must have the shape given.
+validator allows is listed here. "Required" says what `validate` does without
+the field: `yes` fails; `no` says nothing, unless the cell itself names a
+warning; `redlines` warns. A few cells use other words (`copy it`,
+`import-design only`, …) and promise nothing about the validator. A field that
+is not `yes` may be omitted, but if it is written it must have the shape given.
 
 ## 1. Top level
 
@@ -28,7 +30,7 @@ omitted, but if it is written it must have the shape given.
 | `overview` | object | yes | Section 3. Tab 1 text. |
 | `flow` | object | yes | Section 4. Tab 2. |
 | `catalog` | array of groups | yes | Section 5. Tab 3. |
-| `glossary` | array | no (expected) | Section 6. 5–15 entries; the validator warns when empty. |
+| `glossary` | array | no (expected; warns when empty) | Section 6. 5–15 entries. |
 | `env_toggles` | array | yes, always | Section 7. Write `[]` when the Skill has no optional external dependency. |
 | `presets` | object | when Rule 12 applies | Shape and rules: `presets-guide.md`. |
 | `disclosure` | object | yes | Section 8. Tab 5. |
@@ -75,7 +77,7 @@ not check `meta` for unknown fields, so they pass as they are; keep them.
 
 | Field | Shape | Required | Where it shows |
 | :--- | :--- | :--- | :--- |
-| `lead` | string | no (expected) | One plain sentence a non-expert understands, under "它是干嘛的". |
+| `lead` | string | no (expected; warns when missing) | One plain sentence a non-expert understands, under "它是干嘛的". |
 | `what_it_does` | array of `{ "title": string, "body": string }` | no | "它是干嘛的" list: a bold title and one sentence each. |
 | `how_it_works` | array of strings | no | "执行顺序": one short line per stage. |
 | `when_to_use` | array of strings | no | "什么时候用". |
@@ -200,7 +202,7 @@ builds it from `verdict.setup.requires[]`, `meta.permissions[]` and
 | `is_reject` | `true` | yes with `"__reject__"` | Marks the step as the rejection: it shows the red shield and puts the mascot beside it. On the last step of a `miss` both happen either way; write it always, so a reject step that is not last shows the shield too. |
 | `when_env` | `{ "<toggle id>": true \| false }` | no | The step exists only in that switch state. |
 | `skip_when_env` | `{ "<toggle id>": true \| false }` | no | The step is skipped in that switch state. |
-| `edge_by_env` | array of `{ "when": { … }, "edge": <edge id>, "default": <edge id> }` | no | Picks the edge by switch state. The first rule whose `when` matches wins; until then a rule's `default` is used when its own `when` does not match. |
+| `edge_by_env` | array of `{ "when": { … }, "edge": <edge id>, "default": <edge id> }` | no | Picks the edge by switch state. The rules are read in order: the first `when` that matches picks that rule's `edge`; until then the step uses the `default` of the latest rule read. |
 | `env_variant` | `{ "<toggle id>:true\|false": <string> or { "action": …, "detail": … } }` | no | Overrides the step's text by switch state: a string replaces `detail`, an object replaces the members it names. |
 
 ### 4.6 `flow.scenarios[].output`

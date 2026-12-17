@@ -232,6 +232,27 @@ const CONDITION_SETUP = {
   "env_toggles[]|label": (ir) => { ir.env_toggles = [{ id: "browser", label: "浏览器", default: false, hint: "提示" }]; return ir.env_toggles[0]; },
   "related|id": (ir) => { ir.related = ["ui-taste", { id: "brand-discovery", name: "品牌洞察" }]; return ir.related[1]; },
 };
+// Cells that say neither yes / no / redlines. They may not promise validator behaviour (that is
+// what the words are for), so each one is listed here on purpose; a new one has to be added.
+const FREE_WORDED = new Set([
+  "Top level.presets|when Rule 12 applies",
+  "Top level.doc|never by hand",
+  "Top level.design_guide|never by hand",
+  "meta.permissions|copy it",
+  "meta.design_id|import-design only",
+  "meta.summary|import-design only",
+  "meta.owner|import-design only",
+  "meta.group|import-design only",
+  "meta.tier|import-design only",
+  "meta.installs|import-design only",
+  "meta.installs_text|import-design only",
+  "meta.labels|import-design only",
+  "meta.source|import-design only",
+  "meta.snapshot_date|import-design only",
+  "meta.repo_url|import-design only",
+  "catalog[].items[].severity|legacy",
+  "disclosure.imported_from|import-design only",
+]);
 
 function requiredColumnProblems(markdown) {
   const problems = [];
@@ -242,8 +263,13 @@ function requiredColumnProblems(markdown) {
       const field = row[0].match(/`([^`]+)`/)?.[1];
       if (!field) continue;
       const req = (row[2] || "").trim();
-      if (!/^(yes|no|redlines)/i.test(req)) continue;
       const id = `${key}.${field}`;
+      if (!/^(yes|no|redlines)/i.test(req)) {
+        if (!FREE_WORDED.has(`${id}|${req}`)) {
+          problems.push(`${id}: Required says "${req}" — neither yes / no / redlines nor a listed free-worded cell; word it as yes / no / redlines, or add it to FREE_WORDED on purpose`);
+        }
+        continue;
+      }
       const ir = structuredClone(skeletonIr());
       // A row with a condition (a miss scenario, a ui_preview card, …) is tried on an object that
       // satisfies it; every other row on the section's first object of the plain skeleton.
@@ -269,8 +295,13 @@ function requiredColumnProblems(markdown) {
       if (/^redlines/i.test(req) && !res.warnings.some((x) => x.path.includes("do_dont"))) {
         problems.push(`${id}: Required says "${req}" but deleting it from a redline reports no warning`);
       }
-      if (/^no\b/i.test(req) && errors.length) {
-        problems.push(`${id}: Required says "${req}" but deleting it fails: ${errors.map((x) => `[${x.gate}] ${x.path}`).join("; ")}`);
+      if (/^no\b/i.test(req)) {
+        // "no" promises silence: no error, and no warning either unless the cell itself names one
+        // (otherwise a "redlines" row could be quietly rewritten as "no" and pass).
+        if (errors.length) problems.push(`${id}: Required says "${req}" but deleting it fails: ${errors.map((x) => `[${x.gate}] ${x.path}`).join("; ")}`);
+        else if (warnings.length && !/warn/i.test(req)) {
+          problems.push(`${id}: Required says "${req}" but deleting it draws a warning the cell does not mention: ${warnings[0].message}`);
+        }
       }
     }
   }
@@ -281,7 +312,7 @@ test("T3.1 docs: every Required cell in ir-fields.md matches what the validator 
   const { problems, seen } = requiredColumnProblems(FIELDS_MD);
   assert.deepEqual(problems, [], problems.join("\n"));
   // The check must have actually tried every kind of row, or an empty run would pass too.
-  assert.ok(seen.filter((s) => /\[yes/.test(s)).length >= 55, `only ${seen.length} rows tried`);
+  assert.ok(seen.filter((s) => /\[yes/.test(s)).length >= 65, `only ${seen.length} rows tried`);
   assert.ok(seen.some((s) => s.startsWith("flow.scenarios[].reject_short")), "conditional yes rows are set up and tried");
   assert.ok(seen.some((s) => s.startsWith("related.id")), "yes (objects) rows are set up and tried");
   assert.ok(seen.some((s) => s.startsWith("flow.nodes[].sublabel")), "no rows are tried");
@@ -300,6 +331,14 @@ test("T3.1 docs: the Required-column check itself catches a drift (mutation)", (
   const understated = FIELDS_MD.replace("| `mascot` | `cat` / `pulse` / `none` | yes |", "| `mascot` | `cat` / `pulse` / `none` | no |");
   const p2 = requiredColumnProblems(understated).problems;
   assert.ok(p2.some((p) => p.includes('flow.mascot: Required says "no" but deleting it fails')), p2.join("\n"));
+  // …a row that hides a warning behind "no" (the re-review's surviving mutation)…
+  const silenced = FIELDS_MD.replace(/\| `do_dont` \| object \(next table\) \| redlines —[^|]*\|/, "| `do_dont` | object (next table) | no |");
+  const p3 = requiredColumnProblems(silenced).problems;
+  assert.ok(p3.some((p) => p.includes('catalog[].items[].do_dont: Required says "no" but deleting it draws a warning the cell does not mention')), p3.join("\n"));
+  // …and a cell that slips out of the vocabulary without being listed.
+  const vague = FIELDS_MD.replace("| `sublabel` | string | no |", "| `sublabel` | string | when you like |");
+  const p4 = requiredColumnProblems(vague).problems;
+  assert.ok(p4.some((p) => p.includes('flow.nodes[].sublabel: Required says "when you like" — neither yes / no / redlines nor a listed free-worded cell')), p4.join("\n"));
 });
 
 test("T3.1 docs: SKILL.md points at every reference file, and at the field reference from Step 2", () => {
