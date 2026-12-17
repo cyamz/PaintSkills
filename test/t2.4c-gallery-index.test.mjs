@@ -14,7 +14,7 @@ import { summarizeSkill } from "../src/skill-summary.mjs";
 const REPO_ROOT = resolve(import.meta.dirname, "..");
 const FIXTURE_ROOT = join(REPO_ROOT, "test/fixtures/t2.4c");
 
-// 旧代码（HEAD 的 gallery.mjs/builder.mjs）对 examples/ui-taste 产出的九字段，
+// 旧代码（HEAD 的 gallery.mjs/builder.mjs）对 v1.0 ui-taste 夹具产出的九字段，
 // 在本任务开工前用 HEAD 版本实跑捕获（ps-t24c-old-lAYqzY 探针），作为「只增不改」的锚。
 const OLD_V10_NINE_FIELDS = {
   id: "ui-taste",
@@ -96,8 +96,8 @@ test("caseCount 四种组合：只有 real / 只有 subtabs / 两个都有 / v1.
   // subtabs 没有 before/after → 0；完全为空 → 0
   assert.equal(summarizeSkill({}, { subtabs: { findings: [], handoff: {} } }).caseCount, 0);
   assert.equal(summarizeSkill({}, {}).caseCount, 0);
-  // 两个都有（examples/ui-taste 的真实形状）→ 2
-  const uiTaste = JSON.parse(readFileSync(join(REPO_ROOT, "examples/ui-taste/live-case.json"), "utf-8"));
+  // 两个都有（v1.0 ui-taste 夹具的真实形状）→ 2
+  const uiTaste = JSON.parse(readFileSync(join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/live-case.json"), "utf-8"));
   assert.equal(summarizeSkill({}, uiTaste).caseCount, 2);
   // v1.1 带 kind 的 cases[] 每条算一个
   assert.equal(summarizeSkill({}, { schema_version: "1.1", cases: [{ kind: "artifact" }, { kind: "before_after" }, { kind: "artifact" }] }).caseCount, 3);
@@ -106,7 +106,7 @@ test("caseCount 四种组合：只有 real / 只有 subtabs / 两个都有 / v1.
 });
 
 test("ui-taste 真数据 caseCount = 2（v1.0 real + subtabs，修复前是 1）", () => {
-  const lc = JSON.parse(readFileSync(join(REPO_ROOT, "examples/ui-taste/live-case.json"), "utf-8"));
+  const lc = JSON.parse(readFileSync(join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/live-case.json"), "utf-8"));
   assert.ok(lc.real, "fixture sanity: ui-taste has real");
   assert.ok(lc.subtabs?.before && lc.subtabs?.after, "fixture sanity: ui-taste subtabs has before/after");
   assert.equal(summarizeSkill({}, lc).caseCount, 2);
@@ -115,7 +115,7 @@ test("ui-taste 真数据 caseCount = 2（v1.0 real + subtabs，修复前是 1）
 test("gallery-index：v1.0 九字段取值与旧代码逐字段一致，新字段齐全且回落正确", async () => {
   const tmp = await mkdtemp(join(tmpdir(), "ps-t24c-v10-"));
   try {
-    await stageSkill(tmp, "ui-taste", join(REPO_ROOT, "examples/ui-taste"));
+    await stageSkill(tmp, "ui-taste", join(REPO_ROOT, "test/fixtures/v1.0/ui-taste"));
     const res = await buildGallery(tmp, join(tmp, "site"));
     assert.equal(res.count, 1);
     const entry = res.entries[0];
@@ -216,13 +216,16 @@ test("gallery-index：v1.1 新字段映射齐全（heroThumb 是外置改写后�
   }
 });
 
-test("字节一致：examples/impeccable 不传 assetsMode 与显式 inline 的产物 SHA256 相同", async () => {
+test("字节一致：v1.0 ui-taste 夹具不传 assetsMode 与显式 inline 的产物 SHA256 相同", async () => {
   const tmp = await mkdtemp(join(tmpdir(), "ps-t24c-bytes-"));
   try {
+    // impeccable 样例已随 T4.1 拆仓移出本仓，同一断言改用 v1.0 ui-taste 夹具；
+    // 三个文件都传，与 gallery 的按存在取用一致。
     const args = {
-      irPath: join(REPO_ROOT, "examples/impeccable/skill-ir.json"),
-      casePath: join(REPO_ROOT, "examples/impeccable/live-case.json"),
-    }; // impeccable 没有 snippets.json，与 gallery 的按存在取用一致
+      irPath: join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/skill-ir.json"),
+      snippetsPath: join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/snippets.json"),
+      casePath: join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/live-case.json"),
+    };
     const a = await buildSkillHtml({ ...args, outPath: join(tmp, "auto.html") });
     const b = await buildSkillHtml({ ...args, outPath: join(tmp, "explicit.html"), assetsMode: "inline" });
     assert.equal(a.assetsMode, "inline");
@@ -307,7 +310,7 @@ test("templates 钩子补传 pageHref：等于主页面文件名（buildSkillHtm
 test("options.title 落在 <title>/品牌名/<h1>，缺省保持 PaintSkills", async () => {
   const tmp = await mkdtemp(join(tmpdir(), "ps-t24c-title-"));
   try {
-    await stageSkill(tmp, "ui-taste", join(REPO_ROOT, "examples/ui-taste"));
+    await stageSkill(tmp, "ui-taste", join(REPO_ROOT, "test/fixtures/v1.0/ui-taste"));
     const custom = await buildGallery(tmp, join(tmp, "site-custom"), { title: "我的技能图鉴" });
     assert.equal(custom.title, "我的技能图鉴");
     const customHtml = await readFile(custom.indexPath, "utf-8");
@@ -332,7 +335,7 @@ test("options.title 落在 <title>/品牌名/<h1>，缺省保持 PaintSkills", a
 test("CLI：gallery --title / --assets-mode 生效（子进程）", async () => {
   const tmp = await mkdtemp(join(tmpdir(), "ps-t24c-cli-"));
   try {
-    await stageSkill(tmp, "ui-taste", join(REPO_ROOT, "examples/ui-taste"));
+    await stageSkill(tmp, "ui-taste", join(REPO_ROOT, "test/fixtures/v1.0/ui-taste"));
     await stageSkill(tmp, "v11-skill", join(FIXTURE_ROOT, "v11-skill"));
 
     // 缺省 external：v11 的外置资产被带走。
@@ -355,22 +358,36 @@ test("CLI：gallery --title / --assets-mode 生效（子进程）", async () => 
   }
 });
 
-test("全部 8 个 examples/* 用新缺省（external）经 buildGallery 构建不报错", async () => {
+test("全部 9 个出厂样例（5 个 v1.0 夹具 + 4 个 t3.1 样板）用新缺省（external）经 buildGallery 构建不报错", async () => {
   const tmp = await mkdtemp(join(tmpdir(), "ps-t24c-examples-"));
   try {
-    const res = await buildGallery(join(REPO_ROOT, "examples"), join(tmp, "site"));
-    assert.equal(res.count, 8);
-    const ids = res.entries.map((e) => e.id).sort();
-    assert.deepEqual(ids, ["brand-discovery", "design-taste-frontend", "impeccable", "logo-designer", "paintskills", "ui-taste", "ui-typography", "web-design-guidelines"]);
-    // 每个条目都有可达的详情页与卡片
-    for (const e of res.entries) {
-      assert.ok(existsSync(join(tmp, "site", e.id, "index.html")), `${e.id}/index.html must exist`);
-      assert.ok(existsSync(join(tmp, "site", e.id, "card.svg")), `${e.id}/card.svg must exist`);
+    // 两边都有名为 paintskills 的样例（v1.0 与 v1.1 各一），同一画廊目录放不下两个同 id
+    // 目录，所以分两轮构建，合计 9 个。
+    const stages = [
+      { root: join(REPO_ROOT, "test/fixtures/v1.0"), ids: ["brand-discovery", "design-taste-frontend", "paintskills", "ui-taste", "web-design-guidelines"] },
+      { root: join(REPO_ROOT, "test/fixtures/t3.1/skills"), ids: ["frontend-design", "high-end-visual-design", "icon-design-pro", "paintskills"] },
+    ];
+    let total = 0;
+    for (const { root, ids } of stages) {
+      const skillsDir = join(tmp, basename(root));
+      await mkdir(skillsDir, { recursive: true });
+      for (const id of ids) cpSync(join(root, id), join(skillsDir, id), { recursive: true });
+      const res = await buildGallery(skillsDir, join(tmp, "site-" + basename(root)));
+      assert.equal(res.count, ids.length);
+      const got = res.entries.map((e) => e.id).sort();
+      assert.deepEqual(got, ids, "shipped sample id list is pinned");
+      // 每个条目都有可达的详情页与卡片
+      for (const e of res.entries) {
+        assert.ok(existsSync(join(tmp, "site-" + basename(root), e.id, "index.html")), `${e.id}/index.html must exist`);
+        assert.ok(existsSync(join(tmp, "site-" + basename(root), e.id, "card.svg")), `${e.id}/card.svg must exist`);
+      }
+      total += res.count;
     }
-    // 三个带实战案例的样例：caseCount 按 v1.0 规则计数
-    const byId = Object.fromEntries(res.entries.map((e) => [e.id, e]));
+    assert.equal(total, 9, "5 v1.0 fixtures + 4 t3.1 prototypes = 9 shipped samples");
+    // 带实战案例的样例：caseCount 按 v1.0 规则计数
+    const v10Index = JSON.parse(await readFile(join(tmp, "site-v1.0", "gallery-index.json"), "utf-8"));
+    const byId = Object.fromEntries(v10Index.map((e) => [e.id, e]));
     assert.equal(byId["ui-taste"].caseCount, 2);
-    assert.equal(byId["impeccable"].caseCount, 1);
     assert.equal(byId["design-taste-frontend"].caseCount, 1);
     assert.equal(byId["paintskills"].hasLiveCase, false);
   } finally {

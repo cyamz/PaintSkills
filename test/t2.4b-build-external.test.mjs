@@ -48,9 +48,9 @@ test("inline 缺省产物与显式 inline 参数产物逐字节一致，buildMet
   const tmp = await mkdtemp(join(tmpdir(), "ps-t24b-inline-"));
   try {
     const args = {
-      irPath: join(REPO_ROOT, "examples/ui-taste/skill-ir.json"),
-      snippetsPath: join(REPO_ROOT, "examples/ui-taste/snippets.json"),
-      casePath: join(REPO_ROOT, "examples/ui-taste/live-case.json"),
+      irPath: join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/skill-ir.json"),
+      snippetsPath: join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/snippets.json"),
+      casePath: join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/live-case.json"),
     };
     const a = await buildSkillHtml({ ...args, outPath: join(tmp, "default.html") });
     const b = await buildSkillHtml({ ...args, outPath: join(tmp, "explicit.html"), assetsMode: "inline", homeLabel: null });
@@ -217,7 +217,7 @@ test("templates-page.mjs 缺失时构建照常（presets 超阈值只跳过钩�
 });
 
 test("summarizeSkill 对 v1.0 与 v1.1 数据都安全", async () => {
-  const v10Ir = JSON.parse(await readFile(join(REPO_ROOT, "examples/paintskills/skill-ir.json"), "utf-8"));
+  const v10Ir = JSON.parse(await readFile(join(REPO_ROOT, "test/fixtures/v1.0/paintskills/skill-ir.json"), "utf-8"));
   const s10 = summarizeSkill(v10Ir, null);
   assert.deepEqual(s10, {
     id: "paintskills",

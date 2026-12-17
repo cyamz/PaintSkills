@@ -243,7 +243,7 @@ test("v1.0 image case keeps the per-image prompt lines next to the pictures", as
 
 test("real and subtabs side by side: real cases first, then the before/after case (ui-taste layout)", async () => {
   const { normalizeCases } = await loadStage();
-  const uiTaste = JSON.parse(await readFile(join(REPO_ROOT, "examples/ui-taste/live-case.json"), "utf-8"));
+  const uiTaste = JSON.parse(await readFile(join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/live-case.json"), "utf-8"));
   const before = clone(uiTaste);
   const out = normalizeCases(uiTaste);
   assert.deepEqual(uiTaste, before, "normalizeCases must not mutate its input");
@@ -252,11 +252,11 @@ test("real and subtabs side by side: real cases first, then the before/after cas
   assert.equal(out[1].findings.length, uiTaste.subtabs.findings.length);
   assert.equal(out[1].metrics_table.length, uiTaste.subtabs.after.metrics_table.length);
 
-  const dtf = JSON.parse(await readFile(join(REPO_ROOT, "examples/design-taste-frontend/live-case.json"), "utf-8"));
+  const dtf = JSON.parse(await readFile(join(REPO_ROOT, "test/fixtures/v1.0/design-taste-frontend/live-case.json"), "utf-8"));
   const [one] = normalizeCases(dtf);
   assert.equal(out.length, 2);
   assert.equal(one.kind, "artifact");
-  assert.equal(one.process_parts.length, 2, "the 1.5 MB sample keeps its two process pages apart from the deliverable");
+  assert.equal(one.process_parts.length, 2, "the size-trimmed fixture keeps its two process pages apart from the deliverable");
 });
 
 test("v1.1 cases pass through untouched; a case without kind defaults to artifact; ids stay unique", async () => {

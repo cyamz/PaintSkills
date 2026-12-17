@@ -14,7 +14,7 @@ const tierFor = (n) => (n < 2500 ? "light" : n <= 8000 ? "medium" : "heavy");
 
 // A clean v1.1 IR derived from the ui-taste example, same base as test/validator-v11.test.mjs.
 function makeV11Ir() {
-  const ir = JSON.parse(readFileSync(join(REPO_ROOT, "examples/ui-taste/skill-ir.json"), "utf-8"));
+  const ir = JSON.parse(readFileSync(join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/skill-ir.json"), "utf-8"));
   ir.schema_version = "1.1";
   ir.meta.archetype = "taste_filter";
   // v1.0 items only carry the legacy `severity`; a v1.1 rule needs a level (T3.1-V4).
@@ -179,7 +179,7 @@ const widthOf = (str, fontSize) => {
 };
 
 function cardWithName(name, slugOverride) {
-  const ir = JSON.parse(readFileSync(join(REPO_ROOT, "examples/ui-taste/skill-ir.json"), "utf-8"));
+  const ir = JSON.parse(readFileSync(join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/skill-ir.json"), "utf-8"));
   ir.meta.name = name;
   if (slugOverride !== undefined) ir.meta.slug = slugOverride;
   return generateCardSvg(ir);
@@ -261,16 +261,26 @@ test("Card header: hostile name text is escaped in the title and aria-label keep
   assert.ok(longSvg.includes(`aria-label="${"端".repeat(40)} &amp; &lt;长"`), "aria-label must keep the full name even when the title truncates");
 });
 
-// ---- Regression: the eight example IRs ----
+// ---- Regression: the nine shipped samples (5 v1.0 fixtures + 4 t3.1 prototypes) ----
 
-test("Regression: all eight example IRs validate clean (no manifest) and render a card", async () => {
-  const names = (await readdir(join(REPO_ROOT, "examples"), { withFileTypes: true }))
-    .filter((d) => d.isDirectory())
-    .map((d) => d.name)
-    .sort();
-  assert.equal(names.length, 8, `expected eight examples, got ${names.join(", ")}`);
+test("Regression: all nine shipped sample IRs validate clean (no manifest) and render a card", async () => {
+  const names = [
+    ...(await readdir(join(REPO_ROOT, "test/fixtures/v1.0"), { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => `v1.0/${d.name}`),
+    ...(await readdir(join(REPO_ROOT, "test/fixtures/t3.1/skills"), { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => `t3.1/skills/${d.name}`),
+  ].sort();
+  assert.deepEqual(names, [
+    "t3.1/skills/frontend-design",
+    "t3.1/skills/high-end-visual-design",
+    "t3.1/skills/icon-design-pro",
+    "t3.1/skills/paintskills",
+    "v1.0/brand-discovery",
+    "v1.0/design-taste-frontend",
+    "v1.0/paintskills",
+    "v1.0/ui-taste",
+    "v1.0/web-design-guidelines",
+  ], `expected the nine shipped samples, got ${names.join(", ")}`);
   for (const name of names) {
-    const ir = JSON.parse(readFileSync(join(REPO_ROOT, "examples", name, "skill-ir.json"), "utf-8"));
+    const ir = JSON.parse(readFileSync(join(REPO_ROOT, "test/fixtures", name, "skill-ir.json"), "utf-8"));
     const res = validateSkillIr(ir);
     assert.equal(res.errors.length, 0, `${name}: ${JSON.stringify(res.errors)}`);
     const svg = generateCardSvg(ir);

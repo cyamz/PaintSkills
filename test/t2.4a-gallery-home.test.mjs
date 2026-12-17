@@ -534,17 +534,22 @@ test("page script: hostile entries neither inject nor throw", async () => {
 
 // ---- buildGallery on real skills ------------------------------------------------------------------------------
 
-test("buildGallery: the eight examples build into the new home; entries gain lead and heroSrc and nothing else changes", async () => {
-  await withTmp("examples", async (tmp) => {
-    const res = await buildGallery(join(REPO_ROOT, "examples"), join(tmp, "site"));
-    assert.equal(res.count, 8);
+test("buildGallery: the five v1.0 fixtures build into the new home; entries gain lead and heroSrc and nothing else changes", async () => {
+  await withTmp("samples", async (tmp) => {
+    const skillsDir = join(tmp, "skills");
+    await mkdir(skillsDir, { recursive: true });
+    for (const name of ["brand-discovery", "design-taste-frontend", "paintskills", "ui-taste", "web-design-guidelines"]) {
+      cpSync(join(REPO_ROOT, "test/fixtures/v1.0", name), join(skillsDir, name), { recursive: true });
+    }
+    const res = await buildGallery(skillsDir, join(tmp, "site"));
+    assert.equal(res.count, 5);
     assert.equal(res.title, "PaintSkills");
     const html = await readFile(res.indexPath, "utf-8");
     assert.ok(!/card\.svg/.test(withoutEntries(html)), "no card.svg in the page's markup");
     assert.ok(html.includes("<strong>PaintSkills</strong>") && html.includes('<h1>PaintSkills · Agent Skills 可视化说明书画廊</h1>'), "the strings the T2.4c test pins are still there");
     assert.ok(!markupOf(html).includes("gh-featured"), "v1.0 examples have nothing to feature");
     assert.ok(!markupOf(html).includes('class="gh-side"'), "and no category to list");
-    assert.ok(html.includes("<dd>8</dd>") && html.includes("<dd>3</dd>"), "8 skills, 3 with real cases");
+    assert.ok(html.includes("<dd>5</dd>") && html.includes("<dd>2</dd>"), "5 skills, 2 with real cases");
     for (const e of res.entries) {
       assert.ok(existsSync(join(tmp, "site", e.id, "index.html")) && existsSync(join(tmp, "site", e.id, "card.svg")), `${e.id}: the page and its card are still built`);
       assert.ok(e.lead === null || typeof e.lead === "string", `${e.id}: lead is a string or null`);
@@ -563,7 +568,7 @@ test("buildGallery with the two fixtures: a cover, presets, categories and the d
     await mkdir(join(tmp, "skills"), { recursive: true });
     cpSync(join(FIXTURES, "with-hero"), join(tmp, "skills", "with-hero"), { recursive: true });
     cpSync(join(FIXTURES, "lean"), join(tmp, "skills", "lean"), { recursive: true });
-    cpSync(join(REPO_ROOT, "examples/paintskills"), join(tmp, "skills", "paintskills"), { recursive: true });
+    cpSync(join(REPO_ROOT, "test/fixtures/v1.0/paintskills"), join(tmp, "skills", "paintskills"), { recursive: true });
     const res = await buildGallery(join(tmp, "skills"), join(tmp, "site"), { title: "我的技能图鉴" });
     assert.equal(res.count, 3);
     const byId = Object.fromEntries(res.entries.map((e) => [e.id, e]));

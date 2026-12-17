@@ -1,10 +1,10 @@
 # PaintSkills
 
-**把任意纯文本 `SKILL.md` 编译为 5 标签页离线交互说明书与 README 矢量能力卡片。**
+**Agent Skill + 零依赖编译器：把任意纯文本 `SKILL.md` 编译为 5 标签页离线交互说明书与 README 矢量能力卡片。**
 
-`PaintSkills` 既是**零运行时依赖的 Node.js 18+ CLI 工具**，也是一个**可直接安装的开源 Agent Skill**（支持 Claude Code / Cursor / Codex）与 **GitHub Pages 静态画廊生成器**。
+`PaintSkills` 既是**零运行时依赖的 Node.js 18+ CLI 工具**，也是一个**可直接安装的开源 Agent Skill**（支持 Claude Code / Cursor / Codex）与 **GitHub Pages 静态画廊生成器**。第三方技能样例与展示画廊在独立仓库 [PaintSkills-Atlas](https://github.com/cyamz/PaintSkills-Atlas)。
 
-![PaintSkills Card Preview](./examples/ui-taste/card.svg)
+![PaintSkills Card Preview](./examples/paintskills/card.svg)
 
 ---
 
@@ -27,12 +27,11 @@
 node ./bin/paintskills.mjs scan ./skill -o ./.paintskills
 
 # 2. 执行 G1-G6 Fail-Closed 校验
-npm run validate:ui-taste
 npm run validate:self
 
 # 3. 编译单文件离线交互页 + README 矢量卡片
-npm run build:ui-taste        # 挂载 --case 实战包（完整版）
-npm run build:ui-taste:lite   # 默认省 Token 版
+node ./bin/paintskills.mjs build ./examples/high-end-visual-design/skill-ir.json --case ./examples/high-end-visual-design/live-case.json --out ./dist/high-end-visual-design.html   # 挂载 --case 实战包
+node ./bin/paintskills.mjs build ./examples/paintskills/skill-ir.json --out ./dist/paintskills.html   # 默认省 Token 版
 npm run build:self            # 自举案例：PaintSkills 拆解自己
 
 # 4. 编译静态画廊（输出至 ./site/index.html）
@@ -66,36 +65,38 @@ bash ./scripts/init-github.sh PaintSkills public
 PaintSkills 可以把 `design` 站点已经整理好的技能数据合并进现有 IR，用生成的独立页替换 design 的 skill 详情页。合并内容包括：安装命令与来源链接、中文导读、何时用/别用、依赖、原文、相关技能，以及最直接的 **真实案例**（直接进入 ④ 实战表现，作为「真实案例」视图与原有前后对比并存）。
 
 ```bash
-# 把 design 的 uizze-sh-ui-taste 数据合并进现有 IR 与 live-case
-node ./bin/paintskills.mjs import-design ./examples/ui-taste/skill-ir.json \
-  --design ../design --id uizze-sh-ui-taste \
-  --case ./examples/ui-taste/live-case.json
+# 把 design 的数据合并进现有 IR 与 live-case
+node ./bin/paintskills.mjs import-design ./examples/high-end-visual-design/skill-ir.json \
+  --design ../design --id <design-skill-id> \
+  --case ./examples/high-end-visual-design/live-case.json
 
 # 再按原流程编译独立页
-npm run build:ui-taste
+node ./bin/paintskills.mjs build ./examples/high-end-visual-design/skill-ir.json \
+  --case ./examples/high-end-visual-design/live-case.json \
+  --out ./dist/high-end-visual-design.html
 
 # 若页面放在 design/skills/<id>/ 下，可把“返回首页”指回 design 首页
-node ./bin/paintskills.mjs build ./examples/ui-taste/skill-ir.json \
-  --snippets ./examples/ui-taste/snippets.json --case ./examples/ui-taste/live-case.json \
-  --out ../design/skills/ui-taste/index.html --home ../../index.html
+node ./bin/paintskills.mjs build ./examples/high-end-visual-design/skill-ir.json \
+  --case ./examples/high-end-visual-design/live-case.json \
+  --out ../design/skills/<id>/index.html --home ../../index.html
 ```
 
 `import-design` 只补充导入字段，不覆盖手写的 `flow` / `catalog`；原文来自 design 的 skills.sh 缓存（HTML），页面 ⑤ 透明交代会注明“非行级溯源”。真实案例为 HTML 时直接内嵌并自动测高，为图片时按 prompts 渲染图集。
 
-## 向官方画廊提交你的 Skill（PR 指南）
+## 投稿约定
 
-只需在 `examples/<your-skill>/` 下提交轻量 `skill-ir.json`（及可选的 `snippets.json`、`live-case.json`），GitHub Actions 会自动执行全量 `validate` 并实时编译发布到 GitHub Pages 画廊。
+第三方技能样例与展示画廊在独立仓库 [PaintSkills-Atlas](https://github.com/cyamz/PaintSkills-Atlas)：在它的 `skills-ir/<your-skill>/` 下提交轻量 `skill-ir.json`（及可选的 `snippets.json`、`live-case.json`），Atlas 的 GitHub Actions 会自动执行全量 `validate` 并实时编译发布到 GitHub Pages 展示画廊。本仓只收 PaintSkills 自家的两个样例（`examples/paintskills/` 与 `examples/high-end-visual-design/`）。
 
 ### 提交前自检（贡献者专用）
 
-画廊首页的读者只是想读懂一个 Skill，所以那里不放工具。自检请走命令行：
+画廊首页的读者只是想读懂一个 Skill，所以那里不放工具。自检请走命令行（在 PaintSkills-Atlas 仓库里）：
 
 ```bash
 # 结构 + 预算 + 布局（G1–G6，Fail-Closed，唯一可信的校验口径）
-npx paintskills validate ./examples/<your-skill>/skill-ir.json --manifest .scan/scan-manifest.json
+npx paintskills validate ./skills-ir/<your-skill>/skill-ir.json --manifest .scan/scan-manifest.json
 
 # 编译单文件离线页，本地打开看四个主题和五个标签页
-npx paintskills build ./examples/<your-skill>/skill-ir.json
+npx paintskills build ./skills-ir/<your-skill>/skill-ir.json
 ```
 
 只为看字段而想快速扫一眼 IR？直接在编辑器里看 JSON 即可；别把半成品 IR 拖进画廊首页，那既不是校验，也没有读者需要它。

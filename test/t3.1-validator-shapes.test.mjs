@@ -15,7 +15,7 @@ const REPO_ROOT = resolve(import.meta.dirname, "..");
 // archetype + verdict added, everything else untouched (same recipe as validator-v11.test.mjs).
 const tierFor = (n) => (n < 2500 ? "light" : n <= 8000 ? "medium" : "heavy");
 function makeV11Ir() {
-  const ir = JSON.parse(readFileSync(join(REPO_ROOT, "examples/ui-taste/skill-ir.json"), "utf-8"));
+  const ir = JSON.parse(readFileSync(join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/skill-ir.json"), "utf-8"));
   ir.schema_version = "1.1";
   ir.meta.archetype = "taste_filter";
   ir.verdict = {
@@ -29,7 +29,7 @@ function makeV11Ir() {
   return ir;
 }
 
-const makeV10Ir = () => JSON.parse(readFileSync(join(REPO_ROOT, "examples/ui-taste/skill-ir.json"), "utf-8"));
+const makeV10Ir = () => JSON.parse(readFileSync(join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/skill-ir.json"), "utf-8"));
 
 const enumValues = (name) => [...ENUMS[name]].join("/");
 
@@ -431,13 +431,28 @@ test("#9 enrichIr keeps hand-written related/forks and fills only empty ones", (
 });
 
 // ---------------------------------------------------------------------------
-// 10. Regression: the eight v1.0 examples keep validating with zero errors.
+// 10. Regression: the nine shipped samples (5 v1.0 fixtures + 4 t3.1 prototypes)
+// keep validating with zero errors.
 // ---------------------------------------------------------------------------
-test("#10 the eight examples stay at zero errors without a manifest", () => {
-  const dirs = readdirSync(join(REPO_ROOT, "examples")).filter((d) => d !== "index.json");
-  assert.equal(dirs.length, 8, "the repo ships eight examples");
+test("#10 the nine shipped samples stay at zero errors without a manifest", () => {
+  const dirs = [
+    ...readdirSync(join(REPO_ROOT, "test/fixtures/v1.0")).map((d) => `v1.0/${d}`),
+    ...readdirSync(join(REPO_ROOT, "test/fixtures/t3.1/skills")).map((d) => `t3.1/skills/${d}`),
+  ].sort();
+  assert.equal(dirs.length, 9, `expected nine shipped samples, got: ${dirs.join(", ")}`);
+  assert.deepEqual(dirs, [
+    "t3.1/skills/frontend-design",
+    "t3.1/skills/high-end-visual-design",
+    "t3.1/skills/icon-design-pro",
+    "t3.1/skills/paintskills",
+    "v1.0/brand-discovery",
+    "v1.0/design-taste-frontend",
+    "v1.0/paintskills",
+    "v1.0/ui-taste",
+    "v1.0/web-design-guidelines",
+  ], "the shipped sample id list is pinned");
   for (const dir of dirs) {
-    const ir = JSON.parse(readFileSync(join(REPO_ROOT, "examples", dir, "skill-ir.json"), "utf-8"));
+    const ir = JSON.parse(readFileSync(join(REPO_ROOT, "test/fixtures", dir, "skill-ir.json"), "utf-8"));
     const res = validateSkillIr(ir);
     assert.equal(res.errors.length, 0, `${dir} must keep 0 errors: ${JSON.stringify(res.errors)}`);
   }

@@ -3,7 +3,7 @@
 // examples must validate exactly as before — no new error, no new warning.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -425,7 +425,7 @@ test("silent: rules 12-18 well-written shapes stay quiet", () => {
 test("v1.0: ui-taste and design-taste-frontend stay at 0 errors with no new-message keywords", () => {
   const keywords = ["falls into column 0", "falls into row 0", "stays empty", "[object Object]", "do_dont", "need a level"];
   for (const name of ["ui-taste", "design-taste-frontend"]) {
-    const ir = JSON.parse(readFileSync(join(REPO_ROOT, "examples", name, "skill-ir.json"), "utf-8"));
+    const ir = JSON.parse(readFileSync(join(REPO_ROOT, "test/fixtures/v1.0", name, "skill-ir.json"), "utf-8"));
     const res = validateSkillIr(ir);
     assert.equal(res.errors.length, 0, `${name}: ${JSON.stringify(res.errors)}`);
     const hits = res.warnings.filter((w) => keywords.some((k) => w.message.includes(k)));
@@ -435,7 +435,7 @@ test("v1.0: ui-taste and design-taste-frontend stay at 0 errors with no new-mess
 
 // ---- A2: pin the isV11 gates — every new rule's break injected into a v1.0 file ----
 // must change NO diagnostic (compared entry by entry against the untouched original).
-const loadV10 = () => JSON.parse(readFileSync(join(REPO_ROOT, "examples/ui-taste/skill-ir.json"), "utf-8"));
+const loadV10 = () => JSON.parse(readFileSync(join(REPO_ROOT, "test/fixtures/v1.0/ui-taste/skill-ir.json"), "utf-8"));
 const diagKeys = (res) => [...res.errors, ...res.warnings].map((d) => `${d.gate} ${d.path} :: ${d.message}`);
 
 test("v1.0 bad-field variants: none of rules 1-18 fire on a v1.0 file", () => {
@@ -486,12 +486,16 @@ test("v1.0: a quote with outline but no full text stays silent (rule 11 is v1.1-
   }
 });
 
-test("regression: all eight shipped examples keep 0 errors without a manifest", () => {
-  const names = readdirSync(join(REPO_ROOT, "examples")).filter((n) => !n.includes(".")).sort();
-  assert.equal(names.length, 8, `expected eight examples, got ${names.join(", ")}`);
-  for (const name of names) {
-    const ir = JSON.parse(readFileSync(join(REPO_ROOT, "examples", name, "skill-ir.json"), "utf-8"));
-    const res = validateSkillIr(ir);
-    assert.equal(res.errors.length, 0, `${name}: ${JSON.stringify(res.errors)}`);
+test("regression: all nine shipped samples keep 0 errors without a manifest", () => {
+  const roots = [join(REPO_ROOT, "test/fixtures/v1.0"), join(REPO_ROOT, "test/fixtures/t3.1/skills")];
+  const names = roots.flatMap((root) => readdirSync(root).filter((n) => !n.includes(".")).map((n) => join(root, n))).sort();
+  assert.equal(names.length, 9, `expected nine shipped samples, got ${names.join(", ")}`);
+  for (const dir of names) {
+    const ir = JSON.parse(readFileSync(join(dir, "skill-ir.json"), "utf-8"));
+    // buildGallery 的校验口径：目录里有 live-case.json 就带上一起校验（不传 manifest）。
+    const casePath = join(dir, "live-case.json");
+    const liveCase = existsSync(casePath) ? JSON.parse(readFileSync(casePath, "utf-8")) : null;
+    const res = validateSkillIr(ir, liveCase ? { liveCase } : {});
+    assert.equal(res.errors.length, 0, `${dir}: ${JSON.stringify(res.errors)}`);
   }
 });
