@@ -98,7 +98,7 @@ site/index.html
 | 项目 | 状态 | 核对方式 |
 | --- | --- | --- |
 | 分支 | `upgrade/v1.1` 集成分支 | `git branch --show-current` |
-| 测试 | 222 项通过 | `npm test` |
+| 测试 | 全部通过，0 失败（条数随测试增减，以命令输出为准） | `npm test` |
 | `examples/` 两个 v1.1 样例 | `paintskills`、`high-end-visual-design` 0 error（`paintskills` 1 warning：未传 manifest，预期） | `npm run validate:self`；两个样例由 `npm test`（`test/t4.1-split.test.mjs`）钉住 |
 | 四类原型样板（v1.1） | 四份 0 错 0 警（带各自的证据包），单页与四页画廊都能构建 | `npm test`（`test/fixtures/t3.1/`，由只读 `skill/` 文档的四个模型写出） |
 | 字段参考 ↔ 校验器契约一致 | `skill/references/ir-fields.md` 的每张字段表、每个枚举与校验器逐项一致，骨架 0 error；Required 列逐行为真——写「yes」的字段删掉必报 error，写「no」的删掉不得报 | `npm test` |
