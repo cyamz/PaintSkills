@@ -269,9 +269,10 @@ test("build-batch：产出目录结构、home-template 替换、返回文案、m
     await mkdir(join(designRoot, "data"), { recursive: true });
     const atlasData = {
       meta: { snapshotDate: "2026-12-17" },
+      // T4.2：design 的真实数据里分组对象的键是 id（不是 group），与 data/skills.js 对齐。
       groups: [
-        { group: "taste", title: "品味与原则", skills: [] },
-        { group: "web", title: "网页与布局", skills: [] },
+        { id: "taste", title: "品味与原则", skills: [] },
+        { id: "web", title: "网页与布局", skills: [] },
       ],
     };
     await writeFile(join(designRoot, "data", "skills.js"), `window.ATLAS_DATA = ${JSON.stringify(atlasData)};\n`);
