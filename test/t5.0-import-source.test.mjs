@@ -430,10 +430,11 @@ test("import-design --source: front matter 没有 name 时 title 用 design 技�
   }
 });
 
-test("import-design --source: 目标 SKILL.md 以 BOM 开头时 title/description 仍取到 front matter（T5.0 修复轮）", async () => {
+test("import-design --source: 目标 SKILL.md 以 BOM 开头、CRLF 行尾时 title/description 仍取到 front matter（T5.0 修复轮）", async () => {
   const tmp = await mkdtemp(join(tmpdir(), "ps-t50-bom-"));
   try {
-    const { designRoot, seed } = await stageFixture(tmp, { sourceMd: "\uFEFF" + SOURCE_SKILL_MD });
+    // BOM 与 CRLF 一起给：读取层自己的 BOM 剥离与行尾归一化各自都必须成立，front matter 才剥得掉。
+    const { designRoot, seed } = await stageFixture(tmp, { sourceMd: "\uFEFF" + SOURCE_SKILL_MD.replace(/\n/g, "\r\n") });
     const res = await importDesignSkill({
       irPath: join(seed, "skill-ir.json"),
       designRoot,
