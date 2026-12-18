@@ -198,8 +198,9 @@ sentences; put execution trivia (seeds, checksums, byte sizes, exit codes) in
 `process_parts[]` or `terminal_trace[]`, not in these texts. `limits` states
 honestly what was not verified — including any optional tool that was
 disconnected. When you cite a section of the source files, use its translated
-name (the English original may follow in brackets): a whole English sentence or
-passage — including a long English section name — reads as an untranslated
+name; at most a short form (an abbreviation) of the English original goes in
+brackets — a full English section name of four or more words, or any whole
+English sentence or passage, reads as an untranslated
 sentence to G6. `prompts[]` is the verbatim record of what was sent to the
 external tool: keep it in its original language; G6 does not check it.
 

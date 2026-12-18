@@ -10,15 +10,16 @@
    Classic script (no ES module) so a page opens from file://; the builder
    inlines it with the other renderer modules (see src/builder.mjs MODULES).
    Registers
-     window.PaintLiveCaseStatus = { statusSentence(liveCase) }
+     window.PaintLiveCaseStatus = {
+       statusSentence(liveCase),  // the Tab 5 "实际效果模块状态" line
+       hasComparison(liveCase),   // does ANY case in the file carry comparison material
+       caseHasComparison(c),      // the same judgement for ONE case object
+       caseButtonLabel(c),        // the first-screen "查看完整实战…" button text
+     }
    Pure data in, string out; nothing here touches a DOM.
    ========================================================================== */
 (function () {
   "use strict";
-
-  function text(v) {
-    return v == null ? "" : typeof v === "string" ? v : String(v);
-  }
 
   // A before/after curtain needs real material: a case that carries a baseline,
   // or whose declared kind is itself a comparison / multi-variant layout. The
@@ -47,8 +48,23 @@
       : "本次编译已显式挂载 live-case.json，展示真实案例与 Shadow DOM 隔离渲染。";
   }
 
+  // The per-case form of the same judgement: what one case object carries.
+  function caseHasComparison(c) {
+    if (!c || typeof c !== "object") return false;
+    if (c.baseline) return true;
+    return c.kind === "before_after" || c.kind === "multi_variant";
+  }
+
+  // The first-screen card's main button: only a case with real comparison
+  // material may promise 对比 on it.
+  function caseButtonLabel(c) {
+    return caseHasComparison(c) ? "查看完整实战与对比 →" : "查看完整实战 →";
+  }
+
   window.PaintLiveCaseStatus = {
     statusSentence: statusSentence,
     hasComparison: hasComparison,
+    caseHasComparison: caseHasComparison,
+    caseButtonLabel: caseButtonLabel,
   };
 })();

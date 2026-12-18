@@ -1056,6 +1056,12 @@
       const thumb = safePic(hero.thumb);
       const metric = norm(hero.metric_highlight);
       const summary = norm(hero.summary);
+      // Same per-case rule as the Tab 5 line (module fn): only the case the card opens
+      // may promise 对比, and only when it really carries comparison material.
+      const heroCase = (Array.isArray(liveCase?.cases) ? liveCase.cases : []).find((c) => c && c.id === caseId) || null;
+      const goLabel = window.PaintLiveCaseStatus?.caseButtonLabel
+        ? window.PaintLiveCaseStatus.caseButtonLabel(heroCase)
+        : "查看完整实战与对比 →";
       return `
         <div class="card hv-card">
           <div class="hv-thumb${thumb ? "" : " is-blank"}">
@@ -1067,7 +1073,7 @@
             <span class="hv-kicker">效果一瞥</span>
             ${metric ? `<strong class="hv-metric">${esc(metric)}</strong>` : ""}
             ${summary ? `<p class="hv-summary">${esc(summary)}</p>` : ""}
-            <button class="btn btn-primary" type="button" data-go-tab="case" data-go-case="${esc(caseId)}">查看完整实战与对比 →</button>
+            <button class="btn btn-primary" type="button" data-go-tab="case" data-go-case="${esc(caseId)}">${goLabel}</button>
           </div>
         </div>`;
     }
@@ -1903,7 +1909,9 @@
       `<li><strong>实际效果模块状态：</strong>${
         window.PaintLiveCaseStatus?.statusSentence
           ? window.PaintLiveCaseStatus.statusSentence(LIVE_CASE)
-          : "本次为默认省 Token 编译，未挂载实战包；需要时可追加 --case 重新编译。"
+          : LIVE_CASE
+            ? "本次编译已显式挂载 live-case.json；展示内容以「实战表现」页签为准。"
+            : "本次为默认省 Token 编译，未挂载实战包；需要时可追加 --case 重新编译。"
       }</li>`
     );
     if (disc.imported_from) {

@@ -150,7 +150,9 @@ loop, a headless render check). "There is a validate step" is not a loop.
 
 What the manifest can back decides the tier. `verified_loop` has a mechanical
 precondition: `scan-manifest.json` must show `verdict_signals.script_count > 0`
-or an `exec_browser` permission. A skill whose own words merely demand a
+or an `exec_browser` permission. A manifest without a `verdict_signals.script_count`
+number — a v1.0 manifest has no `verdict_signals` at all — falls back to counting
+its `role: "script"` files. A skill whose own words merely demand a
 render-and-check loop — no script in the scan, no browser check — records
 `structured_rules`, and `rigor.evidence` carries the demanded loop and its
 conditions in the reader's words; G1 warns on a `verified_loop` (or

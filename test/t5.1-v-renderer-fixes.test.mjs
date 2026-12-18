@@ -228,6 +228,7 @@ test("the status module ships in the bundle before app.js, and app.js calls it",
     const idx = (s) => html.indexOf(s);
     assert.ok(idx(STATUS_MARKER) > -1 && idx(STATUS_MARKER) < idx(APP_MARKER), "live-case-status.js must precede app.js");
     assert.ok(html.includes("window.PaintLiveCaseStatus.statusSentence"), "app.js must route the disclosure line through the module");
+    assert.ok(html.includes("window.PaintLiveCaseStatus.caseButtonLabel"), "the first-screen button must go through the module too");
     // Three script elements since T2.1 (theme-memory snippet, data, bundle): a new module
     // joins the ONE bundle script and must not add a closing tag of its own.
     assert.equal((html.match(/<\/script>/g) || []).length, 3, "no stray </script> inside the bundle");
@@ -235,4 +236,47 @@ test("the status module ships in the bundle before app.js, and app.js calls it",
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }
+});
+
+// ---- 5.1: the first-screen button follows what the hero case carries ----
+
+const GO_ALL = "查看完整实战与对比 →";
+const GO_REAL = "查看完整实战 →";
+
+test("caseButtonLabel: comparison material keeps 与对比; a plain artifact drops it", async () => {
+  const { caseButtonLabel } = await loadStatus();
+  // The two texts the first-screen card can put on its button.
+  assert.equal(caseButtonLabel({ id: "ab", kind: "before_after", title: "对比", baseline: { image: "assets/before.png" } }), GO_ALL);
+  assert.equal(caseButtonLabel({ id: "art", kind: "artifact", title: "导入成品", artifact: { medium: "image", images: ["assets/a.png"] } }), GO_REAL);
+  // The judgement is per case: the same file can hold both kinds side by side.
+  assert.equal(caseButtonLabel(null), GO_REAL);
+});
+
+test("a v1.0 subtabs live-case, after normalization, gets the 与对比 button", async () => {
+  const stageWin = await loadScript("case-stage.js");
+  const { caseButtonLabel } = await loadStatus();
+  const v10 = { schema_version: "1.0", subtabs: { before: { isolated_html: "<p></p>" }, findings: [], after: { isolated_html: "<p></p>" }, handoff: {} } };
+  const [c] = stageWin.PaintCaseStage.normalizeCases(v10);
+  assert.equal(c.kind, "before_after", "normalizeCases turns the subtabs pair into one before_after case");
+  assert.equal(caseButtonLabel(c), GO_ALL);
+});
+
+// ---- Minor 1: the app-side fallback no longer claims 未挂载 for an attached case ----
+
+test("app.js fallback: module missing + live-case attached says mounted, not 未挂载", async () => {
+  const appSrc = await readFile(join(RENDERER_DIR, "app.js"), "utf-8");
+  const at = appSrc.indexOf("实际效果模块状态");
+  assert.ok(at > -1, "the disclosure line must exist in app.js");
+  const line = appSrc.slice(at, appSrc.indexOf("</li>", at));
+  // Primary path still goes through the module.
+  assert.ok(line.includes("window.PaintLiveCaseStatus?.statusSentence"), "module path is the primary branch");
+  // Module missing + case attached: mounted is stated; no 未挂载, no unconditional 对比.
+  // The slice stops at the off copy, so only the attached branch is inspected.
+  const attached = line.slice(line.indexOf(": LIVE_CASE"), line.indexOf("本次为默认省 Token 编译"));
+  assert.ok(line.indexOf("本次为默认省 Token 编译") > line.indexOf(": LIVE_CASE"), "the off copy is the second fallback branch");
+  assert.ok(attached.includes("已显式挂载 live-case.json"), "the attached fallback still says the case is mounted");
+  assert.ok(!attached.includes("未挂载"), "the attached fallback must not claim nothing is mounted");
+  assert.ok(!attached.includes("前后对比"), "the attached fallback must not promise a comparison");
+  // Module missing + no live-case keeps the off copy verbatim.
+  assert.ok(line.includes(OFF), "the no-live-case copy is unchanged");
 });
