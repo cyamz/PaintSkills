@@ -10,7 +10,7 @@ const RENDERER_DIR = resolve(__dirname, "../renderer");
 
 // Optional W2 renderer modules. Scripts are injected before app.js (so window.PaintCaseStage /
 // window.PaintPresets exist when the app runtime boots); missing files are skipped silently.
-const MODULES = ["case-stage", "presets"];
+const MODULES = ["case-stage", "presets", "live-case-status"];
 
 // The standalone templates page (T2.3) is compiled when presets exceed the threshold. Its module
 // may not exist yet (owned by T2.3) — in that case the hook is skipped silently.

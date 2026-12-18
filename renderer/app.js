@@ -444,6 +444,29 @@
     return realCaseList().length;
   }
 
+  // The case an id points at, looked up the way the stage lists cases: through the stage's
+  // normaliser first (a v1.0 subtabs pair only exists as a case after normalisation), then the
+  // raw cases[] when the stage module is absent. Null when nothing matches.
+  function caseById(liveCase, id) {
+    if (!liveCase || typeof liveCase !== "object" || !id) return null;
+    const stage = window.PaintCaseStage;
+    if (stage && typeof stage.normalizeCases === "function") {
+      const list = stage.normalizeCases(liveCase);
+      const hit = Array.isArray(list) ? list.find((c) => c && c.id === id) : null;
+      if (hit) return hit;
+    }
+    return (Array.isArray(liveCase.cases) ? liveCase.cases : []).find((c) => c && c.id === id) || null;
+  }
+
+  // The Tab 5 "实际效果模块状态" sentence: the status module's when it is loaded; otherwise a
+  // fallback that still tells the truth about whether a case is attached.
+  function statusSentenceFor(statusModule, liveCase) {
+    if (statusModule && typeof statusModule.statusSentence === "function") return statusModule.statusSentence(liveCase);
+    return liveCase
+      ? "本次编译已显式挂载 live-case.json；展示内容见「④ 实际效果」页签。"
+      : "本次为默认省 Token 编译，未挂载实战包；需要时可追加 --case 重新编译。";
+  }
+
   function hydrateHeader() {
     document.getElementById("hdrSkillBadge").textContent = IR.meta?.slug || IR.meta?.name || "Skill";
     document.getElementById("hdrTagline").textContent = IR.meta?.tagline || "";
@@ -1056,6 +1079,14 @@
       const thumb = safePic(hero.thumb);
       const metric = norm(hero.metric_highlight);
       const summary = norm(hero.summary);
+      // Same per-case rule as the Tab 5 line (module fn): only the case the card opens
+      // may promise 对比, and only when it really carries comparison material. The card opens
+      // the case as the stage lists it, so the lookup goes through the stage's normaliser too.
+      const heroCase = caseById(liveCase, caseId);
+      // Without the status module the card still must not promise a comparison it may not have.
+      const goLabel = window.PaintLiveCaseStatus?.caseButtonLabel
+        ? window.PaintLiveCaseStatus.caseButtonLabel(heroCase)
+        : "查看完整实战 →";
       return `
         <div class="card hv-card">
           <div class="hv-thumb${thumb ? "" : " is-blank"}">
@@ -1067,7 +1098,7 @@
             <span class="hv-kicker">效果一瞥</span>
             ${metric ? `<strong class="hv-metric">${esc(metric)}</strong>` : ""}
             ${summary ? `<p class="hv-summary">${esc(summary)}</p>` : ""}
-            <button class="btn btn-primary" type="button" data-go-tab="case" data-go-case="${esc(caseId)}">查看完整实战与对比 →</button>
+            <button class="btn btn-primary" type="button" data-go-tab="case" data-go-case="${esc(caseId)}">${goLabel}</button>
           </div>
         </div>`;
     }
@@ -1900,7 +1931,7 @@
       list.push(`<li><strong>没有单独演示的分支 · ${annotate(o.item)}：</strong>完整说明已收录于 ${annotate(o.where_documented)}。</li>`);
     });
     list.push(
-      `<li><strong>实际效果模块状态：</strong>${LIVE_CASE ? "本次编译已显式挂载 live-case.json，展示完整前后对比与 Shadow DOM 隔离渲染。" : "本次为默认省 Token 编译，未挂载实战包；需要时可追加 --case 重新编译。"}</li>`
+      `<li><strong>实际效果模块状态：</strong>${statusSentenceFor(window.PaintLiveCaseStatus, LIVE_CASE)}</li>`
     );
     if (disc.imported_from) {
       list.push(
@@ -2123,6 +2154,7 @@
   // own address parsing and URL lock instead of re-implementing them.
   window.PaintSkillsHost = Object.freeze({
     parseHash, safeUrl, safePic, ruleLevel, ruleRank, levelCount, verdictCells, verdictHtml, heroHtml, preflightHtml, suiteNavHtml,
+    statusSentenceFor,
     boundaryHtml, relatedModel, relatedHtml, ruleItems, filterRules, ruleFilter, ruleCardHtml, createTabRouter,
     TAB_IDS: Object.freeze([...TAB_IDS]), THEMES: Object.freeze([...THEMES]),
     ARCHETYPE: Object.freeze({ ...ARCHETYPE }), CATEGORY: Object.freeze({ ...CATEGORY }),

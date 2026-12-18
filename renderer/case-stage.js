@@ -584,7 +584,7 @@
           '<img class="cs-img" src="' + esc(u) + '" alt="' + esc(c.title || "生成结果") + " " + (i + 1) + '" loading="lazy"></button>' +
           (caps[i] ? '<details class="cs-details"><summary>第 ' + (i + 1) + ' 张的提示词原文</summary><pre class="cs-code">' + esc(caps[i]) + "</pre></details>" : "") +
         "</figure>";
-      }).join("") + "</div>" + pbdBlock(c) + downloads(a);
+      }).join("") + "</div>" + downloads(a);
     }
 
     function svgStage(a) {
