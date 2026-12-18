@@ -227,7 +227,7 @@ test("the status module ships in the bundle before app.js, and app.js calls it",
     const html = await readFile(built.outPath, "utf-8");
     const idx = (s) => html.indexOf(s);
     assert.ok(idx(STATUS_MARKER) > -1 && idx(STATUS_MARKER) < idx(APP_MARKER), "live-case-status.js must precede app.js");
-    assert.ok(html.includes("window.PaintLiveCaseStatus.statusSentence"), "app.js must route the disclosure line through the module");
+    assert.ok(html.includes("statusSentenceFor(window.PaintLiveCaseStatus, LIVE_CASE)"), "app.js must route the disclosure line through the module");
     assert.ok(html.includes("window.PaintLiveCaseStatus.caseButtonLabel"), "the first-screen button must go through the module too");
     // Three script elements since T2.1 (theme-memory snippet, data, bundle): a new module
     // joins the ONE bundle script and must not add a closing tag of its own.
@@ -244,39 +244,91 @@ const GO_ALL = "查看完整实战与对比 →";
 const GO_REAL = "查看完整实战 →";
 
 test("caseButtonLabel: comparison material keeps 与对比; a plain artifact drops it", async () => {
-  const { caseButtonLabel } = await loadStatus();
-  // The two texts the first-screen card can put on its button.
-  assert.equal(caseButtonLabel({ id: "ab", kind: "before_after", title: "对比", baseline: { image: "assets/before.png" } }), GO_ALL);
+  const { caseButtonLabel, caseHasComparison } = await loadStatus();
+  // Each comparison signal on its own.
+  assert.equal(caseButtonLabel({ id: "ab", kind: "before_after", title: "对比" }), GO_ALL);
+  assert.equal(caseButtonLabel({ id: "mv", kind: "multi_variant", title: "同题" }), GO_ALL);
+  assert.equal(caseButtonLabel({ id: "b", kind: "artifact", title: "带对照稿", baseline: { image: "assets/before.png" } }), GO_ALL);
   assert.equal(caseButtonLabel({ id: "art", kind: "artifact", title: "导入成品", artifact: { medium: "image", images: ["assets/a.png"] } }), GO_REAL);
-  // The judgement is per case: the same file can hold both kinds side by side.
+  // No case at all (the hero names an id the file does not hold): never promises a comparison.
   assert.equal(caseButtonLabel(null), GO_REAL);
+  assert.equal(caseHasComparison(null), false);
 });
 
-test("a v1.0 subtabs live-case, after normalization, gets the 与对比 button", async () => {
-  const stageWin = await loadScript("case-stage.js");
-  const { caseButtonLabel } = await loadStatus();
-  const v10 = { schema_version: "1.0", subtabs: { before: { isolated_html: "<p></p>" }, findings: [], after: { isolated_html: "<p></p>" }, handoff: {} } };
-  const [c] = stageWin.PaintCaseStage.normalizeCases(v10);
-  assert.equal(c.kind, "before_after", "normalizeCases turns the subtabs pair into one before_after case");
-  assert.equal(caseButtonLabel(c), GO_ALL);
+// The host reads its sibling modules off `window`: load them into the same window first, in the
+// bundle's order, then app.js — then the first-screen card can be rendered for real.
+async function loadHost({ stage = true, status = true } = {}) {
+  const win = { location: { hash: "" }, addEventListener() {}, navigator: {} };
+  const run = (name, args) => vm.runInThisContext(
+    `(function (window, document, navigator, localStorage, history, createFlowAnimator) {\n${appSource[name]}\n})`,
+    { filename: name },
+  )(...args);
+  if (stage) run("case-stage.js", [win]);
+  if (status) run("live-case-status.js", [win]);
+  run("app.js", [win, undefined, { userAgent: "node" }, undefined, undefined, () => ({})]);
+  return win.PaintSkillsHost;
+}
+const appSource = {
+  "case-stage.js": await source("case-stage.js"),
+  "live-case-status.js": await source("live-case-status.js"),
+  "app.js": await source("app.js"),
+};
+
+// The first-screen card's main button text, as rendered.
+const goButton = (html) => (/data-go-tab="case" data-go-case="[^"]*">([^<]*)<\/button>/.exec(html) || [])[1];
+const IR = { meta: { name: "示例" } };
+const ART = { id: "art", kind: "artifact", title: "成品", artifact: { medium: "html", html: "<p>成品</p>" } };
+const AB = { id: "ab", kind: "before_after", title: "对比", artifact: { medium: "html", html: "<p>后</p>" }, baseline: { image: "assets/before.png" } };
+const withHero = (cases, caseId) => ({ schema_version: "1.1", cases, hero_preview: { case_id: caseId, thumb: "assets/hero.png", summary: "一瞥" } });
+
+test("first-screen button, rendered: judged on the one case the card opens", async () => {
+  const H = await loadHost();
+  // An artifact hero beside a comparison case: the file holds comparison material, the card's case does not.
+  assert.equal(goButton(H.heroHtml(IR, withHero([AB, ART], "art"))), GO_REAL);
+  assert.equal(goButton(H.heroHtml(IR, withHero([AB, ART], "ab"))), GO_ALL);
+  // Each comparison signal on its own, through the card.
+  assert.equal(goButton(H.heroHtml(IR, withHero([{ ...ART, baseline: { image: "assets/b.png" } }], "art"))), GO_ALL);
+  assert.equal(goButton(H.heroHtml(IR, withHero([{ id: "mv", kind: "multi_variant", title: "同题" }], "mv"))), GO_ALL);
+  assert.equal(goButton(H.heroHtml(IR, withHero([{ id: "ab2", kind: "before_after", title: "对比" }], "ab2"))), GO_ALL);
+  // A hero id the file does not hold: no comparison promised, and the card still renders.
+  assert.equal(goButton(H.heroHtml(IR, withHero([AB], "nope"))), GO_REAL);
+});
+
+test("first-screen button, rendered: a v1.0 subtabs pair is found after normalisation", async () => {
+  const H = await loadHost();
+  const v10 = {
+    schema_version: "1.0",
+    hero_preview: { case_id: "before-after", thumb: "assets/hero.png" },
+    subtabs: { before: { isolated_html: "<p></p>" }, findings: [], after: { isolated_html: "<p></p>" }, handoff: {} },
+  };
+  assert.equal(goButton(H.heroHtml(IR, v10)), GO_ALL, "the card opens the before_after case the stage builds from the pair");
+});
+
+test("first-screen button without a sibling module: never promises a comparison it cannot check", async () => {
+  // Status module missing: the fallback text is true for every case (it only under-promises).
+  const noStatus = await loadHost({ status: false });
+  assert.equal(goButton(noStatus.heroHtml(IR, withHero([AB], "ab"))), GO_REAL);
+  assert.equal(goButton(noStatus.heroHtml(IR, withHero([ART], "art"))), GO_REAL);
+  // Stage module missing: v1.1 cases[] are still judged (through the raw list).
+  const noStage = await loadHost({ stage: false });
+  assert.equal(goButton(noStage.heroHtml(IR, withHero([AB, ART], "art"))), GO_REAL);
+  assert.equal(goButton(noStage.heroHtml(IR, withHero([AB, ART], "ab"))), GO_ALL);
 });
 
 // ---- Minor 1: the app-side fallback no longer claims 未挂载 for an attached case ----
 
-test("app.js fallback: module missing + live-case attached says mounted, not 未挂载", async () => {
-  const appSrc = await readFile(join(RENDERER_DIR, "app.js"), "utf-8");
-  const at = appSrc.indexOf("实际效果模块状态");
-  assert.ok(at > -1, "the disclosure line must exist in app.js");
-  const line = appSrc.slice(at, appSrc.indexOf("</li>", at));
-  // Primary path still goes through the module.
-  assert.ok(line.includes("window.PaintLiveCaseStatus?.statusSentence"), "module path is the primary branch");
-  // Module missing + case attached: mounted is stated; no 未挂载, no unconditional 对比.
-  // The slice stops at the off copy, so only the attached branch is inspected.
-  const attached = line.slice(line.indexOf(": LIVE_CASE"), line.indexOf("本次为默认省 Token 编译"));
-  assert.ok(line.indexOf("本次为默认省 Token 编译") > line.indexOf(": LIVE_CASE"), "the off copy is the second fallback branch");
-  assert.ok(attached.includes("已显式挂载 live-case.json"), "the attached fallback still says the case is mounted");
-  assert.ok(!attached.includes("未挂载"), "the attached fallback must not claim nothing is mounted");
-  assert.ok(!attached.includes("前后对比"), "the attached fallback must not promise a comparison");
-  // Module missing + no live-case keeps the off copy verbatim.
-  assert.ok(line.includes(OFF), "the no-live-case copy is unchanged");
+test("statusSentenceFor: the module's sentence when loaded; a truthful fallback when not", async () => {
+  const H = await loadHost({ status: false });
+  const attached = H.statusSentenceFor(undefined, { schema_version: "1.1", cases: [ART] });
+  assert.ok(attached.includes("已显式挂载 live-case.json"), "an attached case is still said to be mounted");
+  assert.ok(!attached.includes("未挂载"), "never claims nothing is mounted");
+  assert.ok(!attached.includes("前后对比") && !attached.includes("真实案例"), "the fallback promises neither kind of content");
+  assert.ok(attached.includes("实际效果"), "it points at the tab by its visible label");
+  assert.equal(H.statusSentenceFor(undefined, null), OFF);
+  assert.equal(H.statusSentenceFor({}, { cases: [ART] }), attached, "a module object without the function counts as missing");
+  // With the module: exactly the module's sentences, so the fallback is not reached by accident.
+  const full = await loadHost();
+  const S = { statusSentence: (lc) => "module:" + (lc && lc.cases && lc.cases[0] ? lc.cases[0].id : "none") };
+  assert.equal(full.statusSentenceFor(S, { cases: [ART] }), "module:art");
+  assert.equal(full.statusSentenceFor(S, null), "module:none");
 });

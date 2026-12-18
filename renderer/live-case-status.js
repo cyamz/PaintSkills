@@ -2,10 +2,10 @@
    PaintSkills Live-Case Status — the "实际效果模块状态" disclosure line
    --------------------------------------------------------------------------
    The host app (Tab 5) used to hard-code "展示完整前后对比" for every attached
-   live-case. Most imported cases (import-design) carry no skill-less baseline,
-   so that sentence described material the page does not show. This module is
-   the one pure function that looks at the case data and words the line
-   accordingly.
+   live-case, and the first-screen card "查看完整实战与对比 →" for every case. Most
+   imported cases (import-design) carry no skill-less baseline, so those sentences
+   described material the page does not show. The pure functions here look at the case
+   data and word both accordingly.
 
    Classic script (no ES module) so a page opens from file://; the builder
    inlines it with the other renderer modules (see src/builder.mjs MODULES).
