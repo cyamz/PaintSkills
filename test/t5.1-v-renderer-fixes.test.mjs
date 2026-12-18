@@ -292,6 +292,12 @@ test("first-screen button, rendered: judged on the one case the card opens", asy
   assert.equal(goButton(H.heroHtml(IR, withHero([{ id: "ab2", kind: "before_after", title: "对比" }], "ab2"))), GO_ALL);
   // A hero id the file does not hold: no comparison promised, and the card still renders.
   assert.equal(goButton(H.heroHtml(IR, withHero([AB], "nope"))), GO_REAL);
+  // The id is matched the way the stage opens cases — the normalised list first. When a unified
+  // case and a legacy entry share an id, normalisation keeps the legacy one and renames the other,
+  // so the stage opens the legacy artifact: the button must not judge the renamed comparison.
+  assert.equal(goButton(H.heroHtml(IR, withHero([{ id: "x", kind: "before_after", title: "对比" }, { id: "x", title: "旧式条目" }], "x"))), GO_REAL);
+  // A hero id with stray spaces still names its case.
+  assert.equal(goButton(H.heroHtml(IR, withHero([AB], " ab "))), GO_ALL);
 });
 
 test("first-screen button, rendered: a v1.0 subtabs pair is found after normalisation", async () => {
@@ -302,6 +308,7 @@ test("first-screen button, rendered: a v1.0 subtabs pair is found after normalis
     subtabs: { before: { isolated_html: "<p></p>" }, findings: [], after: { isolated_html: "<p></p>" }, handoff: {} },
   };
   assert.equal(goButton(H.heroHtml(IR, v10)), GO_ALL, "the card opens the before_after case the stage builds from the pair");
+  assert.equal(goButton(H.heroHtml(IR, { ...v10, hero_preview: { ...v10.hero_preview, case_id: " before-after " } })), GO_ALL);
 });
 
 test("first-screen button without a sibling module: never promises a comparison it cannot check", async () => {
