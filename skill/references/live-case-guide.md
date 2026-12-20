@@ -73,7 +73,7 @@ The enums of this file, exactly (the same list an enum error from
 | `terminal_trace[]` | `{ cmd, exit_code, output, files[], note }` — real commands with their real exit code and a trimmed output. |
 | `basis[]`, `notes`, `limits`, `prompts[]` | Why each choice was made; what actually happened; what was not verified; `prompts[]` are strings — the prompts the case was run with. |
 | `process_parts[]` | `{ id, label, html (inline) or html_src (external) }` — the process pages. |
-| `source` | `{ label, snapshot_date }` — which version of the Skill was run. |
+| `source` | `{ label, snapshot_date? }` — which case was run, in words the reader sees. For cases published on the design site use the label `design 站已发布案例` and omit `snapshot_date` (the crawl date says nothing about the case). `import-design` still writes `design/<file>` plus the crawl date — rewrite it afterwards. |
 
 ### `hero_preview` (top level)
 The first-screen effect card: `case_id` (the case that shows the effect best),
