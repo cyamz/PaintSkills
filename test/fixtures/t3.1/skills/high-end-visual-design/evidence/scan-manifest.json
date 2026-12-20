@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.1",
+  "scanned_at": "2026-12-16T22:31:59.549Z",
+  "target_dir": "<skill-dir>",
+  "skill_id": "high-end-visual-design",
+  "frontmatter": {
+    "name": "high-end-visual-design",
+    "description": "Teaches the AI to design like a high-end agency. Defines the exact fonts, spacing, shadows, card structures, and animations that make a website feel expensive. Blocks all the common defaults that make AI designs look cheap or generic."
+  },
+  "token_budget": {
+    "entry": 2661,
+    "full": 2661
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "role": "entry",
+      "bytes": 10659,
+      "line_count": 99,
+      "tokens": 2661
+    }
+  ],
+  "permissions": [
+    "read_fs"
+  ],
+  "risks": [],
+  "env_candidates": [],
+  "topology_scores": {
+    "pipeline": 1,
+    "router": 1,
+    "filter": 1,
+    "loop": 1
+  },
+  "recommended_topology": "pipeline",
+  "archetype_scores": {
+    "taste_filter": 1,
+    "template_pack": 0,
+    "skill_suite": 0,
+    "media_gen": 0,
+    "audit_critique": 0,
+    "tool_bridge": 0,
+    "facilitator": 0
+  },
+  "recommended_archetype": "taste_filter",
+  "verdict_signals": {
+    "preset_candidates": {
+      "dirs": [],
+      "files": [],
+      "count": 0
+    },
+    "redline_hits": 2,
+    "has_scripts": false,
+    "script_count": 0,
+    "has_browser_check": false,
+    "has_network": false,
+    "has_mcp": false,
+    "recommended_token_tier": "medium",
+    "recommended_setup_tier": "zero_dep"
+  }
+}

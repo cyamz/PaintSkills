@@ -32,7 +32,7 @@ scan-manifest.json + snippets.json
    │  AI：读技能，写语义拆解
    ▼
 skill-ir.json  ──live-case.json（可选实战样本）
-   │  validate（脚本：G1–G6 + 术语门）
+   │  validate（脚本：G1–G7 + 术语门）
    ▼
 build（脚本：布局 + 模板 + 主题）
    ▼
@@ -46,15 +46,17 @@ site/index.html
 | --- | --- |
 | `bin/paintskills.mjs` | CLI 入口：`scan` / `validate` / `build` / `gallery` / `import-design` |
 | `src/scanner.mjs` | 目录扫描：文件清单、角色判定、Token 估算、权限与拓扑信号 |
-| `src/validator.mjs` | G1–G6 校验 + 术语门（glossary 结构、缺导语、未解释术语）；G1 另查读者正文中的英文长句与脚本文件名；G3 查规则清单标题是否为文件名；G4 跑真实布局查节点是否超出画布；G5 查步骤连线是否从上一步节点连到本步节点 |
+| `src/validator.mjs` | G1–G7 校验 + 术语门（glossary 结构、缺导语、未解释术语）；G1 另查读者正文中的英文长句与脚本文件名；G3 查规则清单标题是否为文件名；G4 跑真实布局查节点是否超出画布；G5 查步骤连线是否从上一步节点连到本步节点；G7 查结论条计数句与规则册是否一致、标题是禁令的卡是否红线，`--audit-rules` 另列没被引用的硬规则行 |
 | `src/builder.mjs` | 组装单文件页面，注入 IR、布局、切片、案例与内建术语表 |
 | `src/design-import.mjs` | 把旧 design 数据合并进 IR 与 live-case（只补空的 overview 字段，不覆盖手写内容；design 导读另存 `design_guide` 供核对） |
 | `src/layout/` `src/card-svg.mjs` `src/gallery.mjs` | 拓扑坐标计算、README 卡片、静态画廊 |
 | `renderer/` | 页面骨架、运行时渲染、主题、内建术语表 `builtin-glossary.json` |
 | `schemas/skill-ir.schema.json` | IR 字段契约 |
 | `skill/` | 本工具自身的 Agent Skill 说明与参考文档 |
-| `examples/` | 八个样例：`ui-taste`、`paintskills`、`design-taste-frontend`、`impeccable`、`ui-typography`、`web-design-guidelines`、`logo-designer`、`brand-discovery`（覆盖 router / pipeline / filter / loop 四种拓扑） |
-| `test/` | 原生单测，11 项 |
+| `examples/` | 两个 v1.1 自家样例（`paintskills`、`high-end-visual-design`），第三方样例在 PaintSkills-Atlas |
+| `test/fixtures/v1.0/` | 五个 v1.0 样例的冻结兼容性基线（原样搬迁；`design-taste-frontend/live-case.json` 只裁体积、不改形状） |
+| `test/fixtures/t3.1/` | 四类原型样板（v1.1）与各自的证据包，契约测试的底座 |
+| `test/` | 原生单测（`node:test`），17 个测试文件，条数见 §5 |
 
 ## 4. 已完成（M1）
 
@@ -95,11 +97,14 @@ site/index.html
 
 | 项目 | 状态 | 核对方式 |
 | --- | --- | --- |
-| 分支 | `main`，与 `origin/main` 一致 | `git ls-remote origin -h refs/heads/main` |
-| 测试 | 11 项通过 | `npm test` |
-| `ui-taste` 校验 | 0 errors，1 warning（未传 manifest，预期） | `npm run validate:ui-taste` |
-| `paintskills` 校验 | 0 errors，2 warnings（缺人话导语、未传 manifest） | `npm run validate:self` |
-| 产物 | `dist/ui-taste-full.html` 244KB，零外链 | `npm run build:ui-taste` |
+| 分支 | `upgrade/v1.1` 集成分支 | `git branch --show-current` |
+| 测试 | 全部通过，0 失败（条数随测试增减，以命令输出为准） | `npm test` |
+| `examples/` 两个 v1.1 样例 | `paintskills`、`high-end-visual-design` 0 error（`paintskills` 1 warning：未传 manifest，预期） | `npm run validate:self`；两个样例由 `npm test`（`test/t4.1-split.test.mjs`）钉住 |
+| 四类原型样板（v1.1） | 四份 0 错 0 警（带各自的证据包），单页与四页画廊都能构建 | `npm test`（`test/fixtures/t3.1/`，由只读 `skill/` 文档的四个模型写出） |
+| 字段参考 ↔ 校验器契约一致 | `skill/references/ir-fields.md` 的每张字段表、每个枚举与校验器逐项一致，骨架 0 error；Required 列逐行为真——写「yes」的字段删掉必报 error，写「no」的删掉不得报 | `npm test` |
+| v1.0 兼容性基线 | 五个 v1.0 夹具原样冻结，不带 manifest 0 error，只报升级警告 | `npm test` |
+| `paintskills` 校验 | 0 errors，1 warning（未传 manifest，预期） | `npm run validate:self` |
+| 产物 | `dist/paintskills.html` 379KB，零外链 | `npm run build:self` |
 | 页面实测 | 66 处术语悬停，术语抽屉正常，无脚本报错 | 无头 Chrome 检查 DOM |
 
 ## 6. 已知边界与风险
@@ -108,9 +113,8 @@ site/index.html
 2. **"返回首页"默认指向 `../index.html`**，单独打开 `dist/` 里的页面会失效；需要 `--home` 指定或用 `gallery` 生成首页。
 3. **只有 HTML 案例是真嵌入的**，6 个图片案例的资源复制还没做。
 4. **完整原文区没有行级溯源**：来自旧 design 的 HTML 缓存，页面已明确标注这一点。
-5. **`examples/paintskills/skill-ir.json` 仍是旧文风**，缺人话导语，需整体重写；它是自举样例，也是活文档。
-6. **`examples/ui-taste/skill-ir.json` 被脚本整体重格式化过**，内容正确但 diff 偏大。
-7. **本机 `bun` 不在 PATH**，项目脚本一律用 `node`；不要在 shell 里内联带反斜杠或反引号的脚本，改 JSON 请用独立 `.mjs` 文件（历史上曾因此写坏数据并引入语法错误）。
+5. **v1.0 样例已移到 `test/fixtures/v1.0/` 与 PaintSkills-Atlas，原样冻结**（`design-taste-frontend/live-case.json` 只裁过体积，形状未动）；W5 会按 v1.1 重写。
+6. **本机 `bun` 不在 PATH**，项目脚本一律用 `node`；不要在 shell 里内联带反斜杠或反引号的脚本，改 JSON 请用独立 `.mjs` 文件（历史上曾因此写坏数据并引入语法错误）。
 
 ## 7. 进度
 
@@ -193,3 +197,44 @@ M2 候选与依赖：
 | 内建术语表放独立 JSON，不放代码里 | 渲染层与校验层是两份消费者，任何一份手抄都会漂移 |
 | 术语检查只覆盖内建表之外的词 | 内建词渲染层一定会解释，重复检查只会产生噪音 |
 | design 只做补充材料 | 旧 design 回答"是什么、怎么装"，本工具回答"怎么运转"，问题不同 |
+| v1.1 的「必填」只在 `schema_version` 为 `"1.1"` 时生效 | 现有 v1.0 文件一个字节都不能改；必填与兼容只能靠条件表达两全 |
+| live-case schema 的 v1.0 必填从 5 个放宽到只剩 `schema_version` | 旧 schema 要求的 `title` / `lead` / `meta_cards` / `subtabs` 在 3 份真实样例里有 2 份没有；过严的 schema 没人能用，手写的校验器才是真正的闸门 |
+
+## 10. v1.1 契约与拆仓定案（2026-12-16 定案，2026-12-17 落 schema）
+
+总控计划在另一个仓 `paintskills-upgrade-plan`（不随本仓发布），契约正文见其 `01-contract-v1.1.md`。本节只记结论。
+
+### 10.1 IR / LiveCase v1.1 要点
+
+| 主题 | 定案 |
+| --- | --- |
+| 能力原型 | `meta.archetype` 七选一：`taste_filter` / `template_pack` / `skill_suite` / `media_gen` / `audit_critique` / `tool_bridge` / `facilitator`；v1.1 必填，决定页面强化哪一块 |
+| 领域分类 | `meta.category`：前 11 个取值对齐 design 站的 11 个分组，另有 6 个通用工程 / 效率类 |
+| 五维速判 | `verdict`：硬核度、上下文负担、开箱门槛三组档位枚举，加一句话亮点、一句话注意、是否只读；v1.1 必填，每个档位必须有扫描事实或原文依据，禁止主观打分 |
+| 规则分级 | `catalog[].items[].level`：`redline` / `checked` / `required` / `advice`；关键规则补 `do_dont` 正反例 |
+| 模板图鉴 | `presets`：`theme_swatches` / `layout_wireframe` / `subskill_matrix` 三种；原型为 `template_pack` 或 `skill_suite` 时必填；超过 12 项另出独立 `templates.html` |
+| 统一实战 | `live-case.json` 收敛为 `cases[]`，`kind` 六选一决定舞台；`assets_mode` 为 `external` 时解除 3 案例上限并外置资源 |
+| 兼容 | 全部新增字段对 v1.0 可选；`schema_version` 允许 `"1.0"` 与 `"1.1"`；v1.1 的必填用 `if / then` 表达，只在 `"1.1"` 时生效 |
+
+Schema 位置不变：`schemas/skill-ir.schema.json`、`schemas/live-case.schema.json`（draft 2020-12）。现有 8 个样例原样通过。校验逻辑仍由 `src/validator.mjs` 手写实现，schema 是它的对照物，不参与运行时。
+
+### 10.2 方案 A 拆仓
+
+- `PaintSkills` 瘦身为「Skill 本体 + 零依赖编译器」，只留 2 个轻量样例，体积 < 1 MB。
+- 外部案例、实战包与画廊站迁入新仓 `PaintSkills-Atlas`，通过消费 `paintskills` CLI 编译发布。
+
+### 10.3 design-skills 混合路由清单
+
+`design-skills/data/paintskills-manifest.json` 由 `paintskills build-batch` 自动产出：键为 design 的 `skill.id`，值为独立页地址、模板页地址、原型、案例数、模板数、亮点与更新日期。命中的技能在原详情页的位置嵌入独立页（同源 iframe，站内地址 `#<group>/<id>[/<tab>]`），未命中的回退站内详情页，随时可发布、零死链。
+
+## 11. v1.1 变更摘要（2026-12-17 → 2026-12-21，`upgrade/v1.1`）
+
+`package.json` 随本分支升到 1.1.0。对外可见的变化：
+
+- **IR / LiveCase v1.1**（第 10.1 节）：`archetype` 与速判 `verdict`、规则分级 `level`（红线 / 机检 / 必做 / 建议）与「别这么做 / 正确做法」、`cases[]` 多案例与六种案例舞台、`presets` v1.1、环境开关、披露块；v1.0 文件仍能校验与渲染。
+- **校验器 G1–G7**：v1.0 的 G1–G6 升级到 v1.1 字段（速判交叉校验、证据行号与引文、章节覆盖含预设、值级预设、路径安全），新增 G7 规则册完整性——结论条计数句与规则册不符报错，标题是禁令却不是红线告警；`validate --audit-rules` 按需列出没被任何卡引用的硬规则行，和引用了一句禁令却不是红线的短卡。
+- **渲染器**：首屏速判条与效果一瞥、规则页分级筛选、统一实战舞台（成果优先、对照稿卷帘、多案例与标签筛选）、模板图鉴页签（有预设时是第 6 个页签）、外置资源模式（`--assets-mode external`）、嵌入友好（`PaintCaseStage` / `PaintPresets` 挂载点）。
+- **CLI**：`scan` 产出证据包（`outline.json` / `coverage.json` / 原型打分 / 全文切片）；`build-batch` 批量编译并产出 manifest；`import-design`（`--source` 时由目标目录渲染原文条）；`gallery` 画廊首页。
+- **Skill 文档**：`skill/SKILL.md` 与 5 份参考手册按 v1.1 重写（`archetype-playbook.md`、`presets-guide.md`、`ir-fields.md`、`live-case-guide.md`、`ir-extraction.md`），`SKILL.md` 第 4b 节「自查五条」。
+- **拆仓**（第 10.2 节）：样例库与画廊站迁到 `PaintSkills-Atlas`，本仓只留两个 v1.1 自家样例。
+- **design-skills 接入**（第 10.3 节）：说明书嵌在站内，不整页跳转。

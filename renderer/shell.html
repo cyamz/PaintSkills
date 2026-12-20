@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{{TITLE}}</title>
+  <script>(function(){try{var t=localStorage.getItem("paintskills_theme");if(/^(paper|archify|blueprint|swiss)$/.test(t||""))document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
   <style>{{CSS}}</style>
 </head>
 <body>
@@ -38,18 +39,19 @@
 
     <div class="tab-bar-wrap">
       <nav class="tab-bar" role="tablist" aria-label="主功能标签页">
-        <button class="main-tab active" data-tab="tab-overview" role="tab" aria-selected="true" title="全景速读：它是什么、怎么用、产出什么">① 一眼看懂</button>
-        <button class="main-tab" data-tab="tab-flow" role="tab" aria-selected="false" title="交互流转：一步步看它如何处理你的请求">② 怎么运转</button>
-        <button class="main-tab" data-tab="tab-rules" role="tab" aria-selected="false" title="全量规则：它遵守的所有规则，可搜索">③ 规则清单</button>
-        <button class="main-tab" data-tab="tab-case" role="tab" aria-selected="false" title="实战表现：真实跑一次的例子和前后对比">④ 实际效果 <span class="tab-count" id="tabCaseCount"></span></button>
-        <button class="main-tab" data-tab="tab-disclosure" role="tab" aria-selected="false" title="透明交代：哪些是模拟的、哪些省略了、文件和阅读量构成">⑤ 哪些没验证</button>
+        <button class="main-tab active" id="tabbtn-overview" data-tab="tab-overview" role="tab" aria-selected="true" aria-controls="tab-overview" title="全景速读：它是什么、怎么用、产出什么">① 一眼看懂</button>
+        <button class="main-tab" id="tabbtn-flow" data-tab="tab-flow" role="tab" aria-selected="false" aria-controls="tab-flow" tabindex="-1" title="交互流转：一步步看它如何处理你的请求">② 怎么运转</button>
+        <button class="main-tab" id="tabbtn-rules" data-tab="tab-rules" role="tab" aria-selected="false" aria-controls="tab-rules" tabindex="-1" title="全量规则：它遵守的所有规则，可搜索">③ 规则清单</button>
+        <button class="main-tab" id="tabbtn-presets" data-tab="tab-presets" role="tab" aria-selected="false" aria-controls="tab-presets" tabindex="-1" title="模板图鉴：该 Skill 内置的模板与选项一览" hidden>模板图鉴 <span class="tab-count" id="tabPresetsCount"></span></button>
+        <button class="main-tab" id="tabbtn-case" data-tab="tab-case" role="tab" aria-selected="false" aria-controls="tab-case" tabindex="-1" title="实战表现：真实跑一次的例子">④ 实际效果 <span class="tab-count" id="tabCaseCount"></span></button>
+        <button class="main-tab" id="tabbtn-disclosure" data-tab="tab-disclosure" role="tab" aria-selected="false" aria-controls="tab-disclosure" tabindex="-1" title="透明交代：哪些是模拟的、哪些省略了、文件和阅读量构成">⑤ 哪些没验证</button>
       </nav>
     </div>
   </header>
 
   <main class="workspace">
     <!-- TAB ②: Interactive Flow Studio -->
-    <section class="tab-panel" id="tab-flow" role="tabpanel">
+    <section class="tab-panel" id="tab-flow" role="tabpanel" aria-labelledby="tabbtn-flow">
       <p class="flow-note" id="flowNote" hidden></p>
       <div class="card">
         <div class="flow-topbar">
@@ -72,6 +74,7 @@
 
           <div class="svg-canvas-col">
             <svg class="flow-svg" id="flowSvg" viewBox="0 0 760 400" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div class="np-pop" id="nodePop" hidden></div>
           </div>
 
           <div class="ipo-col ipo-col-right" id="outColumn"></div>
@@ -112,7 +115,10 @@
     </section>
 
     <!-- TAB ①: Panoramic Overview -->
-    <section class="tab-panel active" id="tab-overview" role="tabpanel">
+    <section class="tab-panel active" id="tab-overview" role="tabpanel" aria-labelledby="tabbtn-overview">
+      <div class="vd-strip" id="verdictStrip" hidden></div>
+      <div class="bb-bar" id="boundaryBar" hidden></div>
+      <div id="heroCard" hidden></div>
       <div class="source-strip" id="sourceStrip"></div>
       <div class="overview-grid">
         <article class="card ov-card">
@@ -123,9 +129,11 @@
             <span class="tag tag-accent">执行顺序</span>
             <ol class="how-list" id="ovHowList"></ol>
           </div>
+          <div class="sq-nav" id="suiteNav" hidden></div>
         </article>
         <article class="card ov-card">
           <div class="ov-head"><span class="ov-num">2</span><h2 style="font-size:15px;">怎么用才对</h2></div>
+          <div class="pf-list" id="preflight" hidden></div>
           <div class="ov-sub" id="ovWhenWrap" hidden>
             <span class="tag tag-ok">什么时候用</span>
             <ul class="when-list" id="ovWhenList"></ul>
@@ -157,25 +165,35 @@
           <blockquote class="quote" id="ovQuotes" hidden></blockquote>
         </article>
       </div>
+      <div class="rel-strip" id="relatedStrip" hidden></div>
     </section>
 
     <!-- TAB 3: Complete Rulebook -->
-    <section class="tab-panel" id="tab-rules" role="tabpanel">
+    <section class="tab-panel" id="tab-rules" role="tabpanel" aria-labelledby="tabbtn-rules">
       <div class="filter-bar">
-        <div class="sc-pills" id="ruleFilterPills"></div>
+        <div class="rule-filters">
+          <div class="sc-pills" id="ruleFilterPills"></div>
+          <div class="sc-pills" id="ruleLevelPills" hidden></div>
+        </div>
         <input class="search-input" id="ruleSearchInput" type="search" placeholder="搜索规则关键词..." />
       </div>
       <div class="rules-grid" id="rulesGrid"></div>
     </section>
 
+    <!-- TAB: Presets Gallery (only shown when IR.presets has items; host for the presets module) -->
+    <section class="tab-panel" id="tab-presets" role="tabpanel" aria-labelledby="tabbtn-presets">
+      <div id="presetsHost"></div>
+    </section>
+
     <!-- TAB 4: Optional Live Case Study -->
-    <section class="tab-panel" id="tab-case" role="tabpanel">
-      <div class="card case-mode-banner">
+    <section class="tab-panel" id="tab-case" role="tabpanel" aria-labelledby="tabbtn-case">
+      <div class="card case-mode-banner" id="caseOffBanner">
         <div>
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;">
             <strong style="font-size:14px;">实际效果 · 可选</strong>
             <span class="tag tag-accent">默认关闭，节省 AI 阅读量</span>
           </div>
+          <p style="font-size:12.5px;color:var(--ink-2);">实战案例默认不附，节省 AI 阅读量。需要时让 AI 以 <code>--with-case</code> 执行（Skill 工作流开关），或编译时加 <code>--case &lt;live-case.json&gt;</code>（CLI 参数）。</p>
           <p style="font-size:12.5px;color:var(--ink-2);">这一页只展示两种东西：<strong>附上了 <code>--case</code> 的真实案例</strong>，和页面顶部那份<strong>示例剧本</strong>（AI 写的场景，不是真实执行记录）。真实跑一次完整改造会消耗较多 AI 阅读量（Token），所以示例页面默认没有真实案例。</p>
         </div>
       </div>
@@ -249,7 +267,7 @@
     </section>
 
     <!-- TAB 5: Disclosure & Static Anatomy -->
-    <section class="tab-panel" id="tab-disclosure" role="tabpanel">
+    <section class="tab-panel" id="tab-disclosure" role="tabpanel" aria-labelledby="tabbtn-disclosure">
       <div class="two-col">
         <div class="card ov-card">
           <div class="ov-head"><span class="ov-num">1</span><h2 style="font-size:15px;">哪些是模拟的、哪些没展示</h2></div>
@@ -275,7 +293,7 @@
   <aside class="source-drawer" id="sourceDrawer" aria-label="源码检查器">
     <div class="drawer-head">
       <div>
-        <div class="mono" style="font-size:11px;color:var(--accent);" id="drawerFile">SKILL.md</div>
+        <div class="mono" style="font-size:11px;color:var(--accent-ink);" id="drawerFile">SKILL.md</div>
         <strong id="drawerTitle" style="font-size:14px;">源码片段</strong>
       </div>
       <button class="btn" id="drawerClose">✕ 关闭</button>
@@ -289,7 +307,7 @@
   <aside class="source-drawer glossary-drawer" id="glossaryDrawer" aria-label="术语表">
     <div class="drawer-head">
       <div>
-        <div class="mono" style="font-size:11px;color:var(--accent);">看不懂的词</div>
+        <div class="mono" style="font-size:11px;color:var(--accent-ink);">看不懂的词</div>
         <strong style="font-size:14px;">术语表</strong>
       </div>
       <button class="btn" id="glossaryClose">✕ 关闭</button>

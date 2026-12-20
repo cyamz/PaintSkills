@@ -1,7 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://paintskills.dev/schemas/skill-ir.v1.json",
-  "title": "PaintSkills Core IR (v1.0)",
+  "title": "PaintSkills Core IR (v1.0 / v1.1)",
+  "description": "v1.1 adds optional fields: meta.archetype / category, verdict, rule level + do_dont, presets, related objects. A v1.0 file must keep validating unchanged, so every new field is optional at the top level; the fields the contract calls 'v1.1 required' are enforced only when schema_version is \"1.1\" (see allOf at the bottom). The hand-written validator (src/validator.mjs) mirrors this file and remains the fail-closed gate.",
   "type": "object",
   "required": [
     "schema_version",
@@ -16,7 +17,10 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "1.0"
+      "enum": [
+        "1.0",
+        "1.1"
+      ]
     },
     "theme_default": {
       "enum": [
@@ -74,7 +78,8 @@
             },
             "full": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "description": "Estimated tokens for reading everything. validator G1 derives the verdict.token_cost tier from it: light < 2500, medium 2500-8000, heavy > 8000."
             }
           }
         },
@@ -128,8 +133,30 @@
         },
         "snapshot_date": {
           "type": "string"
+        },
+        "design_id": {
+          "type": "string",
+          "description": "v1.1. The skill id used by the design-skills site (design/data/skills.js `skill.id`). Set by design-import / build-batch; it is the key of paintskills-manifest.json."
+        },
+        "category": {
+          "$ref": "#/$defs/category"
+        },
+        "archetype": {
+          "$ref": "#/$defs/archetype"
+        },
+        "secondary_archetypes": {
+          "type": "array",
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/archetype"
+          },
+          "description": "v1.1. Other archetypes this Skill partly matches. The page only specialises on the primary archetype."
         }
       }
+    },
+    "verdict": {
+      "$ref": "#/$defs/verdict"
     },
     "env_toggles": {
       "type": "array",
@@ -256,24 +283,7 @@
                 }
               },
               "source_ref": {
-                "type": "object",
-                "required": [
-                  "file",
-                  "lines"
-                ],
-                "properties": {
-                  "file": {
-                    "type": "string"
-                  },
-                  "lines": {
-                    "type": "array",
-                    "minItems": 2,
-                    "maxItems": 2,
-                    "items": {
-                      "type": "integer"
-                    }
-                  }
-                }
+                "$ref": "#/$defs/sourceRef"
               }
             }
           }
@@ -397,7 +407,31 @@
       "type": "object"
     },
     "catalog": {
-      "type": "array"
+      "type": "array",
+      "description": "Rule groups. Each group: group_id / group_title / short_title / items[].",
+      "items": {
+        "type": "object",
+        "properties": {
+          "group_id": {
+            "type": "string"
+          },
+          "group_title": {
+            "type": "string"
+          },
+          "short_title": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/catalogItem"
+            }
+          }
+        }
+      }
+    },
+    "presets": {
+      "$ref": "#/$defs/presets"
     },
     "disclosure": {
       "type": "object",
@@ -433,8 +467,9 @@
     },
     "related": {
       "type": "array",
+      "description": "v1.0: strings (owner/repo@skill slugs). v1.1: strings or objects {id, name, note, href}; build-batch fills href for in-site links.",
       "items": {
-        "type": "string"
+        "$ref": "#/$defs/relatedEntry"
       }
     },
     "forks": {
@@ -469,5 +504,632 @@
         }
       }
     }
-  }
+  },
+  "$defs": {
+    "archetype": {
+      "enum": [
+        "taste_filter",
+        "template_pack",
+        "skill_suite",
+        "media_gen",
+        "audit_critique",
+        "tool_bridge",
+        "facilitator"
+      ],
+      "description": "The Skill's primary capability archetype (7 values). Decides what the page emphasises: taste_filter 审美滤镜 / template_pack 多模板库 / skill_suite 套件总纲 / media_gen 图像视频生成 / audit_critique 评审诊断 / tool_bridge 工具流桥接 / facilitator 访谈引导."
+    },
+    "category": {
+      "enum": [
+        "taste",
+        "web",
+        "mobile",
+        "systems",
+        "typecolor",
+        "brand",
+        "print",
+        "image",
+        "motion",
+        "critique",
+        "tools",
+        "coding",
+        "data",
+        "workflow",
+        "writing",
+        "automation",
+        "other"
+      ],
+      "description": "Domain category. The first 11 values mirror the design-skills site groups; the rest are generic engineering / productivity domains for PaintSkills-Atlas."
+    },
+    "rigorTier": {
+      "enum": [
+        "principles_only",
+        "structured_rules",
+        "script_checked",
+        "verified_loop"
+      ],
+      "description": "How rigorous the Skill is: principles_only 纯原则建议 / structured_rules 结构化硬标准 / script_checked 含自动检查脚本 / verified_loop 含脚本或真渲染自检闭环."
+    },
+    "tokenTier": {
+      "enum": [
+        "light",
+        "medium",
+        "heavy"
+      ],
+      "description": "Derived from meta.token_budget.full: light < 2500, medium 2500-8000, heavy > 8000."
+    },
+    "setupTier": {
+      "enum": [
+        "zero_dep",
+        "local_script",
+        "script_or_browser",
+        "external_service"
+      ],
+      "description": "zero_dep 纯 Prompt 零外部依赖 / local_script 需本地脚本 / script_or_browser 含浏览器或媒体引擎 / external_service 需外部 API Key、MCP 或第三方服务."
+    },
+    "ruleLevel": {
+      "enum": [
+        "redline",
+        "checked",
+        "required",
+        "advice"
+      ],
+      "description": "redline 红线禁令（原文明确使用 NEVER / MUST NOT / 严禁 / 底线）/ checked 脚本或工具自动机检项 / required 必做步骤或硬门槛 / advice 审美建议（默认）."
+    },
+    "presetsKind": {
+      "enum": [
+        "theme_swatches",
+        "layout_wireframe",
+        "subskill_matrix"
+      ],
+      "description": "theme_swatches 色板 / 主题 / 排版预设 / layout_wireframe 海报、封面、版式模板 / subskill_matrix 套件子命令矩阵."
+    },
+    "hexColor": {
+      "type": "string",
+      "pattern": "^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+      "description": "HEX colour taken from the target Skill's own files; never invented."
+    },
+    "sourceRef": {
+      "type": "object",
+      "required": [
+        "file",
+        "lines"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path relative to the scanned Skill directory."
+        },
+        "lines": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "[start, end], 1-based inclusive. Copy them from outline.json; never estimate."
+        },
+        "heading": {
+          "type": "string",
+          "description": "Optional heading text that must sit inside lines (checked by validator G2 against outline.json)."
+        },
+        "quote": {
+          "type": "string",
+          "description": "Optional short verbatim excerpt that must sit inside lines (checked only when the full text is available)."
+        }
+      }
+    },
+    "catalogItem": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string",
+          "description": "v1.0 free-form label, kept for compatibility. v1.1 pages fill level instead."
+        },
+        "summary": {
+          "type": "string"
+        },
+        "level": {
+          "$ref": "#/$defs/ruleLevel"
+        },
+        "do_dont": {
+          "type": "object",
+          "required": [
+            "dont",
+            "do"
+          ],
+          "properties": {
+            "dont": {
+              "type": "string",
+              "description": "One concrete example of the wrong way."
+            },
+            "do": {
+              "type": "string",
+              "description": "One concrete example of the right way."
+            }
+          }
+        },
+        "source_ref": {
+          "$ref": "#/$defs/sourceRef"
+        }
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "description": "v1.1 required. Five-dimension quality strip for the first screen. Every tier must be backed by a scan fact or a line of the source; no invented scores.",
+      "required": [
+        "rigor",
+        "token_cost",
+        "setup",
+        "highlight",
+        "caveat",
+        "read_only"
+      ],
+      "properties": {
+        "rigor": {
+          "type": "object",
+          "required": [
+            "tier",
+            "label",
+            "evidence"
+          ],
+          "properties": {
+            "tier": {
+              "$ref": "#/$defs/rigorTier"
+            },
+            "label": {
+              "type": "string",
+              "description": "Short human label, e.g. 带机检脚本与浏览器闭环."
+            },
+            "evidence": {
+              "type": "string",
+              "description": "The facts behind the tier (script count, rule count, redlines)."
+            }
+          }
+        },
+        "token_cost": {
+          "type": "object",
+          "required": [
+            "tier",
+            "label",
+            "note"
+          ],
+          "properties": {
+            "tier": {
+              "$ref": "#/$defs/tokenTier"
+            },
+            "label": {
+              "type": "string",
+              "description": "e.g. 入口轻 · 全量偏重."
+            },
+            "note": {
+              "type": "string",
+              "description": "e.g. 常驻仅 420 tok；触发后按需读完参考约 7,800 tok."
+            }
+          }
+        },
+        "setup": {
+          "type": "object",
+          "required": [
+            "tier",
+            "label",
+            "requires"
+          ],
+          "properties": {
+            "tier": {
+              "$ref": "#/$defs/setupTier"
+            },
+            "label": {
+              "type": "string"
+            },
+            "requires": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "What must be installed or configured, e.g. Node.js 18+."
+            }
+          }
+        },
+        "highlight": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "One sentence: the single best reason to use this Skill. Budget: 42 CJK characters."
+        },
+        "caveat": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "One honest sentence: a real limitation, or when not to use it. Budget: 42 CJK characters."
+        },
+        "read_only": {
+          "type": "boolean",
+          "description": "true when the Skill never modifies the user's files (reviews, interviews, generators only). Mandatory and prominent for audit_critique."
+        }
+      }
+    },
+    "presets": {
+      "type": "object",
+      "description": "v1.1. Required when meta.archetype is template_pack or skill_suite; optional elsewhere. A visual catalogue of the Skill's own themes / layouts / sub-commands.",
+      "required": [
+        "kind",
+        "items"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/presetsKind"
+        },
+        "tab_label": {
+          "type": "string",
+          "description": "Tab title, e.g. 模板图鉴 / 子命令矩阵."
+        },
+        "intro": {
+          "type": "string"
+        },
+        "standalone_threshold": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 12,
+          "description": "When items.length exceeds this number the builder also emits a standalone templates.html."
+        },
+        "filter_groups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Filter labels in display order (for sub-skill matrices: the order people use them, not alphabetical)."
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/presetItem"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "theme_swatches"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "swatches"
+                      ],
+                      "properties": {
+                        "swatches": {
+                          "type": "array",
+                          "minItems": 1
+                        }
+                      }
+                    },
+                    {
+                      "required": [
+                        "preview_tokens"
+                      ],
+                      "properties": {
+                        "preview_tokens": {
+                          "type": "object"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "layout_wireframe"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "thumb"
+                      ],
+                      "properties": {
+                        "thumb": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    },
+                    {
+                      "required": [
+                        "wireframe"
+                      ],
+                      "properties": {
+                        "wireframe": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "subskill_matrix"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "command"
+                      ],
+                      "properties": {
+                        "command": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    },
+                    {
+                      "required": [
+                        "summary"
+                      ],
+                      "properties": {
+                        "summary": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "presetItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "summary"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "group": {
+          "type": "string",
+          "description": "One of presets.filter_groups."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "description": "One plain sentence: what it is and when to pick it."
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "swatches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hexColor"
+          }
+        },
+        "preview_tokens": {
+          "type": "object",
+          "description": "Design tokens used to render a miniature UI sample inside the card. All colours must come from the target Skill.",
+          "properties": {
+            "bg": {
+              "$ref": "#/$defs/hexColor"
+            },
+            "surface": {
+              "$ref": "#/$defs/hexColor"
+            },
+            "ink": {
+              "$ref": "#/$defs/hexColor"
+            },
+            "muted": {
+              "$ref": "#/$defs/hexColor"
+            },
+            "accent": {
+              "$ref": "#/$defs/hexColor"
+            },
+            "border": {
+              "$ref": "#/$defs/hexColor"
+            },
+            "radius": {
+              "type": "string",
+              "description": "CSS border-radius value, e.g. 2px."
+            }
+          }
+        },
+        "thumb": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Relative path to a real sample image (external assets mode copies it), or null."
+        },
+        "wireframe": {
+          "enum": [
+            "split_hero",
+            "editorial_grid",
+            "poster_center",
+            "cards_3col",
+            "timeline",
+            "matrix",
+            null
+          ],
+          "description": "Controlled wireframe id used when there is no thumb, or null."
+        },
+        "command": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Sub-skill command, e.g. /impeccable critique (subskill_matrix), or null."
+        },
+        "standalone_usable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether the sub-skill can be used on its own (可单用) or should be chained (建议串联)."
+        },
+        "href": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Link to this sub-skill's own PaintSkills page when one exists, or null."
+        },
+        "case_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "id of the live case that was produced with this preset, or null."
+        },
+        "prompt_tpl": {
+          "type": "string",
+          "description": "A natural, copy-ready one-sentence request that selects this preset."
+        },
+        "source_ref": {
+          "$ref": "#/$defs/sourceRef"
+        }
+      }
+    },
+    "relatedEntry": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "required": [
+            "id",
+            "name"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "href": {
+              "type": "string",
+              "description": "In-site link filled by build-batch, e.g. ../pbakaus-impeccable-impeccable/index.html."
+            }
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": "1.1"
+          }
+        },
+        "required": [
+          "schema_version"
+        ]
+      },
+      "then": {
+        "required": [
+          "verdict"
+        ],
+        "properties": {
+          "meta": {
+            "required": [
+              "archetype"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": "1.1"
+          },
+          "meta": {
+            "required": [
+              "archetype"
+            ],
+            "properties": {
+              "archetype": {
+                "enum": [
+                  "template_pack",
+                  "skill_suite"
+                ]
+              }
+            }
+          }
+        },
+        "required": [
+          "schema_version",
+          "meta"
+        ]
+      },
+      "then": {
+        "required": [
+          "presets"
+        ]
+      }
+    }
+  ]
 }

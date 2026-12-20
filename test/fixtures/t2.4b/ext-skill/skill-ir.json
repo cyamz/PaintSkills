@@ -1,0 +1,574 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "ext-demo",
+    "design_id": "ext-demo-design",
+    "name": "外置资源演示 Skill",
+    "slug": "demo@ext",
+    "tagline": "用于验证 external 编译模式的迷你图像生成技能样例",
+    "category": "image",
+    "archetype": "media_gen",
+    "token_budget": {
+      "entry": 180,
+      "full": 1600
+    },
+    "permissions": [
+      "read_fs"
+    ]
+  },
+  "env_toggles": [
+    {
+      "id": "with_case",
+      "label": "附带实战表现 (--with-case)",
+      "default": false,
+      "hint": "开启后展示真实生成产物与提示词拆解。"
+    }
+  ],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_scan",
+        "stage": "process",
+        "kind": "script",
+        "label": "读取需求",
+        "rules_preview": [
+          "核对素材清单"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": null
+      },
+      {
+        "id": "n_gen",
+        "stage": "process",
+        "kind": "llm",
+        "label": "按预设生成",
+        "rules_preview": [
+          "锁定风格预设"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": null
+      },
+      {
+        "id": "n_check",
+        "stage": "process",
+        "kind": "script",
+        "label": "产物核验",
+        "rules_preview": [
+          "尺寸与对比度"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": null
+      },
+      {
+        "id": "n_out",
+        "stage": "process",
+        "kind": "script",
+        "label": "交付成片",
+        "rules_preview": [
+          "写出文件"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": null
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "n_scan",
+        "to": "n_gen"
+      },
+      {
+        "id": "e2",
+        "from": "n_gen",
+        "to": "n_check"
+      },
+      {
+        "id": "e3",
+        "from": "n_check",
+        "to": "n_out"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit",
+        "title": "按预设生成一张演示图 (命中)",
+        "action_tag": "scan → generate → deliver",
+        "outcome": "hit",
+        "prompt": "用风格预设 01 生成一张克制的演示封面图",
+        "context_files": [],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_scan",
+            "edge": null,
+            "action": "核对需求与素材",
+            "detail": "确认风格预设编号与输出尺寸。"
+          },
+          {
+            "node": "n_gen",
+            "edge": "e1",
+            "action": "按预设生成",
+            "detail": "锁定色板与留白节奏后出图。"
+          },
+          {
+            "node": "n_check",
+            "edge": "e2",
+            "action": "核验产物",
+            "detail": "检查尺寸与对比度是否达标。"
+          },
+          {
+            "node": "n_out",
+            "edge": "e3",
+            "action": "交付成片",
+            "detail": "写出文件并附提示词拆解。"
+          }
+        ]
+      },
+      {
+        "id": "sc_miss",
+        "title": "要求生成无关代码 (不触发)",
+        "action_tag": "未触发 · 旁路放行",
+        "outcome": "miss",
+        "prompt": "帮我把这个仓库的依赖关系图画成交互架构图",
+        "context_files": [],
+        "reject_short": "非图像生成需求 · 不触发",
+        "reject_reason": "目标请求与图像生成无关，超出本 Skill 作用域；建议改用架构图工具。",
+        "steps": [
+          {
+            "node": "n_scan",
+            "edge": null,
+            "action": "入口作用域判定",
+            "detail": "检测到请求不是图像生成任务。"
+          },
+          {
+            "node": "n_scan",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "触发未命中拦截盾牌 → 旁路放行",
+            "detail": "不强行套用模板。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "Skill 未触发",
+          "title": "旁路放行 · 避免误用"
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "这是一份用于验证外置资源编译的迷你图像生成说明：先锁风格，再核验，最后交付成片。",
+    "what_it_does": [
+      {
+        "title": "按预设出图",
+        "body": "从 13 套风格预设里选一套，锁定色板与留白节奏后生成成片。"
+      }
+    ],
+    "how_to_use": {
+      "inputs": [],
+      "prompts": [
+        "在模板图鉴里挑一套风格，把提示词模板填上你的主题。"
+      ],
+      "usage_note": ""
+    },
+    "quality_and_output": {
+      "deliverables": [
+        "每张成片都会过一遍尺寸与对比度核验，失败就重出。"
+      ],
+      "quality_levers": []
+    }
+  },
+  "catalog": [
+    {
+      "group_id": "rules",
+      "group_title": "生成红线与步骤",
+      "short_title": "生成规则",
+      "items": [
+        {
+          "code": "R-01",
+          "title": "先锁预设再出图",
+          "severity": "gate",
+          "summary": "生成前必须声明使用的风格预设编号，禁止凭感觉自由发挥。"
+        },
+        {
+          "code": "R-02",
+          "title": "产物必须过核验",
+          "severity": "gate",
+          "summary": "成片尺寸与对比度不达标时重出，不许把未核验的图交付给用户。"
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "预设",
+      "plain": "提前定好的风格组合：色板、字体与留白节奏，选中即可复用。"
+    }
+  ],
+  "presets": {
+    "kind": "theme_swatches",
+    "tab_label": "风格图鉴",
+    "intro": "内置 13 套开箱即用的生成风格，点选任意预设即可复制对应提示词模板。",
+    "filter_groups": [
+      "全部",
+      "浅色印刷",
+      "深色科技"
+    ],
+    "items": [
+      {
+        "id": "style-01",
+        "name": "风格预设 1",
+        "group": "深色科技",
+        "summary": "第 1 套开箱即用的生成风格：统一底面、克制强调色与稳定的留白节奏。",
+        "tags": [
+          "浅色",
+          "演示"
+        ],
+        "swatches": [
+          "#F8FAFC",
+          "#FFFFFF",
+          "#0F172A",
+          "#EA580C"
+        ],
+        "thumb": null,
+        "command": null,
+        "standalone_usable": true,
+        "href": null,
+        "case_id": null,
+        "prompt_tpl": "请用风格预设 1 为我生成一张克制的演示图。"
+      },
+      {
+        "id": "style-02",
+        "name": "风格预设 2",
+        "group": "浅色印刷",
+        "summary": "第 2 套开箱即用的生成风格：统一底面、克制强调色与稳定的留白节奏。",
+        "tags": [
+          "深色",
+          "演示"
+        ],
+        "swatches": [
+          "#F8FAFC",
+          "#FFFFFF",
+          "#0F172A",
+          "#EA580C"
+        ],
+        "thumb": null,
+        "command": null,
+        "standalone_usable": true,
+        "href": null,
+        "case_id": null,
+        "prompt_tpl": "请用风格预设 2 为我生成一张克制的演示图。"
+      },
+      {
+        "id": "style-03",
+        "name": "风格预设 3",
+        "group": "深色科技",
+        "summary": "第 3 套开箱即用的生成风格：统一底面、克制强调色与稳定的留白节奏。",
+        "tags": [
+          "浅色",
+          "演示"
+        ],
+        "swatches": [
+          "#F8FAFC",
+          "#FFFFFF",
+          "#0F172A",
+          "#EA580C"
+        ],
+        "thumb": null,
+        "command": null,
+        "standalone_usable": true,
+        "href": null,
+        "case_id": null,
+        "prompt_tpl": "请用风格预设 3 为我生成一张克制的演示图。"
+      },
+      {
+        "id": "style-04",
+        "name": "风格预设 4",
+        "group": "浅色印刷",
+        "summary": "第 4 套开箱即用的生成风格：统一底面、克制强调色与稳定的留白节奏。",
+        "tags": [
+          "深色",
+          "演示"
+        ],
+        "swatches": [
+          "#F8FAFC",
+          "#FFFFFF",
+          "#0F172A",
+          "#EA580C"
+        ],
+        "thumb": null,
+        "command": null,
+        "standalone_usable": true,
+        "href": null,
+        "case_id": null,
+        "prompt_tpl": "请用风格预设 4 为我生成一张克制的演示图。"
+      },
+      {
+        "id": "style-05",
+        "name": "风格预设 5",
+        "group": "深色科技",
+        "summary": "第 5 套开箱即用的生成风格：统一底面、克制强调色与稳定的留白节奏。",
+        "tags": [
+          "浅色",
+          "演示"
+        ],
+        "swatches": [
+          "#F8FAFC",
+          "#FFFFFF",
+          "#0F172A",
+          "#EA580C"
+        ],
+        "thumb": null,
+        "command": null,
+        "standalone_usable": true,
+        "href": null,
+        "case_id": null,
+        "prompt_tpl": "请用风格预设 5 为我生成一张克制的演示图。"
+      },
+      {
+        "id": "style-06",
+        "name": "风格预设 6",
+        "group": "浅色印刷",
+        "summary": "第 6 套开箱即用的生成风格：统一底面、克制强调色与稳定的留白节奏。",
+        "tags": [
+          "深色",
+          "演示"
+        ],
+        "swatches": [
+          "#F8FAFC",
+          "#FFFFFF",
+          "#0F172A",
+          "#EA580C"
+        ],
+        "thumb": null,
+        "command": null,
+        "standalone_usable": true,
+        "href": null,
+        "case_id": null,
+        "prompt_tpl": "请用风格预设 6 为我生成一张克制的演示图。"
+      },
+      {
+        "id": "style-07",
+        "name": "风格预设 7",
+        "group": "深色科技",
+        "summary": "第 7 套开箱即用的生成风格：统一底面、克制强调色与稳定的留白节奏。",
+        "tags": [
+          "浅色",
+          "演示"
+        ],
+        "swatches": [
+          "#F8FAFC",
+          "#FFFFFF",
+          "#0F172A",
+          "#EA580C"
+        ],
+        "thumb": null,
+        "command": null,
+        "standalone_usable": true,
+        "href": null,
+        "case_id": null,
+        "prompt_tpl": "请用风格预设 7 为我生成一张克制的演示图。"
+      },
+      {
+        "id": "style-08",
+        "name": "风格预设 8",
+        "group": "浅色印刷",
+        "summary": "第 8 套开箱即用的生成风格：统一底面、克制强调色与稳定的留白节奏。",
+        "tags": [
+          "深色",
+          "演示"
+        ],
+        "swatches": [
+          "#F8FAFC",
+          "#FFFFFF",
+          "#0F172A",
+          "#EA580C"
+        ],
+        "thumb": null,
+        "command": null,
+        "standalone_usable": true,
+        "href": null,
+        "case_id": null,
+        "prompt_tpl": "请用风格预设 8 为我生成一张克制的演示图。"
+      },
+      {
+        "id": "style-09",
+        "name": "风格预设 9",
+        "group": "深色科技",
+        "summary": "第 9 套开箱即用的生成风格：统一底面、克制强调色与稳定的留白节奏。",
+        "tags": [
+          "浅色",
+          "演示"
+        ],
+        "swatches": [
+          "#F8FAFC",
+          "#FFFFFF",
+          "#0F172A",
+          "#EA580C"
+        ],
+        "thumb": null,
+        "command": null,
+        "standalone_usable": true,
+        "href": null,
+        "case_id": null,
+        "prompt_tpl": "请用风格预设 9 为我生成一张克制的演示图。"
+      },
+      {
+        "id": "style-10",
+        "name": "风格预设 10",
+        "group": "浅色印刷",
+        "summary": "第 10 套开箱即用的生成风格：统一底面、克制强调色与稳定的留白节奏。",
+        "tags": [
+          "深色",
+          "演示"
+        ],
+        "swatches": [
+          "#F8FAFC",
+          "#FFFFFF",
+          "#0F172A",
+          "#EA580C"
+        ],
+        "thumb": null,
+        "command": null,
+        "standalone_usable": true,
+        "href": null,
+        "case_id": null,
+        "prompt_tpl": "请用风格预设 10 为我生成一张克制的演示图。"
+      },
+      {
+        "id": "style-11",
+        "name": "风格预设 11",
+        "group": "深色科技",
+        "summary": "第 11 套开箱即用的生成风格：统一底面、克制强调色与稳定的留白节奏。",
+        "tags": [
+          "浅色",
+          "演示"
+        ],
+        "swatches": [
+          "#F8FAFC",
+          "#FFFFFF",
+          "#0F172A",
+          "#EA580C"
+        ],
+        "thumb": null,
+        "command": null,
+        "standalone_usable": true,
+        "href": null,
+        "case_id": null,
+        "prompt_tpl": "请用风格预设 11 为我生成一张克制的演示图。"
+      },
+      {
+        "id": "style-12",
+        "name": "风格预设 12",
+        "group": "浅色印刷",
+        "summary": "第 12 套开箱即用的生成风格：统一底面、克制强调色与稳定的留白节奏。",
+        "tags": [
+          "深色",
+          "演示"
+        ],
+        "swatches": [
+          "#F8FAFC",
+          "#FFFFFF",
+          "#0F172A",
+          "#EA580C"
+        ],
+        "thumb": null,
+        "command": null,
+        "standalone_usable": true,
+        "href": null,
+        "case_id": null,
+        "prompt_tpl": "请用风格预设 12 为我生成一张克制的演示图。"
+      },
+      {
+        "id": "style-13",
+        "name": "风格预设 13",
+        "group": "深色科技",
+        "summary": "第 13 套开箱即用的生成风格：统一底面、克制强调色与稳定的留白节奏。",
+        "tags": [
+          "浅色",
+          "演示"
+        ],
+        "swatches": [
+          "#F8FAFC",
+          "#FFFFFF",
+          "#0F172A",
+          "#EA580C"
+        ],
+        "thumb": null,
+        "command": null,
+        "standalone_usable": true,
+        "href": null,
+        "case_id": null,
+        "prompt_tpl": "请用风格预设 13 为我生成一张克制的演示图。"
+      }
+    ]
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "script_checked",
+      "label": "带产物核验脚本",
+      "evidence": "出图后用尺寸与对比度脚本核验，13 套预设全部走同一核验清单。"
+    },
+    "token_cost": {
+      "tier": "light",
+      "label": "全程轻量",
+      "note": "常驻约 180 tok；按需读预设明细约 1600 tok。"
+    },
+    "setup": {
+      "tier": "local_script",
+      "label": "需本地脚本核验",
+      "requires": [
+        "Node.js 18+"
+      ]
+    },
+    "highlight": "13 套预设色板即选即用，产物先过核验脚本再交付。",
+    "caveat": "只覆盖静态图像生成，动效与多页幻灯片不在本 Skill 作用域内。",
+    "read_only": false
+  },
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "附带实战表现 (--with-case)",
+        "note": "在案例舞台中展示外置的成片与过程报告。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "真实外部生图引擎调用",
+        "where_documented": "本样例仅离线演示，不接外部引擎。"
+      }
+    ],
+    "live_case_status": "optional_attached"
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 1200,
+        "tokens": 180
+      },
+      {
+        "path": "references/styles.md",
+        "role": "reference",
+        "bytes": 800,
+        "tokens": 400
+      }
+    ]
+  }
+}

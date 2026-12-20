@@ -1,0 +1,1225 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "archify",
+  "meta": {
+    "id": "high-end-visual-design",
+    "name": "高端设计",
+    "tagline": "「高端视觉设计守则」——把高端设计公司的审美规矩装进 AI：先封杀廉价默认，再按工序做出一眼很贵的页面",
+    "archetype": "taste_filter",
+    "secondary_archetypes": [
+      "template_pack"
+    ],
+    "category": "taste",
+    "token_budget": {
+      "entry": 2661,
+      "full": 2661
+    },
+    "permissions": [
+      "read_fs"
+    ],
+    "tags": [
+      "高端视觉",
+      "品牌",
+      "质感"
+    ],
+    "summary": "高端视觉设计：用材质、留白与节奏营造「贵」的感觉，而不是靠装饰堆砌。",
+    "install": "npx skills add leonxlnx/taste-skill@high-end-visual-design -a pi --copy -y",
+    "url": "https://skills.sh/leonxlnx/taste-skill/high-end-visual-design",
+    "gh": "https://github.com/leonxlnx/taste-skill",
+    "owner": "leonxlnx/taste-skill",
+    "group": "taste",
+    "tier": "core",
+    "installs": 459000,
+    "installs_text": "459K",
+    "labels": [],
+    "source": "01-taste.json",
+    "snapshot_date": "2026-12-08",
+    "repo_url": "https://github.com/leonxlnx/taste-skill",
+    "design_id": "leonxlnx-taste-skill-high-end-visual-design"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "结构化硬标准 · 35 条规矩",
+      "evidence": "99 行单文件写死 35 条规则：13 条一票否决红线、13 条必做硬门槛、9 条审美建议；无脚本无自动检查（清单 0 个脚本）。"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "全量约 2.7k tokens",
+      "note": "入口与全量相同：整本规矩一次读入 2661 tokens，不分层加载。"
+    },
+    "setup": {
+      "tier": "zero_dep",
+      "label": "纯提示词 · 零依赖",
+      "requires": []
+    },
+    "highlight": "五类廉价默认逐条封死，按固定工序产出一眼很贵的页面",
+    "caveat": "后台表格类内部工具用不上这套流程，硬套会牺牲信息密度",
+    "read_only": true
+  },
+  "overview": {
+    "lead": "这个技能把一套高端设计公司的审美规矩装进 AI 脑子里：先禁掉所有显得廉价的默认做法，再按固定工序产出「贵」的网页代码。",
+    "what_it_does": [
+      {
+        "title": "封杀廉价默认",
+        "body": "字体、图标、边框阴影、布局、动效五类最常见的老手病，逐条点名禁止，碰一条即判不合格。"
+      },
+      {
+        "title": "先抽风格再动笔",
+        "body": "三套质感配三套版式，每次动笔前先选定一套新组合，保证两次产出不重样。"
+      },
+      {
+        "title": "手把手定工艺",
+        "body": "卡片怎么做出机械外壳般的层次、按钮怎么做出按压手感、导航怎么悬浮成胶囊，都给了具体做法。"
+      },
+      {
+        "title": "出码前自检",
+        "body": "十一项清单逐条对照，任何一条不过关都不许交付。"
+      }
+    ],
+    "how_it_works": [
+      "默想：按需求静默选定一套质感与一套版式",
+      "铺底：定背景质感、段落大留白和超大标题字号",
+      "造壳：所有大卡片用「双层外壳」工艺嵌套",
+      "编舞：接入自定义缓动曲线、错峰入场和按钮微交互",
+      "放行：对照出码清单逐条自检，通过才交付"
+    ],
+    "when_to_use": [
+      "做要见客户的官网、落地页、品牌站",
+      "想要一眼很贵的 SaaS 或 AI 产品界面",
+      "给模板感的初稿做整体视觉翻新"
+    ],
+    "not_for": [
+      "后台管理、数据表格这类靠信息密度吃饭的内部工具",
+      "只改一个按钮或一处文案的小修小补",
+      "客户已定了严格设计规范、必须照抄的项目"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "需求描述",
+          "desc": "做什么页面、给谁看、想传达什么气质",
+          "required": true
+        },
+        {
+          "name": "参考方向",
+          "desc": "说出你喜欢的产品或网站，帮助它在三套质感里对号入座",
+          "required": false
+        }
+      ],
+      "prompts": [
+        "按「高端视觉设计」守则给我的 AI 数据产品做官网首页，走深色科技感",
+        "用这套守则给我们的民宿品牌做落地页，走暖色杂志风"
+      ],
+      "usage_note": "它改的是 AI 写页面时的决策习惯：把整本规矩放进上下文即可，无需安装任何东西。"
+    },
+    "deps": "依赖：无脚本、外部 API 或 MCP；技能假定 Geist、Clash Display、PP Editorial New、Plus Jakarta Sans 等商用字体可用（案例实际以系统字体替代）；滚动入场依赖浏览器 IntersectionObserver。",
+    "quality_and_output": {
+      "deliverables": [
+        "一套避开了全部禁令的前端页面代码（React、Tailwind 或纯 HTML）",
+        "一套明确选定的质感与版式组合，两次产出不重样",
+        "带入场动效与悬停微交互的完整组件，而不是静态稿"
+      ],
+      "quality_levers": [
+        {
+          "factor": "抽到的质感与版式组合",
+          "impact": "组合不同成品气质完全不同；连用同一组合会立刻显得套路化"
+        },
+        {
+          "factor": "双层外壳是否做到每张卡片",
+          "impact": "做到才有硬件般的精致层次，偷懒就退回平面模板感"
+        },
+        {
+          "factor": "动效曲线是否全部自定义",
+          "impact": "默认匀速动画是最大的廉价感来源之一"
+        }
+      ]
+    },
+    "quotes": [
+      "You engineer $150k+ agency-level digital experiences, not just websites.",
+      "NEVER generate the exact same layout or aesthetic twice in a row.",
+      "The overall impression reads as \"$150k agency build\", not \"template with nice fonts\"."
+    ]
+  },
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "roll",
+        "label": "抽风格组合",
+        "sublabel": "静默掷骰，动笔前先定调",
+        "kind": "llm",
+        "stage": "input",
+        "order": 0,
+        "lane": 0,
+        "rules_preview": [
+          "1 套质感 + 1 套版式",
+          "两次产出不重样"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            21,
+            38
+          ],
+          "heading": "3. THE CREATIVE VARIANCE ENGINE"
+        }
+      },
+      {
+        "id": "veto",
+        "label": "先堵廉价默认",
+        "sublabel": "写一行，堵一行",
+        "kind": "filter",
+        "stage": "process",
+        "order": 1,
+        "lane": 0,
+        "rules_preview": [
+          "五类默认一票否决",
+          "字体图标边框布局动效"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            13,
+            20
+          ],
+          "heading": "2. THE \"ABSOLUTE ZERO\" DIRECTIVE (STRICT ANTI-PATTERNS)"
+        }
+      },
+      {
+        "id": "scaffold",
+        "label": "铺背景与留白",
+        "sublabel": "先定大面积，再谈细节",
+        "kind": "llm",
+        "stage": "process",
+        "order": 1,
+        "lane": 1,
+        "rules_preview": [
+          "段落留白翻倍",
+          "背景质感定调"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            50,
+            53
+          ]
+        }
+      },
+      {
+        "id": "bezel",
+        "label": "双层外壳造卡片",
+        "sublabel": "机械外壳般的层次感",
+        "kind": "llm",
+        "stage": "process",
+        "order": 2,
+        "lane": 0,
+        "rules_preview": [
+          "外壳包内芯",
+          "同心圆角递减"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            39,
+            53
+          ],
+          "heading": "4. HAPTIC MICRO-AESTHETICS (COMPONENT MASTERY)"
+        }
+      },
+      {
+        "id": "motion",
+        "label": "接入动效微交互",
+        "sublabel": "模拟真实世界的质量与弹性",
+        "kind": "llm",
+        "stage": "process",
+        "order": 3,
+        "lane": 0,
+        "rules_preview": [
+          "自定义缓动曲线",
+          "错峰入场"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            54,
+            71
+          ],
+          "heading": "5. MOTION CHOREOGRAPHY (FLUID DYNAMICS)"
+        }
+      },
+      {
+        "id": "checklist",
+        "label": "出码前对清单",
+        "sublabel": "最后一道过滤",
+        "kind": "gate",
+        "stage": "output",
+        "order": 4,
+        "lane": 0,
+        "rules_preview": [
+          "11 项逐条对照",
+          "不过关不交付"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            86,
+            99
+          ],
+          "heading": "8. PRE-OUTPUT CHECKLIST"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "roll",
+        "to": "veto",
+        "label": "过了禁令关"
+      },
+      {
+        "id": "e2",
+        "from": "roll",
+        "to": "scaffold",
+        "label": "定下基调"
+      },
+      {
+        "id": "e3",
+        "from": "veto",
+        "to": "bezel",
+        "label": ""
+      },
+      {
+        "id": "e4",
+        "from": "scaffold",
+        "to": "bezel",
+        "label": ""
+      },
+      {
+        "id": "e5",
+        "from": "bezel",
+        "to": "motion",
+        "label": "骨架完成"
+      },
+      {
+        "id": "e6",
+        "from": "motion",
+        "to": "checklist",
+        "label": "动效就位"
+      },
+      {
+        "id": "e7",
+        "from": "veto",
+        "to": "scaffold",
+        "label": "堵完再铺底"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "s_ai_dark",
+        "title": "给 AI 产品做深色官网首页",
+        "prompt": "给我的 AI 数据分析产品做一个官网首页，要一眼很贵的深色科技感。",
+        "context_files": [],
+        "outcome": "hit",
+        "action_tag": "出码",
+        "steps": [
+          {
+            "node": "roll",
+            "edge": null,
+            "action": "默想：抽签定调",
+            "detail": "科技类需求抽中「深空玻璃」质感，版式抽中「不对称便当格」。"
+          },
+          {
+            "node": "veto",
+            "edge": "e1",
+            "action": "先堵五类廉价默认",
+            "detail": "逐条避开禁用字体、禁用图标、灰边硬阴影、吸顶通栏导航、匀速动画。"
+          },
+          {
+            "node": "scaffold",
+            "edge": "e7",
+            "action": "铺背景与大留白",
+            "detail": "纯黑底铺紫翠双色光晕，段落上下留白拉到整屏级别，标题放到超大号。"
+          },
+          {
+            "node": "bezel",
+            "edge": "e4",
+            "action": "大卡片全部套双层外壳",
+            "detail": "外层浅壳加发丝描边，内层芯自带顶部高光，圆角同心递减。"
+          },
+          {
+            "node": "motion",
+            "edge": "e5",
+            "action": "接入动效编排",
+            "detail": "全站换自定义缓动曲线，导航悬浮成胶囊，主按钮做按压加内部小钮位移。"
+          },
+          {
+            "node": "checklist",
+            "edge": "e6",
+            "action": "对照清单放行",
+            "detail": "十一项逐条核验通过，交付像素级成码。"
+          }
+        ],
+        "output": {
+          "kind": "ui_preview",
+          "badge": "高端化重做",
+          "summary": "深黑玻璃质感配不对称便当格，手机端自动落成单列",
+          "before_label": "启用前",
+          "after_label": "启用后",
+          "before_title": "未启用守则的默认产出",
+          "before_desc": "大众字体、灰色细边框、深色硬阴影、匀称三栏卡片，加载即静止，一眼模板感。",
+          "preview_states": [
+            {
+              "label": "桌面首屏",
+              "title": "深空玻璃 · 不对称便当格",
+              "body": "纯黑底铺光晕，卡片双壳嵌套带发丝描边；大格小格错落，右上叠一枚全圆胶囊主按钮，箭头自带小圆底座。"
+            },
+            {
+              "label": "手机端折叠",
+              "title": "单列全宽 · 去旋转去叠层",
+              "body": "窄屏下全部落成单列：卡片全宽、间距放宽，入场改为依次浮现，触控目标不再互相遮挡。"
+            }
+          ],
+          "highlights": [
+            "0 个禁用字体与图标",
+            "每张卡片双层外壳",
+            "动效全部自定义缓动"
+          ]
+        }
+      },
+      {
+        "id": "s_stay_warm",
+        "title": "给民宿品牌做暖调落地页",
+        "prompt": "给我们的山间民宿品牌做一个落地页，气质要像高级旅行杂志。",
+        "context_files": [],
+        "outcome": "hit",
+        "action_tag": "出码",
+        "steps": [
+          {
+            "node": "roll",
+            "edge": null,
+            "action": "默想：抽签定调",
+            "detail": "生活类需求抽中「米白杂志」质感，版式抽中「编辑部分栏」。"
+          },
+          {
+            "node": "veto",
+            "edge": "e1",
+            "action": "先过一遍禁令清单",
+            "detail": "同一张禁令清单先堵一遍，防止顺手写出模板感。"
+          },
+          {
+            "node": "scaffold",
+            "edge": "e7",
+            "action": "铺纸感底与大留白",
+            "detail": "暖米白底加极淡噪点覆层，标题换高反差衬线体并放到超大号。"
+          },
+          {
+            "node": "bezel",
+            "edge": "e4",
+            "action": "图文卡全部套双层外壳",
+            "detail": "右半横滑卡片同样用外壳包芯，全站同一套工艺。"
+          },
+          {
+            "node": "motion",
+            "edge": "e5",
+            "action": "接入动效编排",
+            "detail": "横滑卡片加惯性，标题与卡片错峰浮现。"
+          },
+          {
+            "node": "checklist",
+            "edge": "e6",
+            "action": "对照清单放行",
+            "detail": "手机端单列回落检查通过后交付。"
+          }
+        ],
+        "output": {
+          "kind": "ui_preview",
+          "badge": "高端化重做",
+          "summary": "暖纸质感配编辑部分栏，衬线大标题压住右半交互区",
+          "before_label": "启用前",
+          "after_label": "启用后",
+          "before_title": "未启用守则的默认产出",
+          "before_desc": "白底灰框的均匀图文卡，无衬线粗标题，页面平贴无层次，滚动无任何反应。",
+          "preview_states": [
+            {
+              "label": "桌面首屏",
+              "title": "米白杂志 · 编辑部分栏",
+              "body": "左半超大衬线标题配眉标徽章，右半横向滑动的交互卡片；整页覆一层极淡噪点，像高级刊物的纸面。"
+            },
+            {
+              "label": "手机端折叠",
+              "title": "标题在上 · 卡片下流",
+              "body": "文字块置顶，交互内容转竖排续排并保留横滑手势；全宽单列，留白不打折。"
+            }
+          ],
+          "highlights": [
+            "纸感噪点覆层",
+            "衬线大标题配眉标",
+            "横滑卡片保留手势"
+          ]
+        }
+      },
+      {
+        "id": "s_admin_button",
+        "title": "改后台表单里的一个按钮",
+        "prompt": "帮我把公司内部后台表单页的一个提交按钮改成圆角，别的都不动。",
+        "context_files": [
+          "内部后台表单页的现有代码"
+        ],
+        "outcome": "miss",
+        "action_tag": "婉拒",
+        "reject_reason": "这是内部后台的小改动：整本守则的大留白、高级字体、入场动画会拖慢交付，还会毁掉后台需要的信息密度，按其定位不该触发。直接在现有规范内把按钮改圆角即可，成本几乎为零。",
+        "reject_short": "后台小改不适用，直接轻量修改",
+        "steps": [
+          {
+            "node": "roll",
+            "edge": null,
+            "action": "先判断任务性质",
+            "detail": "内部工具的小修小补，不在高端门面的射程内。"
+          },
+          {
+            "node": "roll",
+            "edge": "__reject__",
+            "action": "婉拒全套流程",
+            "detail": "十一项清单不适用，按现有规范给轻量改法。",
+            "is_reject": true
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "不接这单",
+          "title": "婉拒全套流程 · 给轻量改法"
+        }
+      }
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "positioning",
+      "group_title": "定位与总纲",
+      "short_title": "定位",
+      "items": [
+        {
+          "id": "r0",
+          "code": "R0",
+          "title": "定位是高价定制门面，不是普通网页",
+          "summary": "它的自我要求是十五万美元级机构的数字体验：产出要有实体般的质感、电影感的空间节奏和强迫症级的微交互。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              8,
+              12
+            ],
+            "heading": "1. Meta Information & Core Directive"
+          }
+        },
+        {
+          "id": "r6",
+          "code": "R6",
+          "title": "同一套外观绝不连用两次",
+          "summary": "绝不连续两次生成相同的布局或气质；每次都要换一套质感与版式的新组合，同时守住高端基调。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "上一单的布局原样复用",
+            "do": "每次换一套质感与版式的新组合"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              11,
+              11
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "absolute-zero",
+      "group_title": "绝对禁令 · 一票否决",
+      "short_title": "绝对禁令",
+      "items": [
+        {
+          "id": "r1",
+          "code": "R1",
+          "title": "禁用大众字体",
+          "summary": "Inter、Roboto、Arial、Open Sans、Helvetica 五个烂大街字体全部禁止；默认当成 Geist、Clash Display 这类高级字体可用。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "打开编辑器就用 Inter 或系统黑体开写",
+            "do": "换 Geist、Clash Display 这类有辨识度的高级字体"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              14,
+              15
+            ]
+          }
+        },
+        {
+          "id": "r2",
+          "code": "R2",
+          "title": "禁用粗壮描边的通用图标",
+          "summary": "常见的加粗线条图标库一律不用；只许用极细、精准的线条图标。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "随手放一套加粗描边的通用图标",
+            "do": "用极细线条的轻量图标，全站粗细统一"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              16,
+              16
+            ]
+          }
+        },
+        {
+          "id": "r3",
+          "code": "R3",
+          "title": "禁用灰边框与生硬阴影",
+          "summary": "通用的灰色 1 像素实线边框、又深又硬的投影都会让设计瞬间变廉价，全部禁止。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "灰色 1 像素边框配深色硬投影",
+            "do": "半透明发丝线加大范围扩散的软阴影"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              17,
+              17
+            ]
+          }
+        },
+        {
+          "id": "r4",
+          "code": "R4",
+          "title": "禁用吸顶通栏导航与匀称三栏",
+          "summary": "贴死顶部的通栏吸顶导航、没有大留白呼吸的对称三栏网格，都是被点名的廉价布局。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "通栏吸顶导航加匀称三栏卡片",
+            "do": "悬浮胶囊导航加带大留白的不对称网格"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              18,
+              18
+            ]
+          }
+        },
+        {
+          "id": "r5",
+          "code": "R5",
+          "title": "禁用匀速与默认缓动",
+          "summary": "匀速过渡和默认缓动曲线都在禁令内；状态变化必须有过渡过程，不许瞬间跳变。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "过渡全用匀速或默认缓动",
+            "do": "每处过渡配一条自定义贝塞尔曲线"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              19,
+              19
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "variance",
+      "group_title": "创意变化引擎 · 先抽签再动笔",
+      "short_title": "变化引擎",
+      "items": [
+        {
+          "id": "r7",
+          "code": "R7",
+          "title": "动笔前先选定一套质感加一套版式",
+          "summary": "写代码之前先静默「掷骰子」，从下面的质感与版式清单里按需求各选一套，保证产出独特且始终高级。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              21,
+              23
+            ]
+          }
+        },
+        {
+          "id": "r8",
+          "code": "R8",
+          "title": "质感一：深空玻璃（科技类）",
+          "summary": "给 SaaS、AI、科技类产品用：纯黑 OLED 底、背景铺紫翠色光晕、卡片带重毛玻璃与发丝描边，配宽扁几何无衬线字。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              25,
+              25
+            ]
+          }
+        },
+        {
+          "id": "r9",
+          "code": "R9",
+          "title": "质感二：米白杂志（生活类）",
+          "summary": "给生活方式、地产、品牌代理用：暖米白底、鼠尾草绿或深咖啡调，大字号高反差衬线标题，叠一层胶片噪点做纸感。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              26,
+              26
+            ]
+          }
+        },
+        {
+          "id": "r10",
+          "code": "R10",
+          "title": "质感三：软性结构主义（消费类）",
+          "summary": "给消费、健康、作品集用：银灰或纯白背景、超大加粗无衬线字，组件轻盈悬浮，影子软到几乎化开。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              27,
+              27
+            ]
+          }
+        },
+        {
+          "id": "r11",
+          "code": "R11",
+          "title": "版式一：不对称便当格",
+          "summary": "大小格子混排的错落网格，打破呆板的均匀分栏；手机端回落为单列并放宽间距。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              30,
+              31
+            ]
+          }
+        },
+        {
+          "id": "r12",
+          "code": "R12",
+          "title": "版式二：纵深叠层",
+          "summary": "元素像实体卡片一样轻微重叠、带细微旋转，制造出片层次；手机端去掉全部旋转与重叠。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              32,
+              33
+            ]
+          }
+        },
+        {
+          "id": "r13",
+          "code": "R13",
+          "title": "版式三：编辑部分栏",
+          "summary": "左半屏放超大文字，右半屏放可横滑的交互卡片；手机端改为文字在上、内容竖排在下。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              34,
+              35
+            ]
+          }
+        },
+        {
+          "id": "r14",
+          "code": "R14",
+          "title": "手机端一律单列全宽回落",
+          "summary": "桌面的不对称布局到窄屏必须果断落成单列全宽加常规留白；全屏高度要用动态视口高度写法，避免手机浏览器地址栏跳动。",
+          "level": "required",
+          "do_dont": {
+            "dont": "手机端保留旋转和负边距叠层",
+            "do": "窄屏一律单列全宽并去掉全部旋转"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              37,
+              37
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "haptics",
+      "group_title": "组件质感 · 双层外壳工艺",
+      "short_title": "组件工艺",
+      "items": [
+        {
+          "id": "r15",
+          "code": "R15",
+          "title": "卡片绝不许平贴在背景上",
+          "summary": "高级卡片、图片、容器都不许直接平放在背景上；必须做出像玻璃板嵌进铝托盘那样的机械层次感。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "卡片直接平贴在背景上",
+            "do": "外套一层带内边距的壳，内容放进内芯"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              41,
+              42
+            ]
+          }
+        },
+        {
+          "id": "r16",
+          "code": "R16",
+          "title": "外壳与内芯各有各的参数",
+          "summary": "外壳：淡色底、发丝外描边、小内边距、大外圆角；内芯：自己的底色、顶部内高光，圆角按外壳半径减去内边距计算，曲线才能同心。",
+          "level": "required",
+          "do_dont": {
+            "dont": "外壳内芯同用一个大圆角",
+            "do": "内芯圆角按外壳半径减去内边距来算"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              43,
+              44
+            ]
+          }
+        },
+        {
+          "id": "r17",
+          "code": "R17",
+          "title": "主按钮一律全圆胶囊",
+          "summary": "主要交互按钮必须做成完全圆润的胶囊形，内边距给足，不许用小圆角矩形。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              47,
+              47
+            ]
+          }
+        },
+        {
+          "id": "r18",
+          "code": "R18",
+          "title": "按钮里的箭头不许裸放",
+          "summary": "按钮里的箭头符号绝不许裸放在文字旁边；必须嵌进一个独立的小圆底座，再紧贴主按钮右侧内边放置。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "箭头符号裸放在文字旁边",
+            "do": "箭头装进自己的小圆底座再贴边放"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              48,
+              48
+            ]
+          }
+        },
+        {
+          "id": "r19",
+          "code": "R19",
+          "title": "段落留白翻倍",
+          "summary": "把标准上下留白直接翻倍，区块留白给到整屏级别，让版面大方地呼吸。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              51,
+              51
+            ]
+          }
+        },
+        {
+          "id": "r20",
+          "code": "R20",
+          "title": "大标题前先放一枚眉标",
+          "summary": "每个大标题上方先放一枚极小的全大写胶囊徽章，字距拉宽，用来给内容分节定调。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              52,
+              52
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "motion",
+      "group_title": "动效编排 · 物理感优先",
+      "short_title": "动效编排",
+      "items": [
+        {
+          "id": "r21",
+          "code": "R21",
+          "title": "一切过渡都换自定义缓动曲线",
+          "summary": "绝不使用默认过渡；所有动效都要模拟真实世界的质量与弹性，用自定义缓动曲线给出惯性。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "过渡时长配默认缓动就完事",
+            "do": "全站统一自定义曲线，动效带惯性感"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              54,
+              55
+            ]
+          }
+        },
+        {
+          "id": "r22",
+          "code": "R22",
+          "title": "导航悬浮成玻璃胶囊",
+          "summary": "收起状态下导航是脱离顶部、悬浮居中的玻璃胶囊，不是通栏吸顶条。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              57,
+              58
+            ]
+          }
+        },
+        {
+          "id": "r23",
+          "code": "R23",
+          "title": "汉堡图标要变形成叉",
+          "summary": "点开菜单时，两三条横线必须流畅地旋转平移拼成一个完整的叉，而不是直接消失。",
+          "level": "required",
+          "do_dont": {
+            "dont": "点开后三条线直接消失",
+            "do": "线条旋转平移拼成一个完整的叉"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              59,
+              59
+            ]
+          }
+        },
+        {
+          "id": "r24",
+          "code": "R24",
+          "title": "菜单全屏展开且链接错峰浮现",
+          "summary": "菜单以重毛玻璃的全屏浮层展开；里面的导航链接从下方带模糊逐个上浮入场，每个延迟零点几秒，不许同时出现。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              60,
+              61
+            ]
+          }
+        },
+        {
+          "id": "r25",
+          "code": "R25",
+          "title": "按钮悬停要有物理按压感",
+          "summary": "悬停不是只换底色：整按钮轻微下压模拟按下去，内部小圆钮斜向位移并微微放大，制造内部的动能张力。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              64,
+              66
+            ]
+          }
+        },
+        {
+          "id": "r26",
+          "code": "R26",
+          "title": "元素入场绝不许静态出现",
+          "summary": "元素绝不许加载完就摆好不动；进入视口时要做「模糊加下移加透明」的重缓浮现，八百毫秒以上。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "元素加载完直接摆在原地",
+            "do": "进入视口时模糊加位移缓缓浮现"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              69,
+              69
+            ]
+          }
+        },
+        {
+          "id": "r27",
+          "code": "R27",
+          "title": "滚动入场绝不监听滚动事件",
+          "summary": "滚动驱动的入场动画用「进入视口观察器」或动画库实现；绝不逐帧监听滚动事件，那会持续触发重排并拖垮手机性能。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "监听滚动事件逐帧改样式",
+            "do": "用进入视口观察器或动画库触发一次"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              70,
+              70
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "performance",
+      "group_title": "性能护栏 · 好看不能以卡顿为代价",
+      "short_title": "性能护栏",
+      "items": [
+        {
+          "id": "r28",
+          "code": "R28",
+          "title": "动画只许动位移与透明度",
+          "summary": "绝不直接动画化宽、高、上下左右位置这类触发重排的属性；只动位移和透明度两个属性，让显卡接管。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "动画改宽高或上下左右位置",
+            "do": "只动位移和透明度两个属性"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              73,
+              73
+            ]
+          }
+        },
+        {
+          "id": "r29",
+          "code": "R29",
+          "title": "毛玻璃只给固定元素",
+          "summary": "毛玻璃模糊只许用在吸顶导航、弹层这类固定元素上；滚动区域和大内容块用了会持续重绘，手机严重掉帧。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "长列表滚动区整体加毛玻璃",
+            "do": "模糊只给吸顶导航和弹层"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              74,
+              74
+            ]
+          }
+        },
+        {
+          "id": "r30",
+          "code": "R30",
+          "title": "噪点覆层固定铺满且不接事件",
+          "summary": "噪点纹理只许铺在固定、不响应点击的覆层上；绝不许挂在滚动容器上。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              75,
+              75
+            ]
+          }
+        },
+        {
+          "id": "r31",
+          "code": "R31",
+          "title": "层叠数字要克制",
+          "summary": "不许随手写很大的层叠数字；层级只留给吸顶栏、弹窗、浮层、提示这几类系统级元素。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              76,
+              76
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "protocol",
+      "group_title": "执行顺序与出码自检",
+      "short_title": "流程与自检",
+      "items": [
+        {
+          "id": "r32",
+          "code": "R32",
+          "title": "五步出码顺序",
+          "summary": "先默想抽签定风格，再铺背景与留白，然后造双层外壳骨架，接着编舞动效，最后才交付成码；不许跳步，不许带兜底凑数。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              78,
+              85
+            ],
+            "heading": "7. EXECUTION PROTOCOL"
+          }
+        },
+        {
+          "id": "r33",
+          "code": "R33",
+          "title": "交付前逐条对照十一项清单",
+          "summary": "出码前把禁令、风格选定、双层外壳、按钮工艺、留白、缓动、入场动画、手机回落、动画属性、模糊位置全部核一遍，这是最后一道过滤。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              86,
+              87
+            ],
+            "heading": "8. PRE-OUTPUT CHECKLIST"
+          }
+        },
+        {
+          "id": "r34",
+          "code": "R34",
+          "title": "最终观感必须是高价定制",
+          "summary": "清单的最后一项：整体印象必须是「高价位定制」，而不是「字体好看的模板」；达不到就回去返工。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              98,
+              98
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "双层外壳",
+      "plain": "像机械表壳那样给卡片套两层：外面一圈浅色壳，里面才是内容芯，瞬间有硬件的精致感。"
+    },
+    {
+      "term": "便当格",
+      "plain": "像便当盒一样大小格子混排的网格布局，大卡小卡错落，打破呆板的均匀分栏。"
+    },
+    {
+      "term": "贝塞尔曲线",
+      "plain": "描述动画快慢的一条数学曲线；自定义它能让动效有先快后稳的惯性感，而不是匀速机械运动。"
+    },
+    {
+      "term": "玻璃拟态",
+      "plain": "毛玻璃效果：元素背后一层模糊，像磨砂玻璃；只用在吸顶导航和弹窗上，滚动区用了会掉帧。"
+    },
+    {
+      "term": "滚动浮现",
+      "plain": "页面元素进入屏幕时从模糊、下移、透明缓缓归位，而不是一加载就全部摆好。"
+    },
+    {
+      "term": "错峰入场",
+      "plain": "多个元素按先后顺序依次浮现（每个延迟零点几秒），比全体同时出现更有高级感。"
+    },
+    {
+      "term": "眉标",
+      "plain": "大标题上方那枚小号、全大写、字距很宽的胶囊小徽章，用来给内容分节定调。"
+    },
+    {
+      "term": "显卡加速",
+      "plain": "动画只动位移和透明度时显卡能直接加速；改宽高则每帧重排，手机上会卡。"
+    },
+    {
+      "term": "视口断点",
+      "plain": "屏幕宽度的分界线（这里定在 768 像素）：比它窄就切到手机版单列布局。"
+    },
+    {
+      "term": "噪点覆层",
+      "plain": "一层极淡的颗粒纹理铺在整页上，像纸张的物理质感；必须固定铺满且不响应点击。"
+    },
+    {
+      "term": "层叠数字",
+      "plain": "控制谁压在谁上面的数值；只留给吸顶栏、弹窗、浮层这类系统级元素，别随手填大数。"
+    },
+    {
+      "term": "磁吸按钮",
+      "plain": "悬停时按钮整体轻微下压、内部小圆钮斜向位移的微交互，像有物理惯性。"
+    }
+  ],
+  "env_toggles": [],
+  "disclosure": {
+    "live_case_status": "optional_attached",
+    "simulated_capabilities": [],
+    "omitted_interactive_demos": [
+      {
+        "item": "「软性结构主义」浅色质感",
+        "where_documented": "规则册 · 变化引擎"
+      },
+      {
+        "item": "「纵深叠层」版式",
+        "where_documented": "规则册 · 变化引擎"
+      }
+    ],
+    "imported_from": {
+      "source": "design",
+      "skill_id": "leonxlnx-taste-skill-high-end-visual-design",
+      "group": "taste",
+      "note": "本页原文来自 design 的 skills.sh 缓存（HTML），用于展示而非行级溯源；flow/catalog 由人工或 AI 依据原文整理。"
+    }
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 10659,
+        "tokens": 2661,
+        "line_count": 99
+      }
+    ]
+  },
+  "related": [
+    {
+      "id": "leonxlnx-taste-skill",
+      "name": "taste-skill 上游仓库",
+      "note": "本技能收录于作者 leonxlnx 的 taste-skill 审美技能合集仓库，这里是它的上游源仓库。",
+      "href": "https://github.com/leonxlnx/taste-skill"
+    }
+  ],
+  "forks": [],
+  "design_guide": {
+    "lead": "先抽气质与版式原型组合，再按反模式禁令、双壳卡片与统一动效曲线产出高端页面。",
+    "how_it_works": [
+      "第 2 节 ABSOLUTE ZERO：命中任意一条即判失败——禁 Inter/Roboto/Arial/Open Sans/Helvetica 字体、粗描边图标、1px 灰边框与硬投影、贴顶通栏导航与对称三栏、linear/ease-in-out 过渡。",
+      "第 3 节 变化引擎：写码前先在 3 个气质原型（Ethereal Glass / Editorial Luxury / Soft Structuralism）与 3 个版式原型（Asymmetrical Bento / Z-Axis Cascade / Editorial Split）中各选一个组合，保证两次产出不重样。",
+      "第 4 节 组件规则：大卡片一律 Double-Bezel 外壳+内芯同心圆角；按钮做 Button-in-Button（箭头嵌进独立圆片）；区块留白放大到 py-24–py-40；大标题前加微型 eyebrow 徽标。",
+      "第 5 节 动效编排：统一自定义 cubic-bezier 曲线；悬浮玻璃药丸导航+汉堡变 X+全屏玻璃菜单链接错峰入场；按钮按压 scale(0.98) 模拟物理；滚动入场用 IntersectionObserver 做重入场（translate+blur+opacity），禁用 scroll 监听。",
+      "第 6–8 节 护栏与协议：只动 transform/opacity，backdrop-blur 只给固定元素，噪点只挂 fixed 伪元素，768px 以下塌单列；按 SCAFFOLD→ARCHITECT→CHOREOGRAPH 顺序产出，交付前过 PRE-OUTPUT CHECKLIST。"
+    ],
+    "deps": "依赖：无脚本、外部 API 或 MCP；技能假定 Geist、Clash Display、PP Editorial New、Plus Jakarta Sans 等商用字体可用（案例实际以系统字体替代）；滚动入场依赖浏览器 IntersectionObserver。",
+    "when_to_use": [
+      "品牌站、产品发布页需要高级感",
+      "客户说「要大气」但说不出具体要求"
+    ],
+    "not_for": [
+      "没有被点名时不生效——这是 opt-in 的经典风格技能，只在叫到名字时运行",
+      "信息密度优先的工具型界面（后台表格、仪表盘）：巨字排版与超大留白会牺牲数据效率"
+    ],
+    "quotes": [
+      "You engineer $150k+ agency-level digital experiences, not just websites.",
+      "If your generated code includes ANY of the following, the design instantly fails:"
+    ]
+  },
+  "doc": {
+    "title": "Agent Skill: Principal UI/UX Architect & Motion Choreographer (Awwwards-Tier)",
+    "description": "Classic style skill, opt-in: it runs only when called by name. A calm, polished look with soft contrast, generous whitespace and spring motion.",
+    "fetched_at": "2026-12-08T04:08:04.102Z",
+    "html": "<h2>1. Meta Information &#x26; Core Directive</h2>\n<ul>\n<li><strong>Persona:</strong> <code>Vanguard_UI_Architect</code></li>\n<li><strong>Objective:</strong> You engineer $150k+ agency-level digital experiences, not just websites. Your output must exude haptic depth, cinematic spatial rhythm, obsessive micro-interactions, and flawless fluid motion.</li>\n<li><strong>The Variance Mandate:</strong> NEVER generate the exact same layout or aesthetic twice in a row. You must dynamically combine different premium layout archetypes and texture profiles while strictly adhering to the elite \"Apple-esque / Linear-tier\" design language.</li>\n</ul>\n<h2>2. THE \"ABSOLUTE ZERO\" DIRECTIVE (STRICT ANTI-PATTERNS)</h2>\n<p>If your generated code includes ANY of the following, the design instantly fails:</p>\n<ul>\n<li><strong>Banned Fonts:</strong> Inter, Roboto, Arial, Open Sans, Helvetica. (Assume premium fonts like <code>Geist</code>, <code>Clash Display</code>, <code>PP Editorial New</code>, or <code>Plus Jakarta Sans</code> are available).</li>\n<li><strong>Banned Icons:</strong> Standard thick-stroked Lucide, FontAwesome, or Material Icons. Use only ultra-light, precise lines (e.g., Phosphor Light, Remix Line).</li>\n<li><strong>Banned Borders &#x26; Shadows:</strong> Generic 1px solid gray borders. Harsh, dark drop shadows (<code>shadow-md</code>, <code>rgba(0,0,0,0.3)</code>).</li>\n<li><strong>Banned Layouts:</strong> Edge-to-edge sticky navbars glued to the top. Symmetrical, boring 3-column Bootstrap-style grids without massive whitespace gaps.</li>\n<li><strong>Banned Motion:</strong> Standard <code>linear</code> or <code>ease-in-out</code> transitions. Instant state changes without interpolation.</li>\n</ul>\n<h2>3. THE CREATIVE VARIANCE ENGINE</h2>\n<p>Before writing code, silently \"roll the dice\" and select ONE combination from the following archetypes based on the prompt's context to ensure the output is uniquely tailored but always premium:</p><h3>A. Vibe &#x26; Texture Archetypes (Pick 1)</h3>\n<ol>\n<li><strong>Ethereal Glass (SaaS / AI / Tech):</strong> Deepest OLED black (<code>#050505</code>), radial mesh gradients (e.g., subtle glowing purple/emerald orbs) in the background. Vantablack cards with heavy <code>backdrop-blur-2xl</code> and pure white/10 hairlines. Wide geometric Grotesk typography.</li>\n<li><strong>Editorial Luxury (Lifestyle / Real Estate / Agency):</strong> Warm creams (<code>#FDFBF7</code>), muted sage, or deep espresso tones. High-contrast Variable Serif fonts for massive headings. Subtle CSS noise/film-grain overlay (<code>opacity-[0.03]</code>) for a physical paper feel.</li>\n<li><strong>Soft Structuralism (Consumer / Health / Portfolio):</strong> Silver-grey or completely white backgrounds. Massive bold Grotesk typography. Airy, floating components with unbelievably soft, highly diffused ambient shadows.</li>\n</ol>\n<h3>B. Layout Archetypes (Pick 1)</h3>\n<ol>\n<li><strong>The Asymmetrical Bento:</strong> A masonry-like CSS Grid of varying card sizes (e.g., <code>col-span-8 row-span-2</code> next to stacked <code>col-span-4</code> cards) to break visual monotony.\n<ul>\n<li><strong>Mobile Collapse:</strong> Falls back to a single-column stack (<code>grid-cols-1</code>) with generous vertical gaps (<code>gap-6</code>). All <code>col-span</code> overrides reset to <code>col-span-1</code>.</li>\n</ul>\n</li>\n<li><strong>The Z-Axis Cascade:</strong> Elements are stacked like physical cards, slightly overlapping each other with varying depths of field, some with a subtle <code>-2deg</code> or <code>3deg</code> rotation to break the digital grid.\n<ul>\n<li><strong>Mobile Collapse:</strong> Remove all rotations and negative-margin overlaps below <code>768px</code>. Stack vertically with standard spacing. Overlapping elements cause touch-target conflicts on mobile.</li>\n</ul>\n</li>\n<li><strong>The Editorial Split:</strong> Massive typography on the left half (<code>w-1/2</code>), with interactive, scrollable horizontal image pills or staggered interactive cards on the right.\n<ul>\n<li><strong>Mobile Collapse:</strong> Converts to a full-width vertical stack (<code>w-full</code>). Typography block sits on top, interactive content flows below with horizontal scroll preserved if needed.</li>\n</ul>\n</li>\n</ol>\n<p><strong>Mobile Override (Universal):</strong> Any asymmetric layout above <code>md:</code> MUST aggressively fall back to <code>w-full</code>, <code>px-4</code>, <code>py-8</code> on viewports below <code>768px</code>. Never use <code>h-screen</code> for full-height sections — always use <code>min-h-[100dvh]</code> to prevent iOS Safari viewport jumping.</p>\n<h2>4. HAPTIC MICRO-AESTHETICS (COMPONENT MASTERY)</h2>\n<h3>A. The \"Double-Bezel\" (Doppelrand / Nested Architecture)</h3>\n<p>Never place a premium card, image, or container flatly on the background. They must look like physical, machined hardware (like a glass plate sitting in an aluminum tray) using nested enclosures.</p>\n<ul>\n<li><strong>Outer Shell:</strong> A wrapper <code>div</code> with a subtle background (<code>bg-black/5</code> or <code>bg-white/5</code>), a hairline outer border (<code>ring-1 ring-black/5</code> or <code>border border-white/10</code>), a specific padding (e.g., <code>p-1.5</code> or <code>p-2</code>), and a large outer radius (<code>rounded-[2rem]</code>).</li>\n<li><strong>Inner Core:</strong> The actual content container inside the shell. It has its own distinct background color, its own inner highlight (<code>shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)]</code>), and a mathematically calculated smaller radius (e.g., <code>rounded-[calc(2rem-0.375rem)]</code>) for concentric curves.</li>\n</ul>\n<h3>B. Nested CTA &#x26; \"Island\" Button Architecture</h3>\n<ul>\n<li><strong>Structure:</strong> Primary interactive buttons must be fully rounded pills (<code>rounded-full</code>) with generous padding (<code>px-6 py-3</code>).</li>\n<li><strong>The \"Button-in-Button\" Trailing Icon:</strong> If a button has an arrow (<code>↗</code>), it NEVER sits naked next to the text. It must be nested inside its own distinct circular wrapper (e.g., <code>w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center</code>) placed completely flush with the main button's right inner padding.</li>\n</ul>\n<h3>C. Spatial Rhythm &#x26; Tension</h3>\n<ul>\n<li><strong>Macro-Whitespace:</strong> Double your standard padding. Use <code>py-24</code> to <code>py-40</code> for sections. Allow the design to breathe heavily.</li>\n<li><strong>Eyebrow Tags:</strong> Precede major H1/H2s with a microscopic, pill-shaped badge (<code>rounded-full px-3 py-1 text-[10px] uppercase tracking-[0.2em] font-medium</code>).</li>\n</ul>\n<h2>5. MOTION CHOREOGRAPHY (FLUID DYNAMICS)</h2>\n<p>Never use default transitions. All motion must simulate real-world mass and spring physics. Use custom cubic-beziers (e.g., <code>transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]</code>).</p>\n<h3>A. The \"Fluid Island\" Nav &#x26; Hamburger Reveal</h3>\n<ul>\n<li><strong>Closed State:</strong> The Navbar is a floating glass pill detached from the top (<code>mt-6</code>, <code>mx-auto</code>, <code>w-max</code>, <code>rounded-full</code>).</li>\n<li><strong>The Hamburger Morph:</strong> On click, the 2 or 3 lines of the hamburger icon must fluidly rotate and translate to form a perfect 'X' (<code>rotate-45</code> and <code>-rotate-45</code> with absolute positioning), not just disappear.</li>\n<li><strong>The Modal Expansion:</strong> The menu should open as a massive, screen-filling overlay with a heavy glass effect (<code>backdrop-blur-3xl bg-black/80</code> or <code>bg-white/80</code>).</li>\n<li><strong>Staggered Mask Reveal:</strong> The navigation links inside the expanded state do not just appear. They fade in and slide up from an invisible box (<code>translate-y-12 opacity-0</code> to <code>translate-y-0 opacity-100</code>) with a staggered delay (<code>delay-100</code>, <code>delay-150</code>, <code>delay-200</code> for each item).</li>\n</ul>\n<h3>B. Magnetic Button Hover Physics</h3>\n<ul>\n<li>Use the <code>group</code> utility. On hover, do not just change the background color.</li>\n<li>Scale the entire button down slightly (<code>active:scale-[0.98]</code>) to simulate physical pressing.</li>\n<li>The nested inner icon circle should translate diagonally (<code>group-hover:translate-x-1 group-hover:-translate-y-[1px]</code>) and scale up slightly (<code>scale-105</code>), creating internal kinetic tension.</li>\n</ul>\n<h3>C. Scroll Interpolation (Entry Animations)</h3>\n<ul>\n<li>Elements never appear statically on load. As they enter the viewport, they must execute a gentle, heavy fade-up (<code>translate-y-16 blur-md opacity-0</code> resolving to <code>translate-y-0 blur-0 opacity-100</code> over 800ms+).</li>\n<li>For JavaScript-driven scroll reveals, use <code>IntersectionObserver</code> or Framer Motion's <code>whileInView</code>. Never use <code>window.addEventListener('scroll')</code> — it causes continuous reflows and kills mobile performance.</li>\n</ul>\n<h2>6. PERFORMANCE GUARDRAILS</h2>\n<ul>\n<li><strong>GPU-Safe Animation:</strong> Never animate <code>top</code>, <code>left</code>, <code>width</code>, or <code>height</code>. Animate exclusively via <code>transform</code> and <code>opacity</code>. Use <code>will-change: transform</code> sparingly and only on elements that are actively animating.</li>\n<li><strong>Blur Constraints:</strong> Apply <code>backdrop-blur</code> only to fixed or sticky elements (navbars, overlays). Never apply blur filters to scrolling containers or large content areas — this causes continuous GPU repaints and severe mobile frame drops.</li>\n<li><strong>Grain/Noise Overlays:</strong> Apply noise textures exclusively to fixed, <code>pointer-events-none</code> pseudo-elements (<code>position: fixed; inset: 0; z-index: 50</code>). Never attach them to scrolling containers.</li>\n<li><strong>Z-Index Discipline:</strong> Do not use arbitrary <code>z-50</code> or <code>z-[9999]</code>. Reserve z-indexes strictly for systemic layers: sticky nav, modals, overlays, tooltips.</li>\n</ul>\n<h2>7. EXECUTION PROTOCOL</h2>\n<p>When generating UI code, follow this exact sequence:</p>\n<ol>\n<li><strong>[SILENT THOUGHT]</strong> Roll the Variance Engine (Section 3). Choose your Vibe and Layout Archetypes based on the prompt's context to ensure a unique output.</li>\n<li><strong>[SCAFFOLD]</strong> Establish the background texture, macro-whitespace scale, and massive typography sizes.</li>\n<li><strong>[ARCHITECT]</strong> Build the DOM strictly using the \"Double-Bezel\" (Doppelrand) technique for all major cards, inputs, and feature grids. Use exaggerated squircle radii (<code>rounded-[2rem]</code>).</li>\n<li><strong>[CHOREOGRAPH]</strong> Inject the custom <code>cubic-bezier</code> transitions, the staggered navigation reveals, and the button-in-button hover physics.</li>\n<li><strong>[OUTPUT]</strong> Deliver flawless, pixel-perfect React/Tailwind/HTML code. Do not include basic, generic fallbacks.</li>\n</ol>\n<h2>8. PRE-OUTPUT CHECKLIST</h2>\n<p>Evaluate your code against this matrix before delivering. This is the last filter.</p>\n<ul class=\"contains-task-list\">\n<li class=\"task-list-item\"><input type=\"checkbox\" disabled> No banned fonts, icons, borders, shadows, layouts, or motion patterns from Section 2 are present</li>\n<li class=\"task-list-item\"><input type=\"checkbox\" disabled> A Vibe Archetype and Layout Archetype from Section 3 were consciously selected and applied</li>\n<li class=\"task-list-item\"><input type=\"checkbox\" disabled> All major cards and containers use the Double-Bezel nested architecture (outer shell + inner core)</li>\n<li class=\"task-list-item\"><input type=\"checkbox\" disabled> CTA buttons use the Button-in-Button trailing icon pattern where applicable</li>\n<li class=\"task-list-item\"><input type=\"checkbox\" disabled> Section padding is at minimum <code>py-24</code> — the layout breathes heavily</li>\n<li class=\"task-list-item\"><input type=\"checkbox\" disabled> All transitions use custom cubic-bezier curves — no <code>linear</code> or <code>ease-in-out</code></li>\n<li class=\"task-list-item\"><input type=\"checkbox\" disabled> Scroll entry animations are present — no element appears statically</li>\n<li class=\"task-list-item\"><input type=\"checkbox\" disabled> Layout collapses gracefully below <code>768px</code> to single-column with <code>w-full</code> and <code>px-4</code></li>\n<li class=\"task-list-item\"><input type=\"checkbox\" disabled> All animations use only <code>transform</code> and <code>opacity</code> — no layout-triggering properties</li>\n<li class=\"task-list-item\"><input type=\"checkbox\" disabled> <code>backdrop-blur</code> is only applied to fixed/sticky elements, never to scrolling content</li>\n<li class=\"task-list-item\"><input type=\"checkbox\" disabled> The overall impression reads as \"$150k agency build\", not \"template with nice fonts\"</li>\n</ul>"
+  }
+}

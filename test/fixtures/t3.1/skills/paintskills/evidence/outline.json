@@ -1,0 +1,564 @@
+{
+  "schema_version": "1.1",
+  "files": [
+    {
+      "file": "references/archetype-playbook.md",
+      "line_count": 193,
+      "headings": [
+        {
+          "level": 1,
+          "text": "PaintSkills Archetype Playbook (`meta.archetype`, v1.1)",
+          "line_start": 1,
+          "line_end": 193
+        },
+        {
+          "level": 2,
+          "text": "How to decide",
+          "line_start": 7,
+          "line_end": 24
+        },
+        {
+          "level": 2,
+          "text": "The seven archetypes at a glance",
+          "line_start": 25,
+          "line_end": 38
+        },
+        {
+          "level": 2,
+          "text": "1. `taste_filter` — 审美原则 / 防踩坑滤镜",
+          "line_start": 39,
+          "line_end": 65
+        },
+        {
+          "level": 2,
+          "text": "2. `template_pack` — 多模板 / 风格库",
+          "line_start": 66,
+          "line_end": 88
+        },
+        {
+          "level": 2,
+          "text": "3. `skill_suite` — 套件 / 总纲型",
+          "line_start": 89,
+          "line_end": 107
+        },
+        {
+          "level": 2,
+          "text": "4. `media_gen` — 图像 / 视频 / PPT / SVG 生成",
+          "line_start": 108,
+          "line_end": 129
+        },
+        {
+          "level": 2,
+          "text": "5. `audit_critique` — 评审 / 诊断 / 重构",
+          "line_start": 130,
+          "line_end": 147
+        },
+        {
+          "level": 2,
+          "text": "6. `tool_bridge` — 工具流 / MCP / CLI 桥接",
+          "line_start": 148,
+          "line_end": 166
+        },
+        {
+          "level": 2,
+          "text": "7. `facilitator` — 访谈 / 引导 / 策略共创",
+          "line_start": 167,
+          "line_end": 187
+        },
+        {
+          "level": 2,
+          "text": "Archetype × topology",
+          "line_start": 188,
+          "line_end": 193
+        }
+      ]
+    },
+    {
+      "file": "references/ir-extraction.md",
+      "line_count": 175,
+      "headings": [
+        {
+          "level": 1,
+          "text": "PaintSkills IR Extraction Guide (`skill-ir.json` v1.1)",
+          "line_start": 1,
+          "line_end": 175
+        },
+        {
+          "level": 2,
+          "text": "1. Hard Budgets (Enforced by Gate G4)",
+          "line_start": 7,
+          "line_end": 27
+        },
+        {
+          "level": 2,
+          "text": "2. Five-Tab Coverage Mapping",
+          "line_start": 28,
+          "line_end": 73
+        },
+        {
+          "level": 2,
+          "text": "3. Conditional Branches (`env_toggles`)",
+          "line_start": 74,
+          "line_end": 83
+        },
+        {
+          "level": 2,
+          "text": "4. Reader-Facing Text and Imported Data",
+          "line_start": 84,
+          "line_end": 95
+        },
+        {
+          "level": 2,
+          "text": "5. v1.1 Fields",
+          "line_start": 96,
+          "line_end": 161
+        },
+        {
+          "level": 3,
+          "text": "5.1 Archetype and category",
+          "line_start": 99,
+          "line_end": 109
+        },
+        {
+          "level": 3,
+          "text": "5.2 `verdict` — the five-dimension quality strip (required)",
+          "line_start": 110,
+          "line_end": 139
+        },
+        {
+          "level": 3,
+          "text": "5.3 Rule levels and do / don't",
+          "line_start": 140,
+          "line_end": 154
+        },
+        {
+          "level": 3,
+          "text": "5.4 `presets`, `related`, `forks`",
+          "line_start": 155,
+          "line_end": 161
+        },
+        {
+          "level": 2,
+          "text": "6. Citations come from `outline.json`",
+          "line_start": 162,
+          "line_end": 175
+        }
+      ]
+    },
+    {
+      "file": "references/ir-fields.md",
+      "line_count": 439,
+      "headings": [
+        {
+          "level": 1,
+          "text": "PaintSkills IR Field Reference (`skill-ir.json` v1.1)",
+          "line_start": 1,
+          "line_end": 439
+        },
+        {
+          "level": 2,
+          "text": "1. Top level",
+          "line_start": 20,
+          "line_end": 40
+        },
+        {
+          "level": 2,
+          "text": "2. `meta`",
+          "line_start": 41,
+          "line_end": 59
+        },
+        {
+          "level": 2,
+          "text": "3. `overview` — Tab 1 \"一眼看懂\"",
+          "line_start": 60,
+          "line_end": 112
+        },
+        {
+          "level": 3,
+          "text": "`overview.how_to_use`",
+          "line_start": 74,
+          "line_end": 81
+        },
+        {
+          "level": 3,
+          "text": "`overview.how_to_use.inputs[]`",
+          "line_start": 82,
+          "line_end": 90
+        },
+        {
+          "level": 3,
+          "text": "`overview.quality_and_output`",
+          "line_start": 91,
+          "line_end": 97
+        },
+        {
+          "level": 3,
+          "text": "`overview.quality_and_output.quality_levers[]`",
+          "line_start": 98,
+          "line_end": 112
+        },
+        {
+          "level": 2,
+          "text": "4. `flow` — Tab 2 \"怎么运转\"",
+          "line_start": 113,
+          "line_end": 228
+        },
+        {
+          "level": 3,
+          "text": "4.1 `flow.nodes[]`",
+          "line_start": 123,
+          "line_end": 140
+        },
+        {
+          "level": 3,
+          "text": "4.2 `flow.nodes[].kind` — who does the step",
+          "line_start": 141,
+          "line_end": 152
+        },
+        {
+          "level": 3,
+          "text": "4.3 `flow.edges[]`",
+          "line_start": 153,
+          "line_end": 162
+        },
+        {
+          "level": 3,
+          "text": "4.4 `flow.scenarios[]`",
+          "line_start": 163,
+          "line_end": 177
+        },
+        {
+          "level": 3,
+          "text": "4.5 `flow.scenarios[].steps[]`",
+          "line_start": 178,
+          "line_end": 191
+        },
+        {
+          "level": 3,
+          "text": "4.6 `flow.scenarios[].output`",
+          "line_start": 192,
+          "line_end": 228
+        },
+        {
+          "level": 2,
+          "text": "5. `catalog[]` — Tab 3 \"规则清单\"",
+          "line_start": 229,
+          "line_end": 259
+        },
+        {
+          "level": 3,
+          "text": "5.1 `catalog[].items[]`",
+          "line_start": 238,
+          "line_end": 252
+        },
+        {
+          "level": 3,
+          "text": "5.2 `catalog[].items[].do_dont`",
+          "line_start": 253,
+          "line_end": 259
+        },
+        {
+          "level": 2,
+          "text": "6. `glossary[]`",
+          "line_start": 260,
+          "line_end": 269
+        },
+        {
+          "level": 2,
+          "text": "7. `env_toggles[]`",
+          "line_start": 270,
+          "line_end": 280
+        },
+        {
+          "level": 2,
+          "text": "8. `disclosure` — Tab 5 \"哪些没验证\"",
+          "line_start": 281,
+          "line_end": 293
+        },
+        {
+          "level": 2,
+          "text": "9. `audit`",
+          "line_start": 294,
+          "line_end": 309
+        },
+        {
+          "level": 3,
+          "text": "9.1 `audit.files[]`",
+          "line_start": 300,
+          "line_end": 309
+        },
+        {
+          "level": 2,
+          "text": "10. `related`, `forks`",
+          "line_start": 310,
+          "line_end": 322
+        },
+        {
+          "level": 2,
+          "text": "11. Enums in one table",
+          "line_start": 323,
+          "line_end": 349
+        },
+        {
+          "level": 2,
+          "text": "12. Minimal skeleton",
+          "line_start": 350,
+          "line_end": 439
+        }
+      ]
+    },
+    {
+      "file": "references/live-case-guide.md",
+      "line_count": 205,
+      "headings": [
+        {
+          "level": 1,
+          "text": "PaintSkills Live Case Execution Guide (`--with-case` ONLY)",
+          "line_start": 1,
+          "line_end": 205
+        },
+        {
+          "level": 2,
+          "text": "Purpose",
+          "line_start": 6,
+          "line_end": 10
+        },
+        {
+          "level": 2,
+          "text": "The retired pattern — do not write this",
+          "line_start": 11,
+          "line_end": 31
+        },
+        {
+          "level": 2,
+          "text": "File shape (`schemas/live-case.schema.json`, v1.1)",
+          "line_start": 32,
+          "line_end": 97
+        },
+        {
+          "level": 3,
+          "text": "One case",
+          "line_start": 57,
+          "line_end": 75
+        },
+        {
+          "level": 3,
+          "text": "`hero_preview` (top level)",
+          "line_start": 76,
+          "line_end": 80
+        },
+        {
+          "level": 3,
+          "text": "`artifact`",
+          "line_start": 81,
+          "line_end": 92
+        },
+        {
+          "level": 3,
+          "text": "`baseline`",
+          "line_start": 93,
+          "line_end": 97
+        },
+        {
+          "level": 2,
+          "text": "Pick the stage from the archetype",
+          "line_start": 98,
+          "line_end": 113
+        },
+        {
+          "level": 2,
+          "text": "Imported cases (`import-design`)",
+          "line_start": 114,
+          "line_end": 136
+        },
+        {
+          "level": 2,
+          "text": "Step 0 — Let the user choose the case direction",
+          "line_start": 137,
+          "line_end": 143
+        },
+        {
+          "level": 2,
+          "text": "How many cases — token cost rule",
+          "line_start": 144,
+          "line_end": 154
+        },
+        {
+          "level": 2,
+          "text": "`inline` vs `external`",
+          "line_start": 155,
+          "line_end": 173
+        },
+        {
+          "level": 2,
+          "text": "Write for the reader, not for the auditor",
+          "line_start": 174,
+          "line_end": 182
+        },
+        {
+          "level": 2,
+          "text": "Adding a case the user ran later",
+          "line_start": 183,
+          "line_end": 192
+        },
+        {
+          "level": 2,
+          "text": "Security & Offline Rules (Enforced by Gate G6)",
+          "line_start": 193,
+          "line_end": 201
+        },
+        {
+          "level": 2,
+          "text": "Legacy shape",
+          "line_start": 202,
+          "line_end": 205
+        }
+      ]
+    },
+    {
+      "file": "references/presets-guide.md",
+      "line_count": 124,
+      "headings": [
+        {
+          "level": 1,
+          "text": "PaintSkills Presets Guide (`presets`, v1.1)",
+          "line_start": 1,
+          "line_end": 124
+        },
+        {
+          "level": 2,
+          "text": "When `presets` is required",
+          "line_start": 6,
+          "line_end": 27
+        },
+        {
+          "level": 2,
+          "text": "Three kinds — pick exactly one `presets.kind`",
+          "line_start": 28,
+          "line_end": 47
+        },
+        {
+          "level": 2,
+          "text": "`theme_swatches`",
+          "line_start": 48,
+          "line_end": 86
+        },
+        {
+          "level": 2,
+          "text": "`layout_wireframe`",
+          "line_start": 87,
+          "line_end": 101
+        },
+        {
+          "level": 2,
+          "text": "`subskill_matrix`",
+          "line_start": 102,
+          "line_end": 112
+        },
+        {
+          "level": 2,
+          "text": "Writing `prompt_tpl`",
+          "line_start": 113,
+          "line_end": 118
+        },
+        {
+          "level": 2,
+          "text": "Citations",
+          "line_start": 119,
+          "line_end": 124
+        }
+      ]
+    },
+    {
+      "file": "references/topology-selection.md",
+      "line_count": 39,
+      "headings": [
+        {
+          "level": 1,
+          "text": "PaintSkills Topology Selection Guide",
+          "line_start": 1,
+          "line_end": 39
+        },
+        {
+          "level": 2,
+          "text": "Combining Secondary Traits",
+          "line_start": 17,
+          "line_end": 23
+        },
+        {
+          "level": 2,
+          "text": "Archetypes vs Topologies (v1.1)",
+          "line_start": 24,
+          "line_end": 39
+        }
+      ]
+    },
+    {
+      "file": "SKILL.md",
+      "line_count": 306,
+      "headings": [
+        {
+          "level": 1,
+          "text": "PaintSkills — Deterministic Skill-to-Web Visualizer",
+          "line_start": 20,
+          "line_end": 306
+        },
+        {
+          "level": 2,
+          "text": "Non-Negotiable Ground Rules",
+          "line_start": 30,
+          "line_end": 116
+        },
+        {
+          "level": 2,
+          "text": "Step-by-Step Workflow",
+          "line_start": 117,
+          "line_end": 306
+        },
+        {
+          "level": 3,
+          "text": "Step 1 — Deterministic Static Scan",
+          "line_start": 119,
+          "line_end": 140
+        },
+        {
+          "level": 3,
+          "text": "Step 2 — Read Extraction References & Target Skill",
+          "line_start": 141,
+          "line_end": 160
+        },
+        {
+          "level": 3,
+          "text": "Step 3 — Draft `.paintskills/skill-ir.json` (v1.1)",
+          "line_start": 161,
+          "line_end": 202
+        },
+        {
+          "level": 3,
+          "text": "Step 3b — Importing design data (only when `import-design` is used)",
+          "line_start": 203,
+          "line_end": 218
+        },
+        {
+          "level": 3,
+          "text": "Step 4 — Fail-Closed Validation Gate (Loop Until 0 Errors)",
+          "line_start": 219,
+          "line_end": 242
+        },
+        {
+          "level": 3,
+          "text": "Step 5 — Optional Live Case (`--with-case` ONLY)",
+          "line_start": 243,
+          "line_end": 274
+        },
+        {
+          "level": 3,
+          "text": "Step 6 — Deterministic Build & Delivery",
+          "line_start": 275,
+          "line_end": 306
+        }
+      ]
+    }
+  ],
+  "unsupported": []
+}

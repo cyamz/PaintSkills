@@ -1,0 +1,268 @@
+  1 | ---
+  2 | title: Icon Templates
+  3 | description: Ready-to-use React and HTML patterns for common icon layouts using Tailwind semantic colors
+  4 | tags: [templates, react, tailwind, patterns, components]
+  5 | ---
+  6 | 
+  7 | # Icon Templates
+  8 | 
+  9 | Ready-to-use patterns for common icon layouts using Tailwind v4 semantic colors.
+ 10 | 
+ 11 | ## Feature Card Icon (Rounded Square)
+ 12 | 
+ 13 | ```tsx
+ 14 | import { Trophy } from 'lucide-react';
+ 15 | 
+ 16 | <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center">
+ 17 |   <Trophy className="w-8 h-8 text-primary" />
+ 18 | </div>;
+ 19 | ```
+ 20 | 
+ 21 | Heroicons variant:
+ 22 | 
+ 23 | ```tsx
+ 24 | import { TrophyIcon } from '@heroicons/react/24/outline';
+ 25 | 
+ 26 | <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center">
+ 27 |   <TrophyIcon className="w-8 h-8 text-primary" />
+ 28 | </div>;
+ 29 | ```
+ 30 | 
+ 31 | ## Feature Card Icon (Circle)
+ 32 | 
+ 33 | ```tsx
+ 34 | import { Shield } from 'lucide-react';
+ 35 | 
+ 36 | <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+ 37 |   <Shield className="w-6 h-6 text-primary" />
+ 38 | </div>;
+ 39 | ```
+ 40 | 
+ 41 | ## Inline Icon (Contact Info)
+ 42 | 
+ 43 | ```tsx
+ 44 | import { Phone, Mail, MapPin } from 'lucide-react'
+ 45 | 
+ 46 | <span className="inline-flex items-center gap-2 text-muted-foreground">
+ 47 |   <Phone aria-hidden="true" className="w-4 h-4" />
+ 48 |   <span>1300 123 456</span>
+ 49 | </span>
+ 50 | 
+ 51 | <span className="inline-flex items-center gap-2 text-muted-foreground">
+ 52 |   <Mail aria-hidden="true" className="w-4 h-4" />
+ 53 |   <span>hello@example.com</span>
+ 54 | </span>
+ 55 | 
+ 56 | <span className="inline-flex items-center gap-2 text-muted-foreground">
+ 57 |   <MapPin aria-hidden="true" className="w-4 h-4" />
+ 58 |   <span>Sydney, Australia</span>
+ 59 | </span>
+ 60 | ```
+ 61 | 
+ 62 | ## List Item with Icon
+ 63 | 
+ 64 | ```tsx
+ 65 | import { Check } from 'lucide-react';
+ 66 | 
+ 67 | <ul className="space-y-3">
+ 68 |   <li className="flex items-start gap-3">
+ 69 |     <Check
+ 70 |       aria-hidden="true"
+ 71 |       className="w-5 h-5 text-primary flex-shrink-0 mt-0.5"
+ 72 |     />
+ 73 |     <span>First benefit or feature</span>
+ 74 |   </li>
+ 75 |   <li className="flex items-start gap-3">
+ 76 |     <Check
+ 77 |       aria-hidden="true"
+ 78 |       className="w-5 h-5 text-primary flex-shrink-0 mt-0.5"
+ 79 |     />
+ 80 |     <span>Second benefit or feature</span>
+ 81 |   </li>
+ 82 | </ul>;
+ 83 | ```
+ 84 | 
+ 85 | ## Button with Icon
+ 86 | 
+ 87 | ```tsx
+ 88 | import { ArrowRight } from 'lucide-react'
+ 89 | 
+ 90 | <button className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90">
+ 91 |   <span>Get Started</span>
+ 92 |   <ArrowRight aria-hidden="true" className="w-4 h-4" />
+ 93 | </button>
+ 94 | 
+ 95 | <button className="inline-flex items-center gap-2 px-4 py-2 border border-border rounded-lg hover:bg-muted">
+ 96 |   <span>Learn More</span>
+ 97 |   <ArrowRight aria-hidden="true" className="w-4 h-4" />
+ 98 | </button>
+ 99 | ```
+100 | 
+101 | ## Icon-Only Button
+102 | 
+103 | ```tsx
+104 | import { Menu, X, Search } from 'lucide-react'
+105 | 
+106 | <button
+107 |   className="p-2 rounded-lg hover:bg-muted transition-colors"
+108 |   aria-label="Open menu"
+109 | >
+110 |   <Menu className="w-6 h-6" />
+111 | </button>
+112 | 
+113 | <button
+114 |   className="p-2 rounded-lg hover:bg-muted transition-colors"
+115 |   aria-label="Close"
+116 | >
+117 |   <X className="w-5 h-5" />
+118 | </button>
+119 | 
+120 | <button
+121 |   className="p-2 rounded-lg hover:bg-muted transition-colors"
+122 |   aria-label="Search"
+123 | >
+124 |   <Search className="w-5 h-5" />
+125 | </button>
+126 | ```
+127 | 
+128 | ## Feature Grid Card
+129 | 
+130 | ```tsx
+131 | import { Shield, Zap, Users, Trophy } from 'lucide-react'
+132 | 
+133 | const features = [
+134 |   { icon: Shield, title: 'Secure', description: 'Enterprise-grade security' },
+135 |   { icon: Zap, title: 'Fast', description: 'Lightning quick response' },
+136 |   { icon: Users, title: 'Support', description: '24/7 expert help' },
+137 |   { icon: Trophy, title: 'Award-Winning', description: 'Industry recognized' },
+138 | ]
+139 | 
+140 | <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+141 |   {features.map(({ icon: Icon, title, description }) => (
+142 |     <div key={title} className="p-6 rounded-xl bg-card border border-border">
+143 |       <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
+144 |         <Icon aria-hidden="true" className="w-6 h-6 text-primary" />
+145 |       </div>
+146 |       <h3 className="font-semibold text-card-foreground mb-2">{title}</h3>
+147 |       <p className="text-sm text-muted-foreground">{description}</p>
+148 |     </div>
+149 |   ))}
+150 | </div>
+151 | ```
+152 | 
+153 | ## Status Badge with Icon
+154 | 
+155 | ```tsx
+156 | import { CheckCircle, XCircle, AlertTriangle, Clock } from 'lucide-react'
+157 | 
+158 | <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-500/10 text-green-600 text-sm">
+159 |   <CheckCircle aria-hidden="true" className="w-4 h-4" />
+160 |   <span>Active</span>
+161 | </span>
+162 | 
+163 | <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-destructive/10 text-destructive text-sm">
+164 |   <XCircle aria-hidden="true" className="w-4 h-4" />
+165 |   <span>Failed</span>
+166 | </span>
+167 | 
+168 | <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-yellow-500/10 text-yellow-600 text-sm">
+169 |   <AlertTriangle aria-hidden="true" className="w-4 h-4" />
+170 |   <span>Warning</span>
+171 | </span>
+172 | 
+173 | <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-muted text-muted-foreground text-sm">
+174 |   <Clock aria-hidden="true" className="w-4 h-4" />
+175 |   <span>Pending</span>
+176 | </span>
+177 | ```
+178 | 
+179 | ## Navigation Item
+180 | 
+181 | ```tsx
+182 | import { Home, Users, Settings, type LucideIcon } from 'lucide-react';
+183 | 
+184 | interface NavItemProps {
+185 |   icon: LucideIcon;
+186 |   label: string;
+187 |   href: string;
+188 |   active?: boolean;
+189 | }
+190 | 
+191 | function NavItem({ icon: Icon, label, href, active }: NavItemProps) {
+192 |   return (
+193 |     <a
+194 |       href={href}
+195 |       className={cn(
+196 |         'flex items-center gap-3 px-3 py-2 rounded-lg transition-colors',
+197 |         active
+198 |           ? 'bg-primary/10 text-primary'
+199 |           : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+200 |       )}
+201 |     >
+202 |       <Icon aria-hidden="true" className="w-5 h-5" />
+203 |       <span>{label}</span>
+204 |     </a>
+205 |   );
+206 | }
+207 | ```
+208 | 
+209 | ## Input with Icon
+210 | 
+211 | ```tsx
+212 | import { Search, Mail } from 'lucide-react'
+213 | 
+214 | <div className="relative">
+215 |   <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+216 |   <input
+217 |     type="text"
+218 |     placeholder="Search..."
+219 |     className="w-full pl-10 pr-4 py-2 rounded-lg border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+220 |   />
+221 | </div>
+222 | 
+223 | <div className="relative">
+224 |   <Mail aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+225 |   <input
+226 |     type="email"
+227 |     placeholder="Enter your email"
+228 |     className="w-full pl-10 pr-4 py-2 rounded-lg border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+229 |   />
+230 | </div>
+231 | ```
+232 | 
+233 | ## Dynamic Icon Map (Tree-Shaking Safe)
+234 | 
+235 | ```tsx
+236 | import { Home, Users, Settings, type LucideIcon } from 'lucide-react';
+237 | 
+238 | const ICON_MAP: Record<string, LucideIcon> = {
+239 |   home: Home,
+240 |   users: Users,
+241 |   settings: Settings,
+242 | };
+243 | 
+244 | function DynamicIcon({
+245 |   name,
+246 |   ...props
+247 | }: { name: string } & React.SVGProps<SVGSVGElement>) {
+248 |   const Icon = ICON_MAP[name];
+249 |   if (!Icon) return null;
+250 |   return <Icon {...props} />;
+251 | }
+252 | ```
+253 | 
+254 | ## Color Reference
+255 | 
+256 | All templates use Tailwind v4 semantic tokens:
+257 | 
+258 | | Token                   | Use                           |
+259 | | ----------------------- | ----------------------------- |
+260 | | `text-primary`          | Icon accent color             |
+261 | | `bg-primary/10`         | Icon background (10% opacity) |
+262 | | `text-muted-foreground` | Secondary/subtle icons        |
+263 | | `text-foreground`       | Default icon color            |
+264 | | `text-card-foreground`  | Icons on card backgrounds     |
+265 | | `text-destructive`      | Error/delete icons            |
+266 | 
+267 | Never use raw colors like `text-blue-500` -- always use semantic tokens.
+268 | 
