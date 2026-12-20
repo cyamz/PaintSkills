@@ -38,7 +38,7 @@ is not `yes` may be omitted, but if it is written it must have the shape given.
 | `related` | array | no | Section 10. |
 | `forks` | array | no | Section 10. |
 | `doc` | object | never by hand | Written by `import-design`; with `--source <skill-dir>` the strip is rendered from the target directory's SKILL.md instead of the design cache. |
-| `design_guide` | object | never by hand | Written by `import-design`. |
+| `design_guide` | object | never by hand | Written by `import-design`: an archive of the design cache's own guide, never rendered on the page. When the cached text is wrong, fix what readers see (`overview.*`, `verdict.*`) and leave the archive; if you do bring an archive field in line with the corrected `overview`, note it in the change log. |
 
 ## 2. `meta`
 
@@ -67,11 +67,12 @@ is not `yes` may be omitted, but if it is written it must have the shape given.
 | `installs_text` | string | import-design only | Badge beside the links ("<n> 次安装"). |
 | `labels` | array of strings | import-design only | Badges beside the links. |
 | `source` | string | import-design only | Not shown on the page; gallery metadata. |
-| `snapshot_date` | string | import-design only | Not shown on the page; gallery metadata. |
+| `snapshot_date` | string | import-design only | Shown: every tab's footer prints 「内容更新于 <snapshot_date>」, so readers take it for the date of the version the page describes. `import-design` fills in the design cache's crawl date — after it runs, replace that with the upstream Skill's version date (with `--source`, the date of that directory's version); never leave the crawl date there. |
 | `repo_url` | string | import-design only | Not shown on the page; gallery metadata. |
 
 `import-design` writes the rows marked "import-design only". The validator does
-not check `meta` for unknown fields, so they pass as they are; keep them.
+not check `meta` for unknown fields, so they pass as they are; keep them as written — only
+`snapshot_date` is corrected afterwards, as its row says.
 
 ## 3. `overview` — Tab 1 "一眼看懂"
 
