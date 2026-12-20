@@ -1347,8 +1347,9 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
     const tally = `${total} cards (红线 ${levelCount.redline} / 机检 ${levelCount.checked} / 必做 ${levelCount.required} / 建议 ${levelCount.advice})`;
 
     // (a) Every count in the verdict strip equals what the catalog holds — in either order:
-    // "48 条规则" / "规则 48 条", "其中 3 条红线" / "红线 3 条".
-    const COUNT_PHRASE = /(?<n>\d+)\s*条\s*(?<w>红线|机检项|机检|必做|建议|规则|规矩)|(?<w2>红线|机检项|机检|必做|建议)\s*(?<n2>\d+)\s*条/g;
+    // "48 条规则" / "规则 48 条", "其中 3 条红线" / "红线 3 条". An ordinal reference
+    // ("第 3 条建议") is not a count.
+    const COUNT_PHRASE = /(?<!第\s*)(?<n>\d+)\s*条\s*(?<w>红线|机检项|机检|必做|建议|规则|规矩)|(?<w2>红线|机检项|机检|必做|建议|规则|规矩)\s*(?<n2>\d+)\s*条/g;
     const levelWord = { 红线: "redline", 机检项: "checked", 机检: "checked", 必做: "required", 建议: "advice" };
     const walkCounts = (value, path) => {
       if (typeof value === "string") {
@@ -1368,11 +1369,13 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
     walkCounts(ir.verdict, "$.verdict");
 
     // (b) A title that is itself a prohibition belongs to a redline (ir-extraction.md §5.3).
+    // A counted set of rules ("Lottie 四不要") names a list, not one ban: its card keeps the
+    // procedure grade and states every rule of the list in its summary.
     // The signal is formal, so a description that merely starts with 不/别 is left alone:
     // a statement or a noun (不支持渐变填充, 别名表), an attributive or a condition whose
     // first word is not an action verb (不声张的质量底线, 禁止缩放的视口设置, 不滚动就见
     // offer), a noun phrase ending in 的.
-    const PROHIBITION_TITLE = /^(不|别|勿|禁止|严禁|绝不|永不|Never\b|NEVER\b|Do not\b|Don't\b)|绝不|永不|严禁|不许|禁止|\bnever\b|\bmust not\b|\bdo not\b|\bdon't\b/i;
+    const PROHIBITION_TITLE = /^(不|别|勿|切勿|禁止|严禁|绝不|永不|Never\b|NEVER\b|Do not\b|Don't\b)|绝不|永不|严禁|不许|禁止|(?<![一二三四五六七八九十两0-9])不要|不得|切勿|\bnever\b|\bmust not\b|\bdo not\b|\bdon't\b/i;
     const DESCRIPTION_TITLE = /^(?:不(?:支持|可用|需要|要求|满|均匀|同)|别名)|^(?:不|别|勿|禁止|严禁)(?![把拿将让给向对朝往从比跟靠为要用做写加改装修抄花省跳漏删画塞堆碰动开关存传逐再只去试])[^的，,。就]{1,5}[的就]|的$/;
     const titleFlagged = new Set();
     catalogGroups.forEach((g, gIdx) => {

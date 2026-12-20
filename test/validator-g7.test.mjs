@@ -71,6 +71,12 @@ test("G7 (a): a count in the verdict that disagrees with the catalog fails; the 
   assert.equal(reversed.errors.filter((e) => e.gate === "G7").length, 1, "one wrong count with the word first");
   assert.ok(reversed.errors.some((e) => e.gate === "G7" && e.message.includes(`红线 ${red + 1} 条`)));
 
+  // The total with the word first is checked too, and an ordinal reference is not a count.
+  ir.verdict.rigor.evidence = `规则册 ${total} 条，规则 ${total} 条；先读第 3 条建议。`;
+  assert.equal(g7Errors(validateSkillIr(ir, { manifest: makeManifest(ir) })).length, 0, "规则 N 条 with the truth, and 第 3 条建议 is not a count");
+  ir.verdict.rigor.evidence = `规则册 ${total} 条，规则 ${total + 1} 条。`;
+  assert.ok(g7Errors(validateSkillIr(ir, { manifest: makeManifest(ir) })).some((e) => e.message.includes(`规则 ${total + 1} 条`)), "a wrong total with the word first fails");
+
   // A count of a subset is not the rule book's size: prose outside the verdict is not checked.
   ir.verdict.rigor.evidence = `规则册 ${total} 条里 ${red} 条红线、${req} 条必做。`;
   ir.overview.lead = `入口的 12 条关键规则先读；其中 12 条红线来自另一份文件。`;
@@ -112,12 +118,12 @@ test("G7 (b): a title that is itself a prohibition warns unless the card is a re
 
   // A description that merely starts with 不/别 is not a ban: a statement, a noun, an
   // attributive or a condition, a noun phrase ending in 的.
-  for (const title of ["不声张的质量底线", "别名表", "不可用接口清单", "不滚动就见 offer", "禁止缩放的视口设置", "简化不许拿走的"]) {
+  for (const title of ["不声张的质量底线", "别名表", "不可用接口清单", "不滚动就见 offer", "禁止缩放的视口设置", "简化不许拿走的", "Lottie 四不要", "ThreeJS 五不要"]) {
     it.title = title;
     assert.ok(!titleWarn(validateSkillIr(ir, { manifest: makeManifest(ir) }), "$.catalog[0].items[0].title"), `"${title}" is a description`);
   }
   // … while the same shapes with an action verb right after 不/别 are bans.
-  for (const title of ["别用系统默认的字体", "不拿现成图标凑数"]) {
+  for (const title of ["别用系统默认的字体", "不拿现成图标凑数", "反向时混合速度，不要硬切", "媒体音量不要补间", "切勿跳过扫描", "样册不得改动"]) {
     it.title = title;
     assert.ok(titleWarn(validateSkillIr(ir, { manifest: makeManifest(ir) }), "$.catalog[0].items[0].title"), `"${title}" should warn`);
   }

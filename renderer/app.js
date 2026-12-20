@@ -1152,7 +1152,7 @@
         ? `<img src="${esc(thumb)}" alt="" loading="lazy" decoding="async">`
         : (svg || `<span class="hv-blank"></span>`);
     }
-    return `<button class="hv-tile" type="button" data-go-tab="presets" title="打开模板图鉴"><span class="hv-art">${art}</span>${label}</button>`;
+    return `<button class="hv-tile" type="button" data-go-tab="presets" title="打开${esc(norm(IR.presets?.tab_label) || "模板图鉴")}"><span class="hv-art">${art}</span>${label}</button>`;
   }
 
   // ---- Archetype blocks: only the three the spec names. Each returns "" when it does not apply. ----
@@ -1907,10 +1907,14 @@
       badge.classList.toggle("show", n > 0);
       badge.title = `${n} 个模板`;
     }
-    // Update the button's leading text node (the label) without touching the badge span.
+    // Same label rule as PaintPresets (labelOf): tab_label, else the kind's own name.
+    const presetsLabel = norm(IR.presets.tab_label) || (IR.presets.kind === "subskill_matrix" ? "子命令矩阵" : "模板图鉴");
+    const presetsUnit = IR.presets.kind === "subskill_matrix" ? "命令" : "模板";
+    // Update the button's leading text node (the label) without touching the badge span; the hover tip follows.
     if (btn.firstChild && btn.firstChild.nodeType === Node.TEXT_NODE) {
-      btn.firstChild.nodeValue = `${IR.presets.tab_label || "模板图鉴"} `;
+      btn.firstChild.nodeValue = `${presetsLabel} `;
     }
+    btn.title = `${presetsLabel}：该 Skill 内置的${presetsUnit}与选项一览`;
     if (window.PaintPresets && typeof window.PaintPresets.mount === "function") {
       window.PaintPresets.mount(host, IR.presets, makeModuleCtx());
     } else {

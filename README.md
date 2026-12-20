@@ -14,7 +14,7 @@
 * **5 标签页零删减架构**：`① 一眼看懂`、`② 怎么运转`（巡检小猫 + 变速/手动单步/展开全步骤 + 外部能力模拟开关）、`③ 规则清单`（可搜索筛选）、`④ 实际效果`（默认省 Token 关闭，开启 `--case` 后以 Shadow DOM 隔离呈现案例，带对照稿的案例才做前后对比；`cases[]` 多案例、`tags[]` 标签筛选、案例数角标）、`⑤ 哪些没验证`。技术原名保留在 tooltip 中。
 * **术语表 + 悬停解释**：内建 22 条常用词，技能可用 `glossary` 补充；正文术语自动加虚线下划线与解释，右上角抽屉可查全表。
 * **4 套视觉主题瞬切**：内置 **暖纸期刊（默认）**、**深空夜航**、**工程蓝图**、**瑞士极简**。
-* **Fail-Closed G1–G6 硬校验**：先用本地脚本静态扫描目录真相，再对 AI 生成的 `skill-ir.json` 执行 6 道硬闸门，拦截幻觉路径、越界行号与偷懒删减。
+* **Fail-Closed G1–G7 硬校验**：先用本地脚本静态扫描目录真相，再对 AI 生成的 `skill-ir.json` 执行 7 道硬闸门，拦截幻觉路径、越界行号、偷懒删减，以及结论条里与规则册对不上的计数；`validate --audit-rules` 另按需列出没被任何卡引用的硬规则行，和引用了一句禁令却不是红线的短卡。
 * **纯离线单文件 + README 卡片**：零 CDN 外链，双击即可打开；同步输出 1200×520 静态矢量 `card.svg`。
 * **设计与进度**：设计取舍、当前进度、已知边界与下一步计划见 [`docs/design-and-progress.md`](./docs/design-and-progress.md)。
 
@@ -26,7 +26,7 @@
 # 1. 静态扫描目标 Skill 目录（产出 scan-manifest.json 与源码切片 snippets.json）
 node ./bin/paintskills.mjs scan ./skill -o ./.paintskills
 
-# 2. 执行 G1-G6 Fail-Closed 校验
+# 2. 执行 G1-G7 Fail-Closed 校验
 npm run validate:self
 
 # 3. 编译单文件离线交互页 + README 矢量卡片
@@ -94,7 +94,7 @@ node ./bin/paintskills.mjs build ./examples/high-end-visual-design/skill-ir.json
 画廊首页的读者只是想读懂一个 Skill，所以那里不放工具。自检请走命令行（在 PaintSkills-Atlas 仓库里）：
 
 ```bash
-# 结构 + 预算 + 布局（G1–G6，Fail-Closed，唯一可信的校验口径）
+# 结构 + 预算 + 布局 + 规则册（G1–G7，Fail-Closed，唯一可信的校验口径）
 npx paintskills validate ./skills-ir/<your-skill>/skill-ir.json --manifest .scan/scan-manifest.json
 
 # 编译单文件离线页，本地打开看四个主题和五个标签页
