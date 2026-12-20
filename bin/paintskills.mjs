@@ -21,10 +21,14 @@ Commands:
       --full-text also writes fulltext/<safe-path>.txt (line-numbered full text).
 
   paintskills validate <skill-ir.json> [--manifest <scan-manifest.json>] [--case <live-case.json>] [--evidence <dir>]
-      Fail-Closed G1-G6 validator: schema, anti-hallucination file/line bounds,
-      zero-omission coverage, visual budgets, connectivity, and sandbox safety.
+      Fail-Closed G1-G7 validator: schema, anti-hallucination file/line bounds,
+      zero-omission coverage, visual budgets, connectivity, sandbox safety, and
+      rule-book integrity (counts in the verdict, prohibition titles).
       --evidence <dir> reads scan output (outline.json, coverage.json, fulltext/)
       to verify source_ref line numbers, headings and section coverage.
+      --audit-rules       also list the source's hard-rule lines that no source_ref cites,
+                          and the cards that cite a one-rule prohibition but are not redlines
+                          (G7 review aid; needs --evidence with fulltext/, i.e. scan --full-text).
 
   paintskills build <skill-ir.json> [options]
       Compile single-file offline HTML (and optional 1200x520 README SVG card).
@@ -149,6 +153,7 @@ async function main() {
       manifestPath: flags.manifest ? resolve(flags.manifest) : null,
       casePath: flags.case ? resolve(flags.case) : null,
       evidenceDir: flags.evidence ? resolve(flags.evidence) : null,
+      auditRules: flags["audit-rules"] === true,
     });
     for (const w of res.warnings) {
       console.warn(`  [WARN ${w.gate}] ${w.path}: ${w.message}`);

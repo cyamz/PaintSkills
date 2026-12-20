@@ -165,12 +165,37 @@ people who do not have the file open: state the fact, never a line number.
 ### 5.3 Rule levels and do / don't
 `catalog[].items[].level` — one of (the bracketed Chinese is the canonical
 reader-facing name of each level):
-- `redline`（红线禁令） — ONLY where the source itself uses NEVER / MUST NOT /
-  严禁 / 底线.
+- `redline`（红线禁令） — a card that states one rule and that rule carries a
+  prohibition, whatever the wording (NEVER / must never / MUST NOT / Don't / Do
+  not / not both / 绝不 / 严禁 / 不许 / 底线) and whether the whole sentence
+  forbids or the prohibition rides on a positive instruction ("One instance per
+  output file — never reuse an instance"). The same prohibition stated in
+  several places is ONE card citing one of them.
 - `checked`（脚本或工具自动机检项） — something a script or tool measures
   automatically (contrast, overflow, state coverage).
 - `required`（必做步骤或硬门槛） — a mandatory step or hard gate.
 - `advice`（审美建议） — taste guidance; the default.
+
+Grading the rest, in this order:
+1. A card that explains a procedure, or an imperative step / gate the reader must
+   pass → `required`. A procedure card may carry prohibitions along the way; its
+   summary must state every one of them — never only the positive half. Split a
+   prohibition out as its own `redline` card when it would otherwise be buried.
+2. A script or tool measures it → `checked` — only then; "could be checked" is
+   not enough.
+3. Everything else — taste guidance, a declarative scope statement ("New projects
+   do not require these files"), a reference fact ("the current release does not
+   ask for confirmation") → `advice`.
+
+A card citing a long range (about 40 lines or more) must state every prohibition
+inside that range in its summary: a prohibition the reader cannot see on the card
+does not exist for them. If the summary cannot hold them all, split the card.
+
+G7 (validator) fails a count in `verdict` prose that disagrees with the catalog
+("N 条规则", "其中 N 条红线") and warns when a card's title is itself a
+prohibition but its level is not `redline`; with `validate --audit-rules` it also
+lists the source's hard-rule lines that no card cites, and the cards that cite a
+one-rule prohibition at another level.
 
 Never label everything `redline`: redlines that are really preferences make the
 first screen untrustworthy. Add `do_dont: { "dont": "...", "do": "..." }` to every
