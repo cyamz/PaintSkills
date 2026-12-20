@@ -255,17 +255,23 @@ async function main() {
       }
     }
 
-    // --- 同批 id 索引：related[].href 回填用（meta.id / design_id / slug 任一命中）。
+    // --- 同批 id 索引：related[].href 回填用。身份键（meta.id / design_id）命中才算指向同批的某个技能；
+    // slug 只是别名（多技能仓库里常常是 "owner/repo"），单独放一张表：只靠它命中时不覆盖条目里已写明的链接。
     const irs = new Map();
     for (const s of samples) {
       irs.set(s.name, JSON.parse(await readFile(s.irPath, "utf-8")));
     }
-    const batchIds = new Map(); // id/design_id/slug -> design_id（输出目录名）
+    const batchIds = new Map(); // 身份键（id / design_id）-> design_id（输出目录名）
     for (const [name, ir] of irs) {
       const designId = ir.meta?.design_id || ir.meta?.id || name;
-      for (const k of [ir.meta?.id, ir.meta?.design_id, ir.meta?.slug]) {
+      for (const k of [ir.meta?.id, ir.meta?.design_id]) {
         if (k) batchIds.set(k, designId);
       }
+    }
+    const slugIds = new Map(); // slug -> design_id；与身份键撞车的 slug 不收（身份键优先）
+    for (const ir of irs.values()) {
+      const slug = ir.meta?.slug;
+      if (slug && !batchIds.has(slug)) slugIds.set(slug, ir.meta?.design_id || ir.meta?.id);
     }
 
     const manifest = { schema_version: "1.0", generated_at: new Date().toISOString(), skills: {} };
@@ -287,8 +293,11 @@ async function main() {
         buildIr.related = buildIr.related.map((r) => {
           const key = typeof r === "string" ? r : r?.id;
           if (!key || key === (ir.meta?.design_id || ir.meta?.id)) return r;
-          const targetDesignId = batchIds.get(key);
+          const targetDesignId = batchIds.get(key) ?? slugIds.get(key);
           if (!targetDesignId) return r;
+          // 只靠 slug 命中、而条目自己写了链接：多半是别名撞车（related 指向上游仓库 "owner/repo"，
+          // 同批另一个技能的 slug 恰好也是它）——保留作者写明的链接；条目没写链接的照样回填。
+          if (!batchIds.has(key) && typeof r !== "string" && typeof r.href === "string" && r.href.trim()) return r;
           const href = `../${targetDesignId}/index.html`;
           return typeof r === "string" ? { id: r, href } : { ...r, href };
         });
