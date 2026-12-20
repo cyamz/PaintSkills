@@ -118,7 +118,7 @@ test("G7 (b): a title that is itself a prohibition warns unless the card is a re
 
   // A description that merely starts with 不/别 is not a ban: a statement, a noun, an
   // attributive or a condition, a noun phrase ending in 的.
-  for (const title of ["不声张的质量底线", "别名表", "不可用接口清单", "不滚动就见 offer", "禁止缩放的视口设置", "简化不许拿走的"]) {
+  for (const title of ["不声张的质量底线", "别名表", "不可用接口清单", "不滚动就见 offer", "禁止缩放的视口设置", "简化不许拿走的", "Lottie 四不要", "ThreeJS 五不要"]) {
     it.title = title;
     assert.ok(!titleWarn(validateSkillIr(ir, { manifest: makeManifest(ir) }), "$.catalog[0].items[0].title"), `"${title}" is a description`);
   }
