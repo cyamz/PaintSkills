@@ -71,7 +71,7 @@ The enums of this file, exactly (the same list an enum error from
 | `prompt_breakdown[]` | `{ kind: need / skill / ref / negative, label, text }` — which part of a prompt came from the user and which the Skill injected. 2–4 parts, one line each. |
 | `dialogue_turns[]` | `{ role: ai / user, text, doc_delta }` — 3–6 distilled turns; `doc_delta` is what the round added to the document. |
 | `terminal_trace[]` | `{ cmd, exit_code, output, files[], note }` — real commands with their real exit code and a trimmed output. |
-| `basis[]`, `notes`, `limits`, `prompts[]` | Why each choice was made; what actually happened; what was not verified; `prompts[]` are strings — the prompts the case was run with. |
+| `basis[]`, `notes`, `limits`, `prompts[]` | Why each choice was made; what actually happened; what was not verified; `prompts[]` are strings — the prompts the case was run with. Every `basis` sentence must check out in both the artifact and the target's files: the artifact author's own choices (a ratio, a palette, a structure they picked themselves) are not rules of the skill — attribute them to the author or leave them out. |
 | `process_parts[]` | `{ id, label, html (inline) or html_src (external) }` — the process pages. |
 | `source` | `{ label, snapshot_date? }` — which case was run, in words the reader sees. For cases published on the design site use the label `design 站已发布案例` and omit `snapshot_date` (the crawl date says nothing about the case). `import-design` still writes `design/<file>` plus the crawl date — rewrite it afterwards. |
 
@@ -83,6 +83,10 @@ and `thumb` — a relative path in `external` mode, omitted in `inline` mode.
 (about 1200 px wide, well under 200 KB), never a full-resolution capture.
 Give it a real render of the artifact's first screen: without `thumb` the
 first-screen card keeps a neutral placeholder frame instead of a picture.
+`summary` and the page `lead` must not claim more than `verdict.caveat` and the
+miss scenarios allow — a case that only illustrates, or was made on an older
+version, says so in its first words — and must state a constraint's direction
+exactly as the source does.
 
 ### `artifact`
 

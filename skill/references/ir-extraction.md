@@ -187,6 +187,16 @@ Grading the rest, in this order:
    do not require these files"), a reference fact ("the current release does not
    ask for confirmation") → `advice`.
 
+A card citing a long range (about 40 lines or more) must state every prohibition
+inside that range in its summary: a prohibition the reader cannot see on the card
+does not exist for them. If the summary cannot hold them all, split the card.
+
+G7 (validator) fails a count in `verdict` prose that disagrees with the catalog
+("N 条规则", "其中 N 条红线") and warns when a card's title is itself a
+prohibition but its level is not `redline`; with `validate --audit-rules` it also
+lists the source's hard-rule lines that no card cites, and the cards that cite a
+one-rule prohibition at another level.
+
 Never label everything `redline`: redlines that are really preferences make the
 first screen untrustworthy. Add `do_dont: { "dont": "...", "do": "..." }` to every
 redline and to the checks a reader is most likely to get wrong — one concrete

@@ -172,7 +172,7 @@ export function listRealCases(liveCase) {
   return liveCase.real ? [liveCase.real] : [];
 }
 
-export function validateSkillIr(ir, { manifest = null, liveCase = null, evidenceDir = null } = {}) {
+export function validateSkillIr(ir, { manifest = null, liveCase = null, evidenceDir = null, auditRules = false } = {}) {
   const errors = [];
   const warnings = [];
 
@@ -1331,6 +1331,131 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
     }
   }
 
+  // ---- G7: rule-book integrity (v1.1 only) ----
+  // Lessons from reviewing 30 migrated manuals (2026-12): every defect below passed the
+  // structural gates above and was caught only by a human review. Counts are checked
+  // where the prose speaks for the whole rule book (the verdict strip) and fail; the
+  // prohibition-title signal has legitimate exceptions and only warns; the uncited
+  // hard-rule audit is opt-in (--audit-rules) because the same rule is often written in
+  // several places and a card may legitimately cite only one of them.
+  if (isV11) {
+    const catalogGroups = Array.isArray(ir.catalog) ? ir.catalog : [];
+    const items = catalogGroups.flatMap((g) => (g && Array.isArray(g.items) ? g.items : []));
+    const levelCount = { redline: 0, checked: 0, required: 0, advice: 0 };
+    for (const it of items) if (it && typeof it.level === "string" && it.level in levelCount) levelCount[it.level] += 1;
+    const total = items.length;
+    const tally = `${total} cards (红线 ${levelCount.redline} / 机检 ${levelCount.checked} / 必做 ${levelCount.required} / 建议 ${levelCount.advice})`;
+
+    // (a) Every count in the verdict strip equals what the catalog holds — in either order:
+    // "48 条规则" / "规则 48 条", "其中 3 条红线" / "红线 3 条".
+    const COUNT_PHRASE = /(?<n>\d+)\s*条\s*(?<w>红线|机检项|机检|必做|建议|规则|规矩)|(?<w2>红线|机检项|机检|必做|建议)\s*(?<n2>\d+)\s*条/g;
+    const levelWord = { 红线: "redline", 机检项: "checked", 机检: "checked", 必做: "required", 建议: "advice" };
+    const walkCounts = (value, path) => {
+      if (typeof value === "string") {
+        for (const m of value.matchAll(COUNT_PHRASE)) {
+          const word = m.groups.w ?? m.groups.w2;
+          const n = Number(m.groups.n ?? m.groups.n2);
+          const expected = word in levelWord ? levelCount[levelWord[word]] : total;
+          if (n === expected) continue;
+          fail("G7", path, `Prose says "${m[0]}" but the rule book holds ${expected} ${word} — ${tally}. Recount from the catalog after every edit: a wrong number on the first screen contradicts the rule tab. (Counting a subset is fine — just do not phrase it as "N 条规则" / "N 条红线".)`);
+        }
+      } else if (Array.isArray(value)) {
+        value.forEach((child, i) => walkCounts(child, `${path}[${i}]`));
+      } else if (value && typeof value === "object") {
+        for (const [key, child] of Object.entries(value)) walkCounts(child, `${path}.${key}`);
+      }
+    };
+    walkCounts(ir.verdict, "$.verdict");
+
+    // (b) A title that is itself a prohibition belongs to a redline (ir-extraction.md §5.3).
+    // The signal is formal, so a description that merely starts with 不/别 is left alone:
+    // a statement or a noun (不支持渐变填充, 别名表), an attributive or a condition whose
+    // first word is not an action verb (不声张的质量底线, 禁止缩放的视口设置, 不滚动就见
+    // offer), a noun phrase ending in 的.
+    const PROHIBITION_TITLE = /^(不|别|勿|禁止|严禁|绝不|永不|Never\b|NEVER\b|Do not\b|Don't\b)|绝不|永不|严禁|不许|禁止|\bnever\b|\bmust not\b|\bdo not\b|\bdon't\b/i;
+    const DESCRIPTION_TITLE = /^(?:不(?:支持|可用|需要|要求|满|均匀|同)|别名)|^(?:不|别|勿|禁止|严禁)(?![把拿将让给向对朝往从比跟靠为要用做写加改装修抄花省跳漏删画塞堆碰动开关存传逐再只去试])[^的，,。就]{1,5}[的就]|的$/;
+    const titleFlagged = new Set();
+    catalogGroups.forEach((g, gIdx) => {
+      (g && Array.isArray(g.items) ? g.items : []).forEach((it, iIdx) => {
+        if (!it || it.level === "redline" || typeof it.title !== "string") return;
+        const title = it.title.trim();
+        if (!PROHIBITION_TITLE.test(title) || DESCRIPTION_TITLE.test(title)) return;
+        titleFlagged.add(it);
+        warn("G7", `$.catalog[${gIdx}].items[${iIdx}].title`, `Title reads as a prohibition but level is "${it.level}": "${title}". A card that states one rule carrying a prohibition is a redline with do_dont (references/ir-extraction.md §5.3). If the card is a procedure or a statement, name the procedure or the thing in the title and keep the prohibition in its summary: a reader takes a title like this for a ban.`);
+      });
+    });
+
+    // (c) --audit-rules: hard-rule lines of the source that no source_ref cites.
+    if (auditRules && evidenceDir && evidence.outline && Array.isArray(evidence.outline.files)) {
+      const HARD_LINE = /\bNEVER\b|\bmust never\b|\bMUST NOT\b|\bmust not\b|\bnot both\b|\bnever\b|\bDo not\b|\bDon't\b|\bdo not\b|\bdon't\b|绝不|严禁|永不|不许|禁止/;
+      const citedLines = new Map();
+      for (const [ref] of sourceRefs) {
+        if (!ref || typeof ref.file !== "string" || !Array.isArray(ref.lines) || ref.lines.length !== 2) continue;
+        const [s, e] = ref.lines.map(Number);
+        if (!Number.isFinite(s) || !Number.isFinite(e)) continue;
+        if (!citedLines.has(ref.file)) citedLines.set(ref.file, new Set());
+        const set = citedLines.get(ref.file);
+        for (let n = Math.max(1, s); n <= Math.min(e, s + 5000); n++) set.add(n);
+      }
+      const fulltextCache = new Map();
+      const fulltextFor = (file) => {
+        if (fulltextCache.has(file)) return fulltextCache.get(file);
+        let result = null;
+        for (const name of [file.replace(/[\\/]/g, "__") + ".txt", file + ".txt"]) {
+          let text;
+          try { text = readFileSync(join(evidenceDir, "fulltext", name), "utf-8"); } catch { continue; }
+          const lines = new Map();
+          for (const line of text.split(/\r?\n/)) {
+            const m = line.match(/^\s*(\d+)\s*\|\s?(.*)$/);
+            if (m) lines.set(Number(m[1]), m[2]);
+          }
+          result = lines;
+          break;
+        }
+        fulltextCache.set(file, result);
+        return result;
+      };
+      for (const f of evidence.outline.files) {
+        if (!f || typeof f.file !== "string") continue;
+        const lines = fulltextFor(f.file);
+        if (!lines || !lines.size) continue;
+        const cited = citedLines.get(f.file);
+        const missing = [];
+        let inCode = false;
+        const last = Number.isFinite(f.line_count) && f.line_count > 0 ? f.line_count : lines.size;
+        for (let n = 1; n <= last; n++) {
+          const text = String(lines.get(n) ?? "").trim();
+          if (/^(```|~~~)/.test(text)) { inCode = !inCode; continue; }
+          if (inCode || !text || text.startsWith("|") || text.startsWith("<") || /^(import|export)\b/.test(text)) continue;
+          if (!HARD_LINE.test(text) || (cited && cited.has(n))) continue;
+          missing.push(n);
+        }
+        if (missing.length) {
+          warn("G7", "$.catalog / source_ref", `${missing.length} hard-rule line(s) in "${f.file}" are cited by no source_ref: ${missing.slice(0, 12).map((n) => `${f.file}:${n}`).join(", ")}${missing.length > 12 ? ", …" : ""}. Go through each one: add a card, or confirm that an existing card states the same rule from another place it is written.`);
+        }
+      }
+
+      // (d) A short card that cites a prohibition but is not a redline. §5.3 grades a card
+      // that states one rule carrying a prohibition as a redline, whatever the wording; a
+      // procedure keeps its level and states the prohibition in its summary. Only the cited
+      // lines can tell the two apart, so this is a list to judge, not a verdict.
+      catalogGroups.forEach((g, gIdx) => {
+        (g && Array.isArray(g.items) ? g.items : []).forEach((it, iIdx) => {
+          if (!it || it.level === "redline" || titleFlagged.has(it)) return;
+          const ref = it.source_ref;
+          if (!ref || typeof ref.file !== "string" || !Array.isArray(ref.lines) || ref.lines.length !== 2) return;
+          const [s, e] = ref.lines.map(Number);
+          if (!Number.isFinite(s) || !Number.isFinite(e) || e < s || e - s + 1 > 3) return;
+          const lines = fulltextFor(ref.file);
+          if (!lines) return;
+          const text = Array.from({ length: e - s + 1 }, (_, k) => String(lines.get(s + k) ?? "").trim()).join(" ").replace(/\s+/g, " ");
+          if (text.length > 300 || !HARD_LINE.test(text)) return;
+          warn("G7", `$.catalog[${gIdx}].items[${iIdx}].level`, `Cites a one-rule prohibition but level is "${it.level}": "${text.slice(0, 90)}${text.length > 90 ? "…" : ""}". By ir-extraction.md §5.3 that is a redline with do_dont; keep the level only for a procedure step whose summary states the prohibition, or that has a redline card of its own.`);
+        });
+      });
+    }
+  }
+
   // ---- G6: Offline & Sandbox Safety for Live Case (v1.0 real/subtabs + v1.1 cases[]) ----
   if (liveCase) {
     const lcIsV11 = liveCase.schema_version === "1.1";
@@ -1566,9 +1691,9 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
   };
 }
 
-export async function validateFiles({ irPath, manifestPath = null, casePath = null, evidenceDir = null }) {
+export async function validateFiles({ irPath, manifestPath = null, casePath = null, evidenceDir = null, auditRules = false }) {
   const ir = JSON.parse(await readFile(irPath, "utf-8"));
   const manifest = manifestPath ? JSON.parse(await readFile(manifestPath, "utf-8")) : null;
   const liveCase = casePath ? JSON.parse(await readFile(casePath, "utf-8")) : null;
-  return validateSkillIr(ir, { manifest, liveCase, evidenceDir });
+  return validateSkillIr(ir, { manifest, liveCase, evidenceDir, auditRules });
 }

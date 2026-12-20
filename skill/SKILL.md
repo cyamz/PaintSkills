@@ -245,12 +245,15 @@ that directory's own SKILL.md instead of the design cache, which can be an
 older version of the same skill.
 
 ### Step 4 — Fail-Closed Validation Gate (Loop Until 0 Errors)
-Run all 6 gates (G1–G6) with both the manifest and the evidence folder:
+Run all gates (G1–G7) with the manifest and the evidence folder. Add `--audit-rules`
+once before delivery: G7 then also lists every hard-rule line of the source that no
+card cites, and every card that cites a one-rule prohibition without being a
+`redline`.
 
 ```bash
 npx paintskills validate ./.paintskills/skill-ir.json \
   --manifest ./.paintskills/scan-manifest.json \
-  --evidence ./.paintskills
+  --evidence ./.paintskills --audit-rules
 ```
 
 If any error is reported, fix the exact JSON path and re-run `validate` until
@@ -260,13 +263,39 @@ verdict-vs-manifest cross-checks (G1); citations inside real line counts and
 headings (G2); file coverage, rule-vs-file catalog titles, preset requirements,
 and uncovered level-2 headings (G3); canvas fit and word budgets (G4);
 edge/scenario connectivity including step-edge continuity (G5); live-case
-sandbox safety and asset-path safety (G6). An enum error lists the legal
+sandbox safety and asset-path safety (G6); rule-book integrity (G7: every count in
+the `verdict` prose must equal the catalog, a title that is itself a prohibition
+must be a `redline`, and with `--audit-rules` the hard-rule lines nobody cites). An enum error lists the legal
 values; a shape error names the shape the page expects (all of them:
 `references/ir-fields.md`). Never work around an error by renaming or inventing
 a field. Also fix every warning: unexplained jargon, script names in
 reader-facing text, a missing plain-language lead, an uncovered heading, a
 verdict tier that overclaims, a field the page does not read, `meta.permissions`
-that differ from the manifest.
+that differ from the manifest, a prohibition title that is not a `redline`.
+The `--audit-rules` list is a review aid, not a gate: go through every line it
+names and either add a card or confirm that an existing card states the same rule
+from another place it is written.
+
+### Step 4b — Self-Review: Five Defects the Gates Cannot See
+Reviewing 30 migrated manuals (2026-12) found the same defects in pages that had
+passed every gate. Check each one before handing over:
+1. **Recount.** The numbers in `verdict` prose ("N 条规则", "其中 N 条红线") are
+written by hand. G7 fails a mismatch — but recount once more after the last edit.
+2. **Grade by the rule, not by the file.** A card that states one rule carrying a
+prohibition is a `redline` with `do_dont` (`references/ir-extraction.md` §5.3),
+whatever the wording — "Do not …", "… ; don't …", "never …" riding on a positive
+instruction. G7 sees the title, and with `--audit-rules` the cards that cite a
+one-rule prohibition at another level; a prohibition buried in a long procedure
+card is your call — read each card against the lines it cites.
+3. **Every hard-rule line reaches a card.** Run `validate --audit-rules` and go
+through its list (see Step 4).
+4. **Big cards hide prohibitions.** A card citing about 40 lines or more must state
+every prohibition inside that range in its summary; if it cannot, split the card.
+5. **The case is evidence, not a demo.** Every `basis` sentence must check out in
+both the artifact and the target's files; the artifact author's own choices are
+not rules of the skill. The first screen (`hero_preview`, `lead`) must not claim
+more than `verdict.caveat` and the miss scenarios allow, and must state a
+constraint's direction exactly as the source does.
 
 ### Step 5 — Optional Live Case (`--with-case` ONLY)
 Skip this step in default mode. If and only if the user explicitly requested a

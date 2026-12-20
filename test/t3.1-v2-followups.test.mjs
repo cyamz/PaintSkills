@@ -19,8 +19,13 @@ function makeV11Ir() {
   ir.meta.archetype = "taste_filter";
   // v1.0 items only carry the legacy `severity`; a v1.1 rule needs a level (T3.1-V4).
   for (const g of ir.catalog) for (const it of g.items) it.level = it.level || "required";
+  // The fixture's one prohibition title states a single rule: by ir-extraction.md §5.3 that
+  // is a redline with do_dont (G7 b warns on it otherwise).
+  for (const g of ir.catalog) for (const it of g.items) {
+    if (it.title === "不用 Emoji 当图标") it.level = "redline", it.do_dont = { dont: "拿 Emoji 当界面图标", do: "图标用矢量图标，保持单一强调色秩序" };
+  }
   ir.verdict = {
-    rigor: { tier: "principles_only", label: "纯原则与硬标准", evidence: "内置 14 条红线与 38 条规则，纯文本无脚本。" },
+    rigor: { tier: "principles_only", label: "纯原则与硬标准", evidence: "内置禁用清单与硬标准，纯文本无脚本。" },
     token_cost: { tier: tierFor(ir.meta.token_budget.full), label: "入口轻 · 全量偏重", note: "常驻约 420 tok。" },
     setup: { tier: "zero_dep", label: "零依赖", requires: [] },
     highlight: "用禁用清单强制破除 AI 默认审美。",
