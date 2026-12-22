@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { resolve, relative, dirname } from "node:path";
 import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
 import { readdir, readFile, writeFile, mkdir } from "node:fs/promises";
 import { scanSkillDir } from "../src/scanner.mjs";
 import { validateFiles } from "../src/validator.mjs";
@@ -9,9 +10,12 @@ import { buildGallery } from "../src/gallery.mjs";
 import { importDesignSkill, loadDesignData } from "../src/design-import.mjs";
 import { summarizeSkill } from "../src/skill-summary.mjs";
 
+const VERSION = createRequire(import.meta.url)("../package.json").version;
+const BOOL_FLAGS = new Set(["help", "full-text", "audit-rules"]);
+
 function printHelp() {
   console.log(`
-PaintSkills CLI v1.0.0 — Zero-Dependency Agent Skill Visualizer
+PaintSkills CLI v${VERSION} — Zero-Dependency Agent Skill Visualizer
 
 Commands:
   paintskills scan <skill-dir> [-o <out-dir>] [--full-text]
@@ -89,18 +93,20 @@ function parseArgs(argv) {
     const token = argv[i];
     if (token === "-h" || token === "--help") {
       flags.help = true;
-    } else if (token === "--full-text") {
-      flags["full-text"] = true;
     } else if (token === "-o") {
       flags.out = argv[++i];
     } else if (token.startsWith("--")) {
       const key = token.slice(2);
-      const next = argv[i + 1];
-      if (next && !next.startsWith("--")) {
-        flags[key] = next;
-        i++;
-      } else {
+      if (BOOL_FLAGS.has(key)) {
         flags[key] = true;
+      } else {
+        const next = argv[i + 1];
+        if (next && !next.startsWith("--")) {
+          flags[key] = next;
+          i++;
+        } else {
+          flags[key] = true;
+        }
       }
     } else {
       positionals.push(token);
@@ -352,10 +358,11 @@ async function main() {
       console.error("[PaintSkills] Error: missing <skill-ir.json>.");
       process.exit(1);
     }
+    const defaultDesign = existsSync(resolve("../design-skills")) ? "../design-skills" : "../design";
     const result = await importDesignSkill({
       irPath: resolve(irPath),
       casePath: flags.case ? resolve(flags.case) : null,
-      designRoot: resolve(typeof flags.design === "string" ? flags.design : "../design"),
+      designRoot: resolve(typeof flags.design === "string" ? flags.design : defaultDesign),
       id: typeof flags.id === "string" ? flags.id : null,
       outDir: flags.out ? resolve(flags.out) : null,
       sourceDir: typeof flags.source === "string" ? flags.source : null,

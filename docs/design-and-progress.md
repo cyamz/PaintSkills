@@ -3,7 +3,7 @@
 本文件记录 PaintSkills 的设计取舍、当前进度、已知边界与下一步计划。
 面向两类读者：接手这个仓库的人，以及要给新技能写 `skill-ir.json` 的 AI。
 
-最后更新：2026-12-11 · 对应提交 `251cb18`
+最后更新：2026-12-23 · v1.1.0 加固与双向借鉴升级
 
 ---
 
@@ -121,7 +121,7 @@ site/index.html
 | 里程碑 | 内容 | 状态 |
 | --- | --- | --- |
 | M1 | 说人话层、术语表、design 导入、内建术语单一来源 | 完成 |
-| M2 | 见下节五项 | 未开始 |
+| M2 | 证据包、批量构建、外置资产、design 混合路由接入（已在 v1.1 落地） | 完成 |
 
 M2 候选与依赖：
 
@@ -238,3 +238,10 @@ Schema 位置不变：`schemas/skill-ir.schema.json`、`schemas/live-case.schema
 - **Skill 文档**：`skill/SKILL.md` 与 5 份参考手册按 v1.1 重写（`archetype-playbook.md`、`presets-guide.md`、`ir-fields.md`、`live-case-guide.md`、`ir-extraction.md`），`SKILL.md` 第 4b 节「自查五条」。
 - **拆仓**（第 10.2 节）：样例库与画廊站迁到 `PaintSkills-Atlas`，本仓只留两个 v1.1 自家样例。
 - **design-skills 接入**（第 10.3 节）：说明书嵌在站内，不整页跳转。
+
+## 12. v1.1 工程加固与双向借鉴升级（2026-12-23）
+
+- **单页体积治理**：`scanner.mjs` 限制单行与单文件摘录上限，修复子 `SKILL.md` 覆写根 frontmatter 与 YAML 注释误判标题；`builder.mjs` 按 IR 引用按需裁剪 `snippets`（5.2 MB 页面可压回 ~500 KB），补全 `baseline.image` 外置复制与源 `assets/` 递归复制，避免生成空 `assets/`。
+- **校验器与 CLI 修复**：修复 `validator.mjs` `ENGLISH_RUN` 带 `/g` 导致 G6 `.test()` 漏检、补齐 `<link href>` 外链检测；CLI 帮助与 `buildMeta.compiler` 动态读取 `package.json` 版本号，修复 `--audit-rules` 布尔标志吞位置参数；`design-import.mjs` 避免双层 `<!DOCTYPE html>`、自动剥离 `atlas-note`/`section.record` 并统一来源标签。
+- **原生 `#embed` 协议**：`renderer/` 原生识别 `#embed[&tab=...][&scheme=dark]`，在 `http://` 与真实双击 `file://` 下均无需访问 `contentDocument` 即可自适应高度、同步页签与暗黑偏好，并保留术语表抽屉与四主题切换。
+- **画廊增强**：`gallery-home.mjs` 新增「对比速查表」视图与多维排序（Token 轻/重、规则数、零依赖优先）。

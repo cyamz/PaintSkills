@@ -1,0 +1,446 @@
+// Regression tests for v1.1 hardening fixes across scanner, builder, validator,
+// CLI parsing, design-import, native #embed bridge, and gallery table/sort controls.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises";
+import { existsSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import vm from "node:vm";
+
+import { scanSkillDir } from "../src/scanner.mjs";
+import { buildSkillHtml } from "../src/builder.mjs";
+import { validateSkillIr } from "../src/validator.mjs";
+import { importDesignSkill } from "../src/design-import.mjs";
+import { renderGalleryHome, loadWireframes, SORT_LABEL } from "../src/gallery-home.mjs";
+
+const REPO_ROOT = resolve(import.meta.dirname, "..");
+const BIN = join(REPO_ROOT, "bin/paintskills.mjs");
+const PKG_VERSION = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf-8")).version;
+const RENDERER_DIR = join(REPO_ROOT, "renderer");
+const THEMES_CSS = readFileSync(join(RENDERER_DIR, "themes.css"), "utf-8");
+
+async function withTmp(tag, fn) {
+  const dir = await mkdtemp(join(tmpdir(), `ps-v11-${tag}-`));
+  try {
+    return await fn(dir);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+// 1. Scanner: nested sub-skill SKILL.md, YAML # comments, single-line snippet cap
+test("scanner: nested sub-skill SKILL.md does not hijack root frontmatter or entryTokens; YAML # comments ignored; long lines capped", async () => {
+  await withTmp("scan", async (dir) => {
+    await mkdir(join(dir, "sub"), { recursive: true });
+    await writeFile(join(dir, "SKILL.md"), [
+      "---",
+      "# YAML comment must not become H1",
+      "name: root-skill",
+      "description: Root description",
+      "---",
+      "",
+      "# Root Heading",
+      "",
+      "## Rules",
+      "Always keep it clean.",
+    ].join("\n"));
+    await writeFile(join(dir, "sub", "SKILL.md"), [
+      "---",
+      "name: child-subskill",
+      "description: Child description",
+      "---",
+      "# Child Heading",
+      "Child text.",
+    ].join("\n"));
+    await writeFile(join(dir, "minified.svg"), "<svg>" + "A".repeat(8000) + "</svg>\n");
+
+    const { manifest, outline, snippets } = await scanSkillDir(dir, { outDir: null });
+    assert.equal(manifest.frontmatter.name, "root-skill");
+    const rootFile = manifest.files.find((f) => f.path === "SKILL.md");
+    const subFile = manifest.files.find((f) => f.path === "sub/SKILL.md");
+    assert.equal(rootFile.role, "entry");
+    assert.equal(subFile.role, "reference");
+    assert.equal(manifest.token_budget.entry, rootFile.tokens);
+
+    const rootOutline = outline.files.find((f) => f.file === "SKILL.md");
+    assert.ok(!rootOutline.headings.some((h) => h.text.includes("YAML comment")));
+    assert.equal(rootOutline.headings[0].text, "Root Heading");
+
+    assert.ok(snippets["minified.svg"].code.length < 500, "single minified line must be capped");
+  });
+});
+
+// 2. Builder: snippet pruning, baseline.image + oversized baseline.html + nested assets, empty assets dir skipped, dynamic compiler version
+test("builder: prunes unreferenced snippets, handles baseline assets & nested subdirs, uses package.json version", async () => {
+  await withTmp("build", async (dir) => {
+    const ir = JSON.parse(readFileSync(join(REPO_ROOT, "test/fixtures/t3.1/skills/paintskills/skill-ir.json"), "utf-8"));
+    const irPath = join(dir, "skill-ir.json");
+    await writeFile(irPath, JSON.stringify(ir));
+
+    const snippetsPath = join(dir, "snippets.json");
+    await writeFile(snippetsPath, JSON.stringify({
+      "SKILL.md": { language: "markdown", line_count: 1, code: "1 | " + "x".repeat(500) },
+      "unused-huge-file.svg": { language: "xml", line_count: 1, code: "1 | " + "Z".repeat(50_000) },
+    }));
+
+    const outNoCase = join(dir, "no-case", "index.html");
+    await buildSkillHtml({ irPath, snippetsPath, outPath: outNoCase });
+    assert.equal(existsSync(join(dir, "no-case", "assets")), false, "empty assets/ must not be created");
+    const html1 = await readFile(outNoCase, "utf-8");
+    const marker = "window.__PAINTSKILLS_DATA__ = ";
+    const at = html1.indexOf(marker) + marker.length;
+    const payload = JSON.parse(html1.slice(at, html1.indexOf("</script>", at)).trim().replace(/;$/, ""));
+    assert.equal(payload.buildMeta.compiler, `PaintSkills v${PKG_VERSION}`);
+    assert.ok("SKILL.md" in payload.snippets, "referenced snippet kept");
+    assert.ok(!("unused-huge-file.svg" in payload.snippets), "unreferenced snippet pruned");
+    assert.ok(payload.snippets["SKILL.md"].code.length < 400, "long snippet line capped");
+
+    // External assets: baseline.image, oversized baseline.html, nested assets/sub/pic.png
+    const caseDir = join(dir, "with-case");
+    await mkdir(join(caseDir, "assets", "sub"), { recursive: true });
+    await writeFile(join(caseDir, "assets", "sub", "pic.png"), "PNGDATA");
+    await writeFile(join(caseDir, "assets", "base.png"), "BASEPNG");
+    const liveCase = {
+      schema_version: "1.1",
+      assets_mode: "external",
+      cases: [{
+        id: "demo",
+        kind: "before_after",
+        title: "对照演示",
+        artifact: { medium: "html", html: "<!doctype html><html><body><p>after</p></body></html>" },
+        baseline: {
+          image: "assets/base.png",
+          html: "<!doctype html><html><body>" + "B".repeat(25_000) + "</body></html>",
+        },
+      }],
+    };
+    const casePath = join(caseDir, "live-case.json");
+    await writeFile(casePath, JSON.stringify(liveCase));
+    const outCase = join(dir, "out-case", "index.html");
+    await buildSkillHtml({ irPath, casePath, outPath: outCase, assetsMode: "external" });
+    assert.ok(existsSync(join(dir, "out-case", "assets", "base.png")), "baseline.image copied");
+    assert.ok(existsSync(join(dir, "out-case", "assets", "sub", "pic.png")), "nested assets subdir copied");
+    assert.ok(existsSync(join(dir, "out-case", "assets", "demo-baseline.html")), "oversized baseline.html extracted");
+  });
+});
+
+// 3. Validator: G6 ENGLISH_RUN without stateful /g skip & external <link href="https://...">
+test("validator G6: consecutive English runs are all flagged and external <link href> is blocked", () => {
+  const ir = JSON.parse(readFileSync(join(REPO_ROOT, "test/fixtures/t3.1/skills/paintskills/skill-ir.json"), "utf-8"));
+  const liveCase = {
+    schema_version: "1.1",
+    assets_mode: "inline",
+    cases: [{
+      id: "en-check",
+      kind: "artifact",
+      title: "英文检查",
+      brief: "This brief has plain English words inside.",
+      notes: "This note also has plain English words inside.",
+      limits: "This limit also has plain English words inside.",
+      basis: [
+        "First basis line has English words.",
+        "Second basis line has English words.",
+      ],
+      artifact: {
+        medium: "html",
+        html: '<!doctype html><html><head><link rel="stylesheet" href="https://cdn.example.com/a.css"></head><body>ok</body></html>',
+      },
+    }],
+  };
+  const res = validateSkillIr(ir, { liveCase });
+  const enWarns = res.warnings.filter((w) => w.gate === "G6" && w.message.includes("untranslated English"));
+  assert.equal(enWarns.length, 5, `expected all 5 fields flagged, got ${enWarns.length}: ${JSON.stringify(enWarns)}`);
+  assert.ok(
+    res.warnings.some((w) => w.gate === "G6" && w.message.includes("external script/link/iframe")),
+    `external <link href> must warn G6, got: ${JSON.stringify(res.warnings)}`,
+  );
+});
+
+// 4. CLI: --audit-rules before positional IR path must not swallow positional argument
+test("CLI: validate --audit-rules <ir> parses boolean flag before positional argument", () => {
+  const irPath = join(REPO_ROOT, "test/fixtures/t3.1/skills/paintskills/skill-ir.json");
+  const res = spawnSync(process.execPath, [BIN, "validate", "--audit-rules", irPath], { encoding: "utf-8" });
+  assert.equal(res.status, 0, `expected exit 0, got ${res.status}\nstdout=${res.stdout}\nstderr=${res.stderr}`);
+  assert.ok(res.stdout.includes("Validation PASSED"), res.stdout);
+});
+
+// 5. design-import: no double <!DOCTYPE html>, strips atlas-note & extracts <section class="record">, clean source.label
+test("design-import: no double DOCTYPE, strips atlas-note and moves record section to process_parts, clean source label", async () => {
+  await withTmp("import", async (dir) => {
+    const designRoot = join(dir, "design-skills");
+    await mkdir(join(designRoot, "data"), { recursive: true });
+    const fullDoc = [
+      "<!DOCTYPE html>",
+      "<html><head><title>Demo</title></head><body>",
+      '<div class="atlas-note"><strong>Note:</strong> shell banner</div>',
+      "<main><h1>Clean Deliverable</h1></main>",
+      '<section class="record"><h2>执行记录</h2><p>step log</p></section>',
+      "</body></html>",
+    ].join("\n");
+    const atlas = {
+      meta: { snapshotDate: "2026-12-08" },
+      groups: [{
+        id: "taste",
+        title: "品味",
+        skills: [{
+          id: "demo-clean",
+          slug: "demo@clean",
+          name: "清理演示",
+          group: "taste",
+          tier: "core",
+          tags: [],
+          labels: [],
+          summary: "摘要",
+          install: "npx skills add demo@clean",
+          url: "https://skills.sh/demo/clean",
+          gh: "https://github.com/demo/clean",
+          whenToUse: ["测试"],
+          guide: { lead: "导语", howItWorks: ["一步"], deps: "无", notFor: ["无"], quotes: [] },
+          example: { medium: "html", brief: "做一个页面", basis: [], notes: "", limits: "", prompts: [], html: fullDoc },
+        }],
+      }],
+    };
+    await writeFile(join(designRoot, "data", "skills.js"), `window.ATLAS_DATA = ${JSON.stringify(atlas)};\n`);
+    const seedDir = join(dir, "seed");
+    await mkdir(seedDir, { recursive: true });
+    const irSrc = readFileSync(join(REPO_ROOT, "test/fixtures/t2.4b/batch-alpha/skill-ir.json"), "utf-8");
+    await writeFile(join(seedDir, "skill-ir.json"), irSrc);
+
+    const outDir = join(dir, "out");
+    const res = await importDesignSkill({ irPath: join(seedDir, "skill-ir.json"), designRoot, id: "demo-clean", outDir });
+    const lc = JSON.parse(await readFile(res.casePath, "utf-8"));
+    const c = lc.cases[0];
+    assert.deepEqual(c.source, { label: "design 站已发布案例" });
+    const artHtml = c.artifact.html ?? await readFile(join(outDir, c.artifact.html_src), "utf-8");
+    assert.equal((artHtml.match(/<!doctype\s+html>/gi) || []).length, 1, "exactly one DOCTYPE");
+    assert.ok(!artHtml.includes("atlas-note"), "atlas-note stripped from artifact");
+    assert.ok(!artHtml.includes('class="record"'), "record section stripped from artifact");
+    assert.ok(artHtml.includes("Clean Deliverable"), "main deliverable preserved");
+    assert.ok(Array.isArray(c.process_parts) && c.process_parts.length >= 1, "record section moved to process_parts");
+    const recHtml = c.process_parts[0].html ?? await readFile(join(outDir, c.process_parts[0].html_src), "utf-8");
+    assert.ok(recHtml.includes("执行记录"), "extracted record HTML preserves record content");
+  });
+});
+
+// 6. Native #embed protocol in renderer shell, themes.css, and app.js
+test("native #embed protocol: shell bootstrap, CSS chrome suppression, router hash prefix, and postMessage hooks", async () => {
+  const shell = await readFile(join(RENDERER_DIR, "shell.html"), "utf-8");
+  const css = await readFile(join(RENDERER_DIR, "themes.css"), "utf-8");
+  const appJs = await readFile(join(RENDERER_DIR, "app.js"), "utf-8");
+
+  assert.ok(shell.includes('classList.add("is-embed")'), "shell detects #embed before paint");
+  assert.ok(shell.includes("scheme=dark") && shell.includes("archify"), "shell honors dark scheme hint");
+  assert.ok(css.includes("html.is-embed .header-top .brand") && css.includes("html.is-embed .header-top .home-btn"));
+  for (const token of ["__paintHeight", "__paintTabChanged", "__paintScheme", "__paintAsk", "__paintReady"]) {
+    assert.ok(appJs.includes(token), `app.js must handle ${token}`);
+  }
+
+  // Drive createTabRouter in embed mode: writeHash must keep #embed&tab=
+  const win = { addEventListener() {} };
+  vm.runInThisContext(
+    `(function (window, document, navigator, localStorage, history, createFlowAnimator) {\n${appJs}\n})`,
+    { filename: "app.js" },
+  )(win, undefined, { userAgent: "node" }, undefined, undefined, () => ({}));
+  let written = "";
+  const fakeBtn = { hidden: false, dataset: { tab: "tab-rules" }, classList: { toggle() {} }, setAttribute() {} };
+  const router = win.PaintSkillsHost.createTabRouter({
+    document: {
+      documentElement: { classList: { contains: (c) => c === "is-embed" } },
+      querySelector: (s) => (s.includes("tab-rules") ? fakeBtn : null),
+      querySelectorAll: () => [],
+    },
+    window: {
+      scrollY: 0,
+      scrollTo() {},
+      location: { hash: "#embed" },
+      history: { replaceState: (_s, _t, h) => { written = h; } },
+    },
+  });
+  router.activateTab("rules");
+  assert.equal(written, "#embed&tab=rules");
+});
+
+// 7. Gallery home: table view & multi-sort controls
+test("gallery-home: table view renders comparison table and sort controls reorder entries and reset on clearAll", async () => {
+  const wire = await loadWireframes(RENDERER_DIR);
+  const base = {
+    slug: "s", tagline: "", topology: "router", hasLiveCase: false, nodes: 4,
+    archetype: "taste_filter", category: "taste", tags: [], summary: "摘要",
+    verdict: { rigor: "strict_rules", tokenCost: "medium", setup: "zero_dep" },
+    verdictHighlight: "亮点", caseCount: 0, presetCount: 0, hasTemplatesPage: false,
+    templatesHref: null, heroThumb: null, heroSrc: null, lead: "导语", caseTags: [], ruleHighlights: [],
+  };
+  const entries = [
+    { ...base, id: "heavy-few", name: "重低规", tokensEntry: 2000, tokensFull: 30000, rules: 5, verdict: { rigor: "guideline", tokenCost: "heavy", setup: "external_service" } },
+    { ...base, id: "light-many", name: "轻多规", tokensEntry: 1000, tokensFull: 4000, rules: 40, verdict: { rigor: "verified_loop", tokenCost: "light", setup: "zero_dep" } },
+    { ...base, id: "mid-script", name: "中脚本", tokensEntry: 1500, tokensFull: 12000, rules: 18, verdict: { rigor: "strict_rules", tokenCost: "medium", setup: "script_or_browser" } },
+  ];
+  assert.ok(SORT_LABEL.tokensAsc && SORT_LABEL.zeroFirst);
+  const html = renderGalleryHome({ entries, title: "Test", themesCss: THEMES_CSS, wire });
+  assert.ok(html.includes('data-gh-view="table"'), "table view toggle button rendered");
+  assert.ok(html.includes('data-gh-sort="tokensAsc"') && html.includes('data-gh-sort="zeroFirst"'), "sort pills rendered");
+
+  const at = html.lastIndexOf("<script>");
+  const script = html.slice(at + "<script>".length, html.indexOf("</script>", at));
+  const made = [];
+  const el = (init = {}) => {
+    const classes = new Set();
+    const e = {
+      innerHTML: "", textContent: "", value: "", hidden: false, attrs: {}, listeners: {}, ...init,
+      classList: {
+        toggle(c, on) { if (on === undefined) on = !classes.has(c); if (on) classes.add(c); else classes.delete(c); return on; },
+        contains: (c) => classes.has(c),
+        add: (c) => classes.add(c),
+        remove: (c) => classes.delete(c),
+      },
+      setAttribute(k, v) { e.attrs[k] = String(v); },
+      getAttribute(k) { return k in e.attrs ? e.attrs[k] : null; },
+      hasAttribute(k) { return k in e.attrs; },
+      addEventListener(type, fn) { (e.listeners[type] ||= []).push(fn); },
+      focus() {}, blur() {}, select() {},
+    };
+    made.push(e);
+    return e;
+  };
+  const byId = Object.create(null);
+  for (const id of ["ghList", "ghSearch", "ghCount", "ghApp", "ghNavToggle", "ghArchCur", "ghTopoCur", "ghSortCur", "ghArchPanel", "ghTopoPanel", "ghSortPanel"]) byId[id] = el({ id });
+  for (const m of html.matchAll(/<button\b([^>]*)>/g)) {
+    const attrs = {};
+    for (const a of m[1].trim().split(/\s+/)) {
+      const [k, ...rest] = a.split("=");
+      attrs[k] = rest.length ? rest.join("=").replace(/^"|"$/g, "") : "";
+    }
+    if (Object.keys(attrs).some((k) => k.startsWith("data-gh-"))) el({ attrs });
+  }
+  const doc = {
+    documentElement: el(),
+    listeners: {},
+    getElementById: (id) => byId[id] || null,
+    querySelectorAll: (sel) => {
+      const key = (/\[data-gh-(\w+)\]/.exec(sel) || [])[1];
+      return key ? made.filter((e) => e.hasAttribute(`data-gh-${key}`)) : [];
+    },
+    addEventListener(type, fn) { (doc.listeners[type] ||= []).push(fn); },
+  };
+  const store = Object.create(null);
+  const win = { location: { href: "" }, listeners: {}, addEventListener() {}, getSelection: () => "", matchMedia: () => ({ matches: false, addEventListener() {} }) };
+  const localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
+  vm.runInNewContext(`(function (window, document, localStorage) {\n${script}\n})`, { window: win, document: doc, localStorage, setTimeout, clearTimeout, console })(win, doc, localStorage);
+
+  const clickAttr = (attr, val) => {
+    const btn = made.find((e) => e.getAttribute(attr) === val);
+    assert.ok(btn, `button ${attr}=${val} exists`);
+    for (const fn of [...doc.listeners.click]) fn({ button: 0, defaultPrevented: false, target: { closest: (sel) => (sel.includes(`[${attr}]`) ? btn : null) } });
+  };
+  const orderOfTable = () => [...byId.ghList.innerHTML.matchAll(/data-gh-href="\.\/([^/]+)\/index\.html"/g)].map((m) => m[1]);
+
+  clickAttr("data-gh-view", "table");
+  assert.ok(byId.ghList.innerHTML.includes('<table class="gh-table">'), "table markup rendered");
+  assert.deepEqual(orderOfTable(), ["heavy-few", "light-many", "mid-script"]);
+
+  clickAttr("data-gh-sort", "tokensAsc");
+  assert.deepEqual(orderOfTable(), ["light-many", "mid-script", "heavy-few"]);
+
+  clickAttr("data-gh-sort", "tokensDesc");
+  assert.deepEqual(orderOfTable(), ["heavy-few", "mid-script", "light-many"]);
+
+  clickAttr("data-gh-sort", "rulesDesc");
+  assert.deepEqual(orderOfTable(), ["light-many", "mid-script", "heavy-few"]);
+
+  clickAttr("data-gh-sort", "zeroFirst");
+  assert.deepEqual(orderOfTable(), ["light-many", "mid-script", "heavy-few"]);
+});
+
+// 8. Gallery home: top-level domain grouping & upcoming empty domain notice
+test("gallery-home: domain tabs group skills, scope categories, and show upcoming domain notice", async () => {
+  const wire = await loadWireframes(RENDERER_DIR);
+  const base = {
+    slug: "s", tagline: "", topology: "router", hasLiveCase: false, nodes: 4, rules: 10,
+    tokensEntry: 1000, tokensFull: 4000, archetype: "taste_filter", tags: [], summary: "摘要",
+    verdict: { rigor: "structured_rules", tokenCost: "medium", setup: "zero_dep" },
+    verdictHighlight: "亮点", caseCount: 0, presetCount: 0, hasTemplatesPage: false,
+    templatesHref: null, heroThumb: null, heroSrc: null, lead: "导语", caseTags: [], ruleHighlights: [],
+  };
+  const entries = [
+    { ...base, id: "ui-one", name: "设计甲", domain: "design", category: "taste" },
+    { ...base, id: "vid-one", name: "视频乙", domain: "video", category: "motion" },
+  ];
+  const html = renderGalleryHome({
+    entries,
+    title: "Atlas",
+    themesCss: THEMES_CSS,
+    wire,
+    domains: [
+      { id: "design", label: "设计审美", desc: "UI 与视觉原则" },
+      { id: "video", label: "视频剪辑", desc: "动效与剪辑流程" },
+      { id: "tools", label: "工具与开发", desc: "即将接入" },
+    ],
+  });
+  assert.ok(html.includes('data-gh-domain="design"') && html.includes('data-gh-domain="video"') && html.includes('data-gh-domain="tools"'));
+  assert.ok(html.includes("即将接入"), "empty declared domain shows upcoming pill");
+
+  const at = html.lastIndexOf("<script>");
+  const script = html.slice(at + "<script>".length, html.indexOf("</script>", at));
+  const made = [];
+  const el = (init = {}) => {
+    const classes = new Set();
+    const e = {
+      innerHTML: "", textContent: "", value: "", hidden: false, attrs: {}, listeners: {}, ...init,
+      classList: {
+        toggle(c, on) { if (on === undefined) on = !classes.has(c); if (on) classes.add(c); else classes.delete(c); return on; },
+        contains: (c) => classes.has(c),
+        add: (c) => classes.add(c),
+        remove: (c) => classes.delete(c),
+      },
+      setAttribute(k, v) { e.attrs[k] = String(v); },
+      getAttribute(k) { return k in e.attrs ? e.attrs[k] : null; },
+      hasAttribute(k) { return k in e.attrs; },
+      addEventListener(type, fn) { (e.listeners[type] ||= []).push(fn); },
+      focus() {}, blur() {}, select() {},
+    };
+    made.push(e);
+    return e;
+  };
+  const byId = Object.create(null);
+  for (const id of ["ghList", "ghSearch", "ghCount", "ghApp", "ghNavToggle", "ghDomainDesc"]) byId[id] = el({ id });
+  for (const m of html.matchAll(/<button\b([^>]*)>/g)) {
+    const attrs = {};
+    for (const a of m[1].trim().split(/\s+/)) {
+      const [k, ...rest] = a.split("=");
+      attrs[k] = rest.length ? rest.join("=").replace(/^"|"$/g, "") : "";
+    }
+    if (Object.keys(attrs).some((k) => k.startsWith("data-gh-"))) el({ attrs });
+  }
+  const doc = {
+    documentElement: el(),
+    listeners: {},
+    getElementById: (id) => byId[id] || null,
+    querySelectorAll: (sel) => {
+      const key = (/\[data-gh-(\w+)\]/.exec(sel) || [])[1];
+      return key ? made.filter((e) => e.hasAttribute(`data-gh-${key}`)) : [];
+    },
+    addEventListener(type, fn) { (doc.listeners[type] ||= []).push(fn); },
+  };
+  const store = Object.create(null);
+  const win = { location: { href: "" }, listeners: {}, addEventListener() {}, getSelection: () => "", matchMedia: () => ({ matches: false, addEventListener() {} }) };
+  const localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
+  vm.runInNewContext(`(function (window, document, localStorage) {\n${script}\n})`, { window: win, document: doc, localStorage, setTimeout, clearTimeout, console })(win, doc, localStorage);
+
+  const clickDom = (val) => {
+    const btn = made.find((e) => e.getAttribute("data-gh-domain") === val);
+    assert.ok(btn, `domain btn ${val}`);
+    for (const fn of [...doc.listeners.click]) fn({ button: 0, defaultPrevented: false, target: { closest: (sel) => (sel.includes("[data-gh-domain]") ? btn : null) } });
+  };
+
+  clickDom("design");
+  assert.ok(byId.ghList.innerHTML.includes("设计甲") && !byId.ghList.innerHTML.includes("视频乙"));
+  assert.equal(byId.ghDomainDesc.textContent, "UI 与视觉原则");
+
+  clickDom("tools");
+  assert.ok(byId.ghList.innerHTML.includes("正在陆续接入中"), "upcoming empty domain shows helpful message");
+
+  clickDom("all");
+  assert.ok(byId.ghList.innerHTML.includes("设计甲") && byId.ghList.innerHTML.includes("视频乙"));
+});

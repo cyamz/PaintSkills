@@ -45,15 +45,16 @@ verified?".
 4. **Token-Saving Default.** Do NOT execute a live case by default. Only load
    `references/live-case-guide.md` and generate `live-case.json` when the user
    explicitly asks for `--with-case` / "实战表现" / "跑一个实际案例".
-5. **Plain Language First.** Write for a non-expert. Use everyday words and
-   concrete examples instead of internal codenames. Every unavoidable technical
-   term MUST have a `glossary` entry with a plain explanation; the renderer turns
-   those terms into dotted-underlined tooltips. If a term is not in the
-   glossary, rewrite the sentence instead of leaving jargon unexplained.
+5. **Plain Language First (`zh-CN` output).** PaintSkills' renderer UI and G1
+   checks target **Chinese (`zh-CN`) guides** for non-experts. Use everyday
+   words and concrete examples instead of internal codenames. Every unavoidable
+   technical term MUST have a `glossary` entry with a plain explanation (the
+   built-in list lives in the engine repo's `renderer/builtin-glossary.json`).
    Reader-facing text (`overview`, `catalog`, node labels, step text,
-   `verdict`, `presets`) contains NO untranslated English sentence; original
-   English wording belongs only in `overview.quotes`. Script or file names stay
-   in `code` / `short_title` / `source_ref`, never in a summary.
+   `verdict`, `presets`) contains NO untranslated English sentence (4+ English
+   words in a row fail G1); original English wording belongs only in
+   `overview.quotes`. Script or file names stay in `code` / `short_title` /
+   `source_ref`, never in a summary.
 6. **Columns, Not Sequence.** In `flow.nodes`, `order` is the canvas COLUMN and
    `lane` is the ROW inside that column. Nodes with distinct `order` values are
    drawn side by side; more than 5 columns overflow the canvas and the first and
@@ -126,6 +127,11 @@ verified?".
 
 ## Step-by-Step Workflow
 
+> **Running the CLI (`paintskills`):** From a local PaintSkills checkout (or when
+> `skill/` is installed standalone before npm v1.1 release), substitute
+> `node <paintskills-repo>/bin/paintskills.mjs` (or `$PAINTSKILLS_BIN`) for
+> `npx paintskills` in all commands below.
+
 ### Step 1 — Deterministic Static Scan
 Run the local scanner against the target Skill directory first:
 
@@ -172,46 +178,31 @@ why each step exists before writing any JSON. The scanner only supplies facts
 and line numbers; it cannot explain the Skill.
 
 ### Step 3 — Draft `.paintskills/skill-ir.json` (v1.1)
-Produce `.paintskills/skill-ir.json` strictly following `references/ir-extraction.md`:
-- Set `schema_version` to `"1.1"`.
-- Decide `meta.archetype` (Rule 10), then `meta.category`, and up to three
-  `meta.secondary_archetypes`.
-- Write `verdict`: `rigor`, `token_cost`, `setup`, `highlight`, `caveat`,
-  `read_only` — each tier backed by a fact (Rule 11).
-- Copy `meta.token_budget` and `audit.files` directly from `scan-manifest.json`.
-- Choose one topology (`pipeline` | `router` | `filter` | `loop`).
-- Create 2–4 distinct scenarios, including **at least 1 `hit` scenario** and
-  **at least 1 `miss` boundary scenario** (showing when the Skill refuses to
-  trigger and saves tokens).
-- `env_toggles` is always present: `[]` when the Skill has no optional external
-  dependency; otherwise one entry per optional tool (e.g. paid MCP, image tool),
-  with conditional edges/steps bound to it so users can toggle it interactively.
-- Copy `meta.permissions` from `scan-manifest.json`; the page shows that list.
-- Write every field in the shape `references/ir-fields.md` gives. The page reads
-  only those fields: a step's title is `action`, each scenario's `output` has
-  the shape of its `kind`, and a field that is not in the reference is not shown.
-- Write `overview.lead` as one plain sentence a non-expert can understand.
-- Give every catalog item a `level` (`redline` | `checked` | `required` |
-  `advice`); add `do_dont` to every redline and to the checks a reader is most
-  likely to get wrong.
-- Copy every `source_ref.lines` from `outline.json`; never estimate a line
-  number.
-- Build `presets` when Rule 12 applies.
-- Add 5–15 `glossary` entries (`{ "term": …, "plain": … }`) for every technical
-  term used on the page. Terms in the
-  built-in list (`renderer/builtin-glossary.json`: Token, Agent, MCP, iframe, sandbox,
-  ...) are already explained on every page; do not repeat them unless this skill needs a
-  different explanation.
-- Write scenario titles, step titles, rule summaries, verdict text, and preset
-  text in user language; keep internal code names only in `short_title` or `code`.
-- Lay out nodes by column: `order` = column (max 5), `lane` = row. Every step's
-  `edge` must run from the previous step's node to this step's node.
-- Catalog items are rules, not file listings; helper files go to
-  `disclosure.omitted_interactive_demos`.
-- Fill `related` (at least the Skill's upstream repository when it has one;
-  strings, or objects with `id` / `name` / `note` / `href`) and `forks`
-  (strings only) so the reader can leave the page without hitting a dead end.
-- Set `disclosure.live_case_status` to `"disabled_to_save_tokens"` unless
+Draft `.paintskills/skill-ir.json` following `references/ir-extraction.md` and
+the exact field shapes in `references/ir-fields.md` (the page reads ONLY those
+fields — e.g. step titles are `action`, each scenario's `output` matches its
+`kind`, and unlisted fields are ignored):
+- **Header & Classification:** `schema_version: "1.1"`; decide `meta.archetype`
+  (Rule 10), `meta.category`, up to 3 `meta.secondary_archetypes`; copy
+  `meta.token_budget`, `meta.permissions`, and `audit.files` verbatim from
+  `scan-manifest.json`.
+- **Verdict & Overview:** write factual `verdict` (Rule 11) and plain-Chinese
+  `overview.lead` (Rule 5).
+- **Flow:** choose one `topology` (`pipeline` | `router` | `filter` | `loop`);
+  place nodes by column (`order`, max 5) and row (`lane`) (Rule 6); build 2–4
+  scenarios with at least 1 `hit` and 1 `miss` whose steps walk real edges
+  (Rule 7); always include `env_toggles` (`[]` if no optional tool, else bind
+  conditional nodes/edges/steps).
+- **Catalog, Presets & Glossary:** write rule cards in plain Chinese (Rule 8)
+  with `level` (`redline` | `checked` | `required` | `advice`), `do_dont` on
+  every redline, and `source_ref.lines` copied verbatim from `outline.json`;
+  add `presets` when Rule 12 applies; add 5–15 Skill-specific `glossary`
+  entries (do not repeat built-in terms from the engine's
+  `renderer/builtin-glossary.json`: Token, Agent, MCP, iframe, sandbox, …).
+- **Exit & Disclosure:** fill `related` (at least the upstream repo when one
+  exists; strings or `{ id, name, note, href }`) and `forks` (strings only);
+  list helper scripts / undemoed branches in `disclosure.omitted_interactive_demos`;
+  set `disclosure.live_case_status` to `"disabled_to_save_tokens"` unless
   running Step 5.
 
 ### Step 3b — Importing design data (only when `import-design` is used)

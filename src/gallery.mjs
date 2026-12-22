@@ -67,7 +67,9 @@ function collectRuleHighlights(ir) {
 export async function buildGallery(examplesDir, outDir, options = {}) {
   const siteTitle = typeof options.title === "string" && options.title.trim() ? options.title : "PaintSkills";
   const assetsMode = options.assetsMode === undefined ? "external" : options.assetsMode;
-  const { title: _optTitle, assetsMode: _optAssetsMode, ...buildPassthrough } = options;
+  const domains = Array.isArray(options.domains) ? options.domains : [];
+  const defaultDomain = typeof options.defaultDomain === "string" && options.defaultDomain.trim() ? options.defaultDomain.trim() : "";
+  const { title: _optTitle, assetsMode: _optAssetsMode, domains: _optDomains, defaultDomain: _optDefaultDomain, ...buildPassthrough } = options;
   const rendererDir = resolve(typeof options.rendererDir === "string" ? options.rendererDir : DEFAULT_RENDERER_DIR);
 
   const absExamples = resolve(examplesDir);
@@ -130,6 +132,7 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
       // ---- T2.4c 新增（只增不改）----
       archetype: meta.archetype ?? null,
       secondaryArchetypes: Array.isArray(meta.secondary_archetypes) ? meta.secondary_archetypes : [],
+      domain: (typeof meta.domain === "string" && meta.domain.trim()) ? meta.domain.trim() : (defaultDomain || null),
       category: meta.category ?? null,
       tier: meta.tier ?? null,
       installs: meta.installs ?? null,
@@ -171,7 +174,7 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
   }
 
   const [themesCss, wire] = await Promise.all([readThemesCss(rendererDir), loadWireframes(rendererDir)]);
-  const html = renderGalleryHome({ entries, title: siteTitle, themesCss, wire, presetsById });
+  const html = renderGalleryHome({ entries, title: siteTitle, themesCss, wire, presetsById, domains });
 
   const indexPath = join(absOut, "index.html");
   await writeFile(indexPath, html, "utf-8");

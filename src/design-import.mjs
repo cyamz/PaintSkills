@@ -508,9 +508,35 @@ export function extractIdContainerInner(html, id) {
  * @since 1.1.0
  */
 export function wrapStandaloneHtml(inner, title) {
+  const s = String(inner || "");
+  // Already a complete HTML document: return verbatim so we never produce nested <!DOCTYPE html>.
+  if (/^\s*(?:<!doctype\s+html\b|<html\b)/i.test(s)) return s;
   const safeTitle = String(title || "成品")
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  return `<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${safeTitle}</title>\n</head>\n<body>\n${inner}\n</body>\n</html>\n`;
+  return `<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${safeTitle}</title>\n</head>\n<body>\n${s}\n</body>\n</html>\n`;
+}
+
+/**
+ * 剥离 design 旧展示页自带的外壳条（`<div class="atlas-note">` 与 `<section class="record">`）：
+ * 若存在 `<section class="record">`，单独提取为过程记录，避免混入纯净交付物。
+ */
+export function stripDesignShell(html) {
+  let clean = String(html || "");
+  let recordHtml = "";
+  const noteMatch = clean.match(/<div\b[^>]*class="[^"]*\batlas-note\b[^"]*"[^>]*>/i);
+  if (noteMatch) {
+    const found = extractBalancedTag(clean, noteMatch.index, "div");
+    if (found) clean = clean.slice(0, noteMatch.index) + clean.slice(found.end);
+  }
+  const recMatch = clean.match(/<section\b[^>]*class="[^"]*\brecord\b[^"]*"[^>]*>/i);
+  if (recMatch) {
+    const found = extractBalancedTag(clean, recMatch.index, "section");
+    if (found) {
+      recordHtml = clean.slice(recMatch.index, found.end);
+      clean = clean.slice(0, recMatch.index) + clean.slice(found.end);
+    }
+  }
+  return { html: clean, recordHtml };
 }
 
 /**
@@ -606,7 +632,7 @@ export function buildV11Case(skill, { snapshotDate = "", media = null, artifactH
   const prompts = ex.prompts || (ex.prompt ? [ex.prompt] : []);
   const files = media?.files ?? ex.files ?? [];
   const caseId = "example";
-  const source = { label: `design/${skill.source || ""}`, snapshot_date: snapshotDate };
+  const source = { label: "design 站已发布案例" };
   const base = {
     id: caseId,
     title: `${skill.name} · 真实案例`,
@@ -646,9 +672,15 @@ export function buildV11Case(skill, { snapshotDate = "", media = null, artifactH
   }
 
   if (!hasProcess) {
-    // 纯成品页：整页直接作为 artifact.html。
+    // 纯成品页：剥离 design 旧壳（atlas-note 提示条 / <section class="record"> 执行记录），不重复套第二层 DOCTYPE。
+    const shelled = stripDesignShell(html);
     case_.kind = "artifact";
-    case_.artifact = { medium: "html", html: wrapStandaloneHtml(html, `${skill.name} 成品`), files };
+    case_.artifact = { medium: "html", html: wrapStandaloneHtml(shelled.html, `${skill.name} 成品`), files };
+    if (shelled.recordHtml) {
+      const styles = extractHeadStyles(html);
+      const styleBlock = styles ? `<style>\n${styles}\n</style>\n` : "";
+      case_.process_parts = [{ id: "record", label: "执行记录与核验", html: wrapStandaloneHtml(`${styleBlock}${shelled.recordHtml}`, `${skill.name} 执行记录`) }];
+    }
     if (limitsNote) case_.limits = `${case_.limits}${case_.limits ? " " : ""}${limitsNote}`;
     return { liveCasePart: case_, fonts: stripped.fonts };
   }

@@ -835,3 +835,13 @@ code {
   opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 80;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Native embed mode (#embed): works over local files and web origins without parent DOM injection.
+   Hides standalone brand/home chrome while keeping Glossary Drawer & 4-Theme Switcher accessible. */
+html.is-embed body { min-height: 0; }
+html.is-embed .app-header { position: static; }
+html.is-embed .header-top { padding: 6px 18px; justify-content: flex-end; gap: 8px; }
+html.is-embed .header-top .brand,
+html.is-embed .header-top .home-btn { display: none; }
+html.is-embed .workspace { max-width: none; padding: 14px 18px 28px; }
+html.is-embed .page-foot { max-width: none; padding: 0 18px 20px; }

@@ -1,69 +1,70 @@
 {
   "schema_version": "1.1",
-  "scanned_at": "2026-12-16T22:32:01.500Z",
-  "target_dir": "<skill-dir>",
+  "scanned_at": "2026-12-22T17:28:42.480Z",
+  "target_dir": "E:\\my\\PaintSkills\\skill",
   "skill_id": "paintskills",
   "frontmatter": {
     "name": "paintskills",
     "description": ">- Turn any Agent Skill directory (SKILL.md + references/ + scripts/) into a plain-language, single-file offline interactive HTML guide and a static README SVG card. The AI reads the Skill and explains in everyday words what it is for, how to use it, how it works, and what it produces; local scripts only scan, validate, and render. The page opens with a five-dimension quality verdict and an at-a-glance result, adapts to one of seven capability archetypes, shows the Skill's own themes / templates / sub-commands as a visual catalogue (a standalone templates.html when there are more than 12), and presents live cases with the clean deliverable first. Use when the user asks to visualize, explain, diagram, or create a showcase page for an Agent Skill. Default mode is token-saving (no live-case execution); only run a live case when the user explicitly requests \"--with-case\" or \"附带实战表现\". Do NOT use for general codebase architecture diagrams (use archify), plain text summaries, or editing a skill's logic."
   },
   "token_budget": {
-    "entry": 4684,
-    "full": 22410
+    "entry": 5571,
+    "full": 26034
   },
   "files": [
     {
       "path": "references/archetype-playbook.md",
       "role": "reference",
-      "bytes": 11938,
-      "line_count": 193,
-      "tokens": 2957
+      "bytes": 12358,
+      "line_count": 199,
+      "tokens": 3061
     },
     {
       "path": "references/ir-extraction.md",
       "role": "reference",
-      "bytes": 11831,
-      "line_count": 175,
-      "tokens": 2924
+      "bytes": 15895,
+      "line_count": 231,
+      "tokens": 3932
     },
     {
       "path": "references/ir-fields.md",
       "role": "reference",
-      "bytes": 25938,
-      "line_count": 439,
-      "tokens": 6394
+      "bytes": 30293,
+      "line_count": 458,
+      "tokens": 7471
     },
     {
       "path": "references/live-case-guide.md",
       "role": "reference",
-      "bytes": 12611,
-      "line_count": 205,
-      "tokens": 3129
+      "bytes": 14318,
+      "line_count": 222,
+      "tokens": 3552
     },
     {
       "path": "references/presets-guide.md",
       "role": "reference",
-      "bytes": 6241,
-      "line_count": 124,
-      "tokens": 1530
+      "bytes": 6580,
+      "line_count": 128,
+      "tokens": 1612
     },
     {
       "path": "references/topology-selection.md",
       "role": "reference",
-      "bytes": 3178,
-      "line_count": 39,
-      "tokens": 792
+      "bytes": 3350,
+      "line_count": 43,
+      "tokens": 835
     },
     {
       "path": "SKILL.md",
       "role": "entry",
-      "bytes": 18805,
-      "line_count": 306,
-      "tokens": 4684
+      "bytes": 22380,
+      "line_count": 354,
+      "tokens": 5571
     }
   ],
   "permissions": [
     "read_fs",
+    "write_fs",
     "exec_browser",
     "optional_mcp"
   ],

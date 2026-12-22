@@ -48,6 +48,7 @@ is not `yes` may be omitted, but if it is written it must have the shape given.
 | `name` | string | yes | Page title and footer. On the README card it shares its line with the id badge, which sits right after the title (an over-long title is cut with an ellipsis) — keep `name` short and put the full name in `tagline`. |
 | `archetype` | one of the 7 archetypes | yes (v1.1) | First verdict cell (能力原型). Decide it in `archetype-playbook.md`. |
 | `secondary_archetypes` | array of archetype names, max 3, no repeat of the primary | no (v1.1) | "兼 …" tags beside the archetype. |
+| `domain` | string | no | Top-level gallery domain (e.g. `design`, `video`, `tools`); groups subcategories in multi-domain galleries. |
 | `category` | one of the 17 categories | no | Gallery classification. |
 | `token_budget` | `{ "entry": <int>, "full": <int> }` | yes | Copy verbatim from `scan-manifest.json` → `token_budget`. The validator fails a mismatch. |
 | `permissions` | array of strings | copy it | Tab 5 "需要的权限" and the `tool_bridge` pre-flight list. Copy verbatim from `scan-manifest.json` → `permissions`. The validator warns when they differ. |

@@ -1,12 +1,79 @@
 import { readFile, writeFile, mkdir, readdir, copyFile } from "node:fs/promises";
-import { dirname, resolve, join, basename, extname } from "node:path";
+import { dirname, resolve, join, basename, extname, relative } from "node:path";
 import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { computeLayout } from "./layout/index.mjs";
 import { writeCardSvg } from "./card-svg.mjs";
 
+const VERSION = createRequire(import.meta.url)("../package.json").version;
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const RENDERER_DIR = resolve(__dirname, "../renderer");
+
+// Per-snippet character cap when bundling pre-scanned snippets.json into compiled HTML.
+const SNIPPET_LINE_MAX = 280;
+const SNIPPET_CODE_MAX = 8000;
+
+function collectReferencedFiles(ir) {
+  const refs = new Set(["SKILL.md"]);
+  const add = (f) => {
+    if (typeof f === "string" && f.trim()) refs.add(f.trim());
+  };
+  add(ir?.meta?.skill_file);
+  for (const n of Array.isArray(ir?.flow?.nodes) ? ir.flow.nodes : []) {
+    add(n?.source_ref?.file);
+    for (const a of Array.isArray(n?.assets) ? n.assets : []) add(a);
+  }
+  for (const sc of Array.isArray(ir?.flow?.scenarios) ? ir.flow.scenarios : []) {
+    for (const cf of Array.isArray(sc?.context_files) ? sc.context_files : []) add(cf);
+  }
+  for (const g of Array.isArray(ir?.catalog) ? ir.catalog : []) {
+    for (const it of Array.isArray(g?.items) ? g.items : []) add(it?.source_ref?.file);
+  }
+  for (const p of Array.isArray(ir?.presets?.items) ? ir.presets.items : []) {
+    add(p?.source_ref?.file);
+  }
+  return refs;
+}
+
+function capSnippetEntry(entry) {
+  if (!entry || typeof entry !== "object" || typeof entry.code !== "string") return entry;
+  const lines = entry.code.split(/\r?\n/);
+  const out = [];
+  let total = 0;
+  let truncated = false;
+  for (const raw of lines) {
+    const ln = raw.length > SNIPPET_LINE_MAX ? `${raw.slice(0, SNIPPET_LINE_MAX)}… (+${raw.length - SNIPPET_LINE_MAX} chars)` : raw;
+    if (ln !== raw) truncated = true;
+    if (total + ln.length > SNIPPET_CODE_MAX && out.length > 0) {
+      truncated = true;
+      break;
+    }
+    out.push(ln);
+    total += ln.length + 1;
+  }
+  if (!truncated) return entry;
+  const omitted = lines.length - out.length;
+  const code = omitted > 0 ? `${out.join("\n")}\n... (${omitted} more lines omitted)` : out.join("\n");
+  return { ...entry, code };
+}
+
+function pruneSnippets(snippets, ir) {
+  if (!snippets || typeof snippets !== "object") return {};
+  const keys = Object.keys(snippets);
+  if (!keys.length) return {};
+  const referenced = collectReferencedFiles(ir);
+  const kept = {};
+  for (const k of keys) {
+    if (referenced.has(k)) kept[k] = capSnippetEntry(snippets[k]);
+  }
+  // If none of the IR's references matched any snippet key (e.g. minimal test fixture),
+  // keep all entries capped so nothing disappears unexpectedly.
+  if (!Object.keys(kept).length) {
+    for (const k of keys) kept[k] = capSnippetEntry(snippets[k]);
+  }
+  return kept;
+}
 
 // Optional W2 renderer modules. Scripts are injected before app.js (so window.PaintCaseStage /
 // window.PaintPresets exist when the app runtime boots); missing files are skipped silently.
@@ -158,11 +225,26 @@ async function applyExternalAssets({ liveCase, ir, baseDir, outDir }) {
         }
       }
     }
-    // The A/B curtain's baseline page: copied and rewritten like any other referenced file.
-    if (c.baseline && typeof c.baseline.html_src === "string" && c.baseline.html_src.trim() && !isDataUri(c.baseline.html_src)) {
-      c.baseline.html_src = planAsset(plan, c.baseline.html_src, {
-        baseDir, required: true, warningHint: `case "${caseId}" baseline`, warnings,
-      });
+    // The A/B curtain's baseline page & image: extract oversized inline HTML, copy referenced files.
+    if (c.baseline && typeof c.baseline === "object") {
+      let baselineExtracted = false;
+      if (typeof c.baseline.html === "string" && Buffer.byteLength(c.baseline.html, "utf-8") > EXTRACT_THRESHOLD) {
+        const relName = uniqueHtmlName(plan, `${caseId}-baseline.html`);
+        extractedHtml.push({ relName, content: c.baseline.html });
+        c.baseline.html_src = `./assets/${relName}`;
+        delete c.baseline.html;
+        baselineExtracted = true;
+      }
+      if (!baselineExtracted && typeof c.baseline.html_src === "string" && c.baseline.html_src.trim() && !isDataUri(c.baseline.html_src)) {
+        c.baseline.html_src = planAsset(plan, c.baseline.html_src, {
+          baseDir, required: true, warningHint: `case "${caseId}" baseline`, warnings,
+        });
+      }
+      if (typeof c.baseline.image === "string" && c.baseline.image.trim() && !isDataUri(c.baseline.image)) {
+        c.baseline.image = planAsset(plan, c.baseline.image, {
+          baseDir, required: true, warningHint: `case "${caseId}" baseline.image`, warnings,
+        });
+      }
     }
     // Already-external deliverables are copied like any other referenced file. Skip the artifact
     // this pass just extracted (its html_src already points at the output assets/).
@@ -212,42 +294,62 @@ async function applyExternalAssets({ liveCase, ir, baseDir, outDir }) {
     }
   }
 
-  // 4. Also carry over the rest of the source assets/ directory (e.g. fonts the design importer
-  //    externalised — they are referenced from inside the extracted HTML files, not from payload
-  //    path fields, so step 1-3 cannot see them). Same-name copies disambiguate as above.
+  // 4. Also carry over the rest of the source assets/ directory recursively (e.g. fonts or nested
+  //    subfolders referenced from inside extracted HTML files). Top-level files disambiguate names
+  //    against planned copies; nested files preserve their relative path under assets/.
   const sourceAssetsDir = join(baseDir, "assets");
+  const nestedCopies = []; // { absSrc, relPath }
   if (existsSync(sourceAssetsDir)) {
-    const entries = await readdir(sourceAssetsDir, { withFileTypes: true });
-    for (const ent of entries) {
-      if (!ent.isFile()) continue;
-      const absSrc = join(sourceAssetsDir, ent.name);
-      if (plan.bySrc.has(absSrc)) continue;
-      let name = ent.name;
-      if (plan.usedNames.has(name.toLowerCase())) {
-        const ext = extname(name);
-        const stem = name.slice(0, name.length - ext.length);
-        let i = 2;
-        while (plan.usedNames.has(`${stem}-${i}${ext}`.toLowerCase())) i++;
-        name = `${stem}-${i}${ext}`;
+    const walkAssets = async (dir) => {
+      const entries = await readdir(dir, { withFileTypes: true });
+      for (const ent of entries) {
+        const absSrc = join(dir, ent.name);
+        if (ent.isDirectory()) {
+          await walkAssets(absSrc);
+          continue;
+        }
+        if (!ent.isFile() || plan.bySrc.has(absSrc)) continue;
+        const rel = relative(sourceAssetsDir, absSrc).replace(/\\/g, "/");
+        if (rel.includes("/")) {
+          nestedCopies.push({ absSrc, relPath: rel });
+          continue;
+        }
+        let name = ent.name;
+        if (plan.usedNames.has(name.toLowerCase())) {
+          const ext = extname(name);
+          const stem = name.slice(0, name.length - ext.length);
+          let i = 2;
+          while (plan.usedNames.has(`${stem}-${i}${ext}`.toLowerCase())) i++;
+          name = `${stem}-${i}${ext}`;
+        }
+        plan.usedNames.add(name.toLowerCase());
+        plan.bySrc.set(absSrc, { name });
       }
-      plan.usedNames.add(name.toLowerCase());
-      plan.bySrc.set(absSrc, { name });
-    }
+    };
+    await walkAssets(sourceAssetsDir);
   }
 
-  // 5. Materialise everything under <outDir>/assets/.
-  const assetsDir = join(outDir, "assets");
-  await mkdir(assetsDir, { recursive: true });
+  // 5. Materialise everything under <outDir>/assets/ (skip creating an empty assets/ dir).
   const written = [];
-  for (const file of extractedHtml) {
-    await writeFile(join(assetsDir, file.relName), file.content, "utf-8");
-    written.push(`assets/${file.relName}`);
+  if (extractedHtml.length || plan.bySrc.size || nestedCopies.length) {
+    const assetsDir = join(outDir, "assets");
+    await mkdir(assetsDir, { recursive: true });
+    for (const file of extractedHtml) {
+      await writeFile(join(assetsDir, file.relName), file.content, "utf-8");
+      written.push(`assets/${file.relName}`);
+    }
+    for (const [absSrc, { name }] of plan.bySrc) {
+      await copyFile(absSrc, join(assetsDir, name));
+      written.push(`assets/${name}`);
+    }
+    for (const { absSrc, relPath } of nestedCopies) {
+      const dest = join(assetsDir, relPath);
+      await mkdir(dirname(dest), { recursive: true });
+      await copyFile(absSrc, dest);
+      written.push(`assets/${relPath}`);
+    }
+    written.sort();
   }
-  for (const [absSrc, { name }] of plan.bySrc) {
-    await copyFile(absSrc, join(assetsDir, name));
-    written.push(`assets/${name}`);
-  }
-  written.sort();
 
   return { payloadLiveCase: externalCase, assets: written, warnings };
 }
@@ -280,7 +382,8 @@ export async function buildSkillHtml({
   templatesModulePath = TEMPLATES_MODULE,
 }) {
   const ir = irObject ? structuredClone(irObject) : JSON.parse(await readFile(irPath, "utf-8"));
-  const snippets = snippetsPath ? JSON.parse(await readFile(snippetsPath, "utf-8")) : {};
+  const rawSnippets = snippetsPath ? JSON.parse(await readFile(snippetsPath, "utf-8")) : {};
+  const snippets = pruneSnippets(rawSnippets, ir);
   const liveCase = casePath ? JSON.parse(await readFile(casePath, "utf-8")) : null;
 
   const layout = computeLayout(ir.flow);
@@ -344,7 +447,7 @@ export async function buildSkillHtml({
     liveCase: payloadLiveCase,
     builtinGlossary,
     buildMeta: {
-      compiler: "PaintSkills v1.0.0",
+      compiler: `PaintSkills v${VERSION}`,
       hasLiveCase: Boolean(liveCase),
       theme,
       homeHref,

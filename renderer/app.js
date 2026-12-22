@@ -261,7 +261,9 @@
     }
 
     function writeHash(tabId, caseId) {
-      const h = "#tab=" + tabId + (tabId === "case" && caseId ? "&case=" + encodeURIComponent(caseId) : "");
+      const isEmbed = Boolean(doc.documentElement && doc.documentElement.classList && doc.documentElement.classList.contains("is-embed"));
+      const prefix = isEmbed ? "#embed&tab=" : "#tab=";
+      const h = prefix + tabId + (tabId === "case" && caseId ? "&case=" + encodeURIComponent(caseId) : "");
       try { win.history.replaceState(null, "", h); } catch { /* 个别环境不允许改地址：地址栏只是锦上添花 */ }
     }
 
@@ -302,6 +304,14 @@
 
     return { tabButton, activateTab, navigate, applyHash };
   }
+  // Embedded host bridge: active only when opened with #embed inside a parent frame.
+  let reportEmbedHeight = () => {};
+  const IS_EMBED = Boolean(typeof document !== "undefined" && document && document.documentElement && document.documentElement.classList && document.documentElement.classList.contains("is-embed"));
+  function notifyParent(msg) {
+    if (!IS_EMBED || !window.parent || window.parent === window) return;
+    try { window.parent.postMessage(msg, "*"); } catch { /* ignore */ }
+  }
+
   // The app's one router: the real document and window, and the case stage's show() once mounted.
   const tabs = createTabRouter({
     document,
@@ -310,6 +320,8 @@
     onChange: (tabId) => {
       hideNodePop();
       state.tab = tabId;
+      notifyParent({ __paintTabChanged: tabId });
+      reportEmbedHeight();
     },
   });
 
@@ -2128,12 +2140,78 @@
     // frame stays at the capped CSS height and scrolls inside.
     window.addEventListener("message", (e) => {
       const d = e.data;
-      if (!d || !d.__paintCaseHeight) return;
-      const frame = [...document.querySelectorAll("iframe.real-frame")].find((f) => f.contentWindow === e.source);
-      if (!frame || !frame.classList.contains("tall")) return;
-      const h = Math.max(480, Math.min(12000, Number(d.__paintCaseHeight) || 720));
-      frame.style.height = `${h}px`;
+      if (!d || typeof d !== "object") return;
+      if (d.__paintCaseHeight) {
+        const frame = [...document.querySelectorAll("iframe.real-frame")].find((f) => f.contentWindow === e.source);
+        if (!frame || !frame.classList.contains("tall")) return;
+        const h = Math.max(480, Math.min(12000, Number(d.__paintCaseHeight) || 720));
+        frame.style.height = `${h}px`;
+        reportEmbedHeight();
+        return;
+      }
+      if (!IS_EMBED) return;
+      if (d.__paintAsk) {
+        reportEmbedHeight();
+        return;
+      }
+      if (typeof d.__paintTab === "string" && TAB_IDS.includes(d.__paintTab)) {
+        tabs.activateTab(d.__paintTab);
+        return;
+      }
+      if (d.__paintScheme === "dark" || d.__paintScheme === "light") {
+        let saved = "";
+        try { saved = localStorage.getItem(THEME_KEY) || ""; } catch { saved = ""; }
+        if (!THEMES.includes(saved)) {
+          setTheme(d.__paintScheme === "dark" ? "archify" : (DATA.buildMeta?.theme || "paper"), false);
+        }
+      }
     });
+  }
+
+  function initEmbedBridge() {
+    if (!IS_EMBED || !window.parent || window.parent === window) return;
+    let last = -1;
+    let raf = 0;
+    let settledTimer = 0;
+    function contentHeight() {
+      const b = document.body;
+      if (!b) return 0;
+      let n = 0;
+      for (let i = 0; i < b.children.length; i++) {
+        const c = b.children[i];
+        if (!c.offsetHeight || getComputedStyle(c).position === "fixed") continue;
+        n = Math.max(n, c.getBoundingClientRect().bottom + window.scrollY);
+      }
+      const bs = getComputedStyle(b);
+      n += (parseFloat(bs.paddingBottom) || 0) + (parseFloat(bs.marginBottom) || 0);
+      return Math.ceil(n);
+    }
+    function flush() {
+      raf = 0;
+      const n = contentHeight();
+      if (n > 0 && n !== last) {
+        last = n;
+        notifyParent({ __paintHeight: n });
+      }
+    }
+    function schedule() {
+      if (!raf) raf = requestAnimationFrame(flush);
+      clearTimeout(settledTimer);
+      settledTimer = setTimeout(flush, 260);
+    }
+    reportEmbedHeight = schedule;
+    window.addEventListener("resize", schedule);
+    if ("ResizeObserver" in window) {
+      const ro = new ResizeObserver(schedule);
+      for (const sel of [".app-header", ".workspace", ".page-foot"]) {
+        const el = document.querySelector(sel);
+        if (el) ro.observe(el);
+      }
+    }
+    // Also react to <details> toggle (e.g. SKILL.md foldout) without observing attribute animations.
+    document.addEventListener("toggle", schedule, true);
+    schedule();
+    notifyParent({ __paintReady: true, tab: state.tab });
   }
 
   window.addEventListener("load", () => {
@@ -2152,6 +2230,7 @@
     wireGlobalEvents();
     // Last: the address bar may ask for a tab and a case (#tab=case&case=…).
     tabs.applyHash();
+    initEmbedBridge();
   });
 
   // Pure helpers, frozen: the tests (and later other pages of the site) reuse the host's

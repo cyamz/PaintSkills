@@ -23,7 +23,8 @@ const NON_PROSE_KEYS = new Set(["code", "id", "ref", "file", "source", "lines", 
 const NOT_READER_SUMMARY_KEYS = new Set([...NON_PROSE_KEYS, "quotes", "short_title", "group_id", "source_ref", "diff"]);
 
 // Four or more English words in a row: an untranslated sentence in reader-facing text.
-const ENGLISH_RUN = /[A-Za-z][A-Za-z'’-]*(?:[ \t]+[A-Za-z][A-Za-z'’-]*){3,}/g;
+// Kept non-global (no /g flag) so repeated .test() calls never carry stale lastIndex state.
+const ENGLISH_RUN = /[A-Za-z][A-Za-z'’-]*(?:[ \t]+[A-Za-z][A-Za-z'’-]*){3,}/;
 
 // A script or document file name inside reader-facing text (e.g. draw.mjs, app-screens.md).
 const FILE_TOKEN = /(?<![\w/.-])[\w.-]+\.(?:mjs|cjs|js|ts|tsx|css|md|json|txt|sh|py|html?)(?![\w-])/gi;
@@ -1625,7 +1626,7 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
       if (inlineDeliverable && Buffer.byteLength(html, "utf-8") > 400_000) {
         warn("G6", htmlPath, "Real case HTML is over 400 KB; strip embedded images/fonts before embedding so the page stays light");
       }
-      if (/https?:\/\//i.test(html) && /<(script|link|iframe)\b[^>]+src\s*=\s*["']https?:/i.test(html)) {
+      if (/https?:\/\//i.test(html) && /<(script|link|iframe)\b[^>]+(?:src|href)\s*=\s*["']https?:/i.test(html)) {
         warn("G6", htmlPath, "Real case references external script/link/iframe; offline rendering may be incomplete");
       }
       if (/data:font/i.test(html)) {

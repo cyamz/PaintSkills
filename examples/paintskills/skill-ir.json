@@ -6,12 +6,28 @@
     "name": "PaintSkills",
     "tagline": "把任意 Agent Skill 目录变成一张离线交互讲解页",
     "archetype": "tool_bridge",
-    "secondary_archetypes": ["template_pack", "taste_filter"],
+    "secondary_archetypes": [
+      "template_pack",
+      "taste_filter"
+    ],
     "category": "tools",
-    "token_budget": { "entry": 4684, "full": 22410 },
-    "permissions": ["read_fs", "exec_browser", "optional_mcp"],
+    "token_budget": {
+      "entry": 5571,
+      "full": 26034
+    },
+    "permissions": [
+      "read_fs",
+      "write_fs",
+      "exec_browser",
+      "optional_mcp"
+    ],
     "install": "npx paintskills",
-    "tags": ["技能可视化", "离线页面", "README 卡片", "零依赖引擎"]
+    "tags": [
+      "技能可视化",
+      "离线页面",
+      "README 卡片",
+      "零依赖引擎"
+    ]
   },
   "verdict": {
     "rigor": {
@@ -21,8 +37,8 @@
     },
     "token_cost": {
       "tier": "heavy",
-      "label": "重 · 全量两万二",
-      "note": "只读入口约四千七百 Token；按全套文档走完一遍约两万二千多，多轮校验另计。"
+      "label": "重 · 全量两万六",
+      "note": "只读入口约五千六百 Token；按全套文档走完一遍约两万六千，多轮校验另计。"
     },
     "setup": {
       "tier": "script_or_browser",
@@ -33,16 +49,28 @@
       ]
     },
     "highlight": "只靠文档就能把任意技能变成可交互离线讲解页",
-    "caveat": "小技能别用：全量要读约两万二千 Token，得不偿失",
+    "caveat": "小技能别用：全量要读约两万六千 Token，得不偿失",
     "read_only": true
   },
   "overview": {
     "lead": "PaintSkills 读完一个技能目录后，自动产出一张开箱即用的离线网页，把「这是什么、怎么运转、守什么规矩」讲给从没听说过它的人。",
     "what_it_does": [
-      { "title": "读懂技能", "body": "扫描目录里的说明与参考文档，数清每个文件的行数和阅读量，识别需要的权限与硬禁令。" },
-      { "title": "替你写讲解页", "body": "按六步流程起草页面数据，再交给本地零依赖引擎编译成单文件离线网页，全程不手写一行页面代码。" },
-      { "title": "给出可信评分", "body": "首屏五维判定每一档都有清单里查得到的事实依据，绝不编造分数。" },
-      { "title": "配套 README 卡", "body": "同时产出 1200×520 的矢量卡片，可直接贴进项目首页。" }
+      {
+        "title": "读懂技能",
+        "body": "扫描目录里的说明与参考文档，数清每个文件的行数和阅读量，识别需要的权限与硬禁令。"
+      },
+      {
+        "title": "替你写讲解页",
+        "body": "按六步流程起草页面数据，再交给本地零依赖引擎编译成单文件离线网页，全程不手写一行页面代码。"
+      },
+      {
+        "title": "给出可信评分",
+        "body": "首屏五维判定每一档都有清单里查得到的事实依据，绝不编造分数。"
+      },
+      {
+        "title": "配套 README 卡",
+        "body": "同时产出 1200×520 的矢量卡片，可直接贴进项目首页。"
+      }
     ],
     "how_it_works": [
       "静态扫描：算出每个文件的行数、阅读预算与权限清单",
@@ -63,9 +91,21 @@
     ],
     "how_to_use": {
       "inputs": [
-        { "name": "技能目录", "desc": "含说明文件与参考文档的技能文件夹路径", "required": true },
-        { "name": "附带实战（可选）", "desc": "明说「附带实战表现」才会真跑一个案例，默认关闭以省 Token", "required": false },
-        { "name": "页面主题（可选）", "desc": "四套主题：暖纸期刊、深空夜航、工程蓝图、瑞士极简，编译时任选其一，读者也可在页内随时切换", "required": false }
+        {
+          "name": "技能目录",
+          "desc": "含说明文件与参考文档的技能文件夹路径",
+          "required": true
+        },
+        {
+          "name": "附带实战（可选）",
+          "desc": "明说「附带实战表现」才会真跑一个案例，默认关闭以省 Token",
+          "required": false
+        },
+        {
+          "name": "页面主题（可选）",
+          "desc": "四套主题：暖纸期刊、深空夜航、工程蓝图、瑞士极简，编译时任选其一，读者也可在页内随时切换",
+          "required": false
+        }
       ],
       "prompts": [
         "把 skills/note-cleaner 这个技能目录做成离线讲解页和 README 卡片",
@@ -82,9 +122,18 @@
         "事实底账：扫描清单、章节大纲、覆盖清单，行号可逐条回查原文"
       ],
       "quality_levers": [
-        { "factor": "规则册是否一条不漏", "impact": "漏一条规则页面就失真；闸门会点名未被覆盖的章节" },
-        { "factor": "引用行号是否逐字照抄", "impact": "行号写错，读者点开出处就对不上原文" },
-        { "factor": "目检是否真做", "impact": "校验命令看不见排版；不目检就可能交付裁边或断线的页面" }
+        {
+          "factor": "规则册是否一条不漏",
+          "impact": "漏一条规则页面就失真；闸门会点名未被覆盖的章节"
+        },
+        {
+          "factor": "引用行号是否逐字照抄",
+          "impact": "行号写错，读者点开出处就对不上原文"
+        },
+        {
+          "factor": "目检是否真做",
+          "impact": "校验命令看不见排版；不目检就可能交付裁边或断线的页面"
+        }
       ]
     },
     "quotes": [
@@ -105,8 +154,17 @@
         "stage": "input",
         "order": 0,
         "lane": 0,
-        "rules_preview": ["行号只抄大纲", "预算逐字照抄清单"],
-        "source_ref": { "file": "SKILL.md", "lines": [119, 140] }
+        "rules_preview": [
+          "行号只抄大纲",
+          "预算逐字照抄清单"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            135,
+            159
+          ]
+        }
       },
       {
         "id": "read",
@@ -115,8 +173,17 @@
         "stage": "process",
         "order": 1,
         "lane": 0,
-        "rules_preview": ["判型先于写数据", "七个原型对号入座"],
-        "source_ref": { "file": "SKILL.md", "lines": [141, 160] }
+        "rules_preview": [
+          "判型先于写数据",
+          "七个原型对号入座"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            160,
+            179
+          ]
+        }
       },
       {
         "id": "draft",
@@ -125,8 +192,17 @@
         "stage": "process",
         "order": 2,
         "lane": 0,
-        "rules_preview": ["字段只认清单", "场景一胜一拒"],
-        "source_ref": { "file": "SKILL.md", "lines": [161, 202] }
+        "rules_preview": [
+          "字段只认清单",
+          "场景一胜一拒"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            180,
+            207
+          ]
+        }
       },
       {
         "id": "validate",
@@ -135,8 +211,17 @@
         "stage": "process",
         "order": 3,
         "lane": 0,
-        "rules_preview": ["七道闸门零报错", "报错只凭报错改"],
-        "source_ref": { "file": "SKILL.md", "lines": [219, 242] }
+        "rules_preview": [
+          "七道闸门零报错",
+          "报错只凭报错改"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            238,
+            290
+          ]
+        }
       },
       {
         "id": "build",
@@ -145,8 +230,16 @@
         "stage": "output",
         "order": 4,
         "lane": 0,
-        "rules_preview": ["满十二件另出图鉴页"],
-        "source_ref": { "file": "SKILL.md", "lines": [275, 306] }
+        "rules_preview": [
+          "满十二件另出图鉴页"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            323,
+            354
+          ]
+        }
       },
       {
         "id": "look",
@@ -155,34 +248,111 @@
         "stage": "output",
         "order": 4,
         "lane": 1,
-        "rules_preview": ["校验看不见排版", "窄屏播放一个场景"],
-        "source_ref": { "file": "SKILL.md", "lines": [72, 81] }
+        "rules_preview": [
+          "校验看不见排版",
+          "窄屏播放一个场景"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            73,
+            89
+          ]
+        }
       }
     ],
     "edges": [
-      { "id": "e1", "from": "scan", "to": "read", "label": "四份事实清单" },
-      { "id": "e2", "from": "read", "to": "draft", "label": "判型已定" },
-      { "id": "e3", "from": "draft", "to": "validate", "label": "初稿" },
-      { "id": "e4", "from": "validate", "to": "build", "label": "零报错" },
-      { "id": "e5", "from": "build", "to": "look", "label": "已出页" },
-      { "id": "fix1", "from": "validate", "to": "draft", "label": "报错打回" },
-      { "id": "fix2", "from": "look", "to": "build", "label": "目检不过" }
+      {
+        "id": "e1",
+        "from": "scan",
+        "to": "read",
+        "label": "四份事实清单"
+      },
+      {
+        "id": "e2",
+        "from": "read",
+        "to": "draft",
+        "label": "判型已定"
+      },
+      {
+        "id": "e3",
+        "from": "draft",
+        "to": "validate",
+        "label": "初稿"
+      },
+      {
+        "id": "e4",
+        "from": "validate",
+        "to": "build",
+        "label": "零报错"
+      },
+      {
+        "id": "e5",
+        "from": "build",
+        "to": "look",
+        "label": "已出页"
+      },
+      {
+        "id": "fix1",
+        "from": "validate",
+        "to": "draft",
+        "label": "报错打回"
+      },
+      {
+        "id": "fix2",
+        "from": "look",
+        "to": "build",
+        "label": "目检不过"
+      }
     ],
     "scenarios": [
       {
         "id": "s_full",
         "title": "给技能做一张离线讲解页",
         "prompt": "帮我把 skills/note-cleaner 这个技能目录做成离线讲解页和 README 卡片。",
-        "context_files": ["skills/note-cleaner/SKILL.md", "skills/note-cleaner/references/patterns.md"],
+        "context_files": [
+          "skills/note-cleaner/SKILL.md",
+          "skills/note-cleaner/references/patterns.md"
+        ],
         "outcome": "hit",
         "action_tag": "全流程",
         "steps": [
-          { "node": "scan", "edge": null, "action": "扫描目标目录", "detail": "跑本地扫描器：数清每个文件的行数与阅读预算，识别权限和禁令词，得到四份事实底账。" },
-          { "node": "read", "edge": "e1", "action": "读懂并判型", "detail": "按技能自己的话在七个原型里定唯一主型，扫描推荐只当提示。" },
-          { "node": "draft", "edge": "e2", "action": "按字段表起草", "detail": "首屏人话、画布节点、规则册、术语逐字段写，行号逐字抄自大纲。" },
-          { "node": "validate", "edge": "e3", "action": "校验到零报错", "detail": "七道闸门查事实、覆盖、预算、连线与规则册；报错只凭报错信息和文档改，改完再跑。" },
-          { "node": "build", "edge": "e4", "action": "编译离线页", "detail": "引擎接手全部排版与主题，产出单文件网页；图鉴超过十二件自动另出一页。" },
-          { "node": "look", "edge": "e5", "action": "目检后交付", "detail": "窄屏开页播放一个场景：节点不裁边、向导沿箭头逐格走、每栏都有内容才算过。" }
+          {
+            "node": "scan",
+            "edge": null,
+            "action": "扫描目标目录",
+            "detail": "跑本地扫描器：数清每个文件的行数与阅读预算，识别权限和禁令词，得到四份事实底账。"
+          },
+          {
+            "node": "read",
+            "edge": "e1",
+            "action": "读懂并判型",
+            "detail": "按技能自己的话在七个原型里定唯一主型，扫描推荐只当提示。"
+          },
+          {
+            "node": "draft",
+            "edge": "e2",
+            "action": "按字段表起草",
+            "detail": "首屏人话、画布节点、规则册、术语逐字段写，行号逐字抄自大纲。"
+          },
+          {
+            "node": "validate",
+            "edge": "e3",
+            "action": "校验到零报错",
+            "detail": "七道闸门查事实、覆盖、预算、连线与规则册；报错只凭报错信息和文档改，改完再跑。"
+          },
+          {
+            "node": "build",
+            "edge": "e4",
+            "action": "编译离线页",
+            "detail": "引擎接手全部排版与主题，产出单文件网页；图鉴超过十二件自动另出一页。"
+          },
+          {
+            "node": "look",
+            "edge": "e5",
+            "action": "目检后交付",
+            "detail": "窄屏开页播放一个场景：节点不裁边、向导沿箭头逐格走、每栏都有内容才算过。"
+          }
         ],
         "output": {
           "kind": "ui_preview",
@@ -190,25 +360,54 @@
           "summary": "单文件讲解页加 README 卡，离线双击即看",
           "before_desc": "没有它时，读者只能自己翻原始文档，凭感觉判断这个技能好不好用。",
           "preview_states": [
-            { "label": "首屏", "title": "一眼看懂 + 五维判定", "body": "一句人话开场，几条「它是干嘛的」；评分条给出严格度、Token 成本、上手成本，每档都注明事实出处。" },
-            { "label": "画布", "title": "交互流程画布", "body": "六节点管道图，向导猫沿真实箭头逐格走完演练，时间线每步有标题与说明。" },
-            { "label": "规则册", "title": "零遗漏规则清单", "body": "红线置顶、可按等级筛选；点开卡片能看到带行号的原文摘录。" }
+            {
+              "label": "首屏",
+              "title": "一眼看懂 + 五维判定",
+              "body": "一句人话开场，几条「它是干嘛的」；评分条给出严格度、Token 成本、上手成本，每档都注明事实出处。"
+            },
+            {
+              "label": "画布",
+              "title": "交互流程画布",
+              "body": "六节点管道图，向导猫沿真实箭头逐格走完演练，时间线每步有标题与说明。"
+            },
+            {
+              "label": "规则册",
+              "title": "零遗漏规则清单",
+              "body": "红线置顶、可按等级筛选；点开卡片能看到带行号的原文摘录。"
+            }
           ],
-          "highlights": ["离线单文件，双击即开", "四套主题随时切换", "术语带白话气泡"]
+          "highlights": [
+            "离线单文件，双击即开",
+            "四套主题随时切换",
+            "术语带白话气泡"
+          ]
         }
       },
       {
         "id": "s_arch",
         "title": "给普通代码库画架构图",
         "prompt": "给 my-web-app 这个代码库画一张架构图，要好看的那种。",
-        "context_files": ["my-web-app/src/main.ts"],
+        "context_files": [
+          "my-web-app/src/main.ts"
+        ],
         "outcome": "miss",
         "action_tag": "转介",
         "reject_reason": "目标不是技能目录，没有技能说明入口。PaintSkills 只解读技能目录；给普通代码库画架构图请改用 archify 一类的技能，别用本技能硬凑。",
         "reject_short": "只解读技能目录",
         "steps": [
-          { "node": "scan", "edge": null, "action": "先扫一眼目标", "detail": "发现目标不是技能目录：没有说明文件入口，只有零散源码。" },
-          { "node": "scan", "edge": "__reject__", "is_reject": true, "action": "婉拒并转介", "detail": "明确告知本技能只解读技能目录，画代码库架构图请改用 archify 一类的技能。" }
+          {
+            "node": "scan",
+            "edge": null,
+            "action": "先扫一眼目标",
+            "detail": "发现目标不是技能目录：没有说明文件入口，只有零散源码。"
+          },
+          {
+            "node": "scan",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "婉拒并转介",
+            "detail": "明确告知本技能只解读技能目录，画代码库架构图请改用 archify 一类的技能。"
+          }
         ],
         "output": {
           "kind": "bypass",
@@ -224,12 +423,42 @@
         "outcome": "hit",
         "action_tag": "带实战",
         "steps": [
-          { "node": "scan", "edge": null, "action": "读到点名指令", "detail": "用户明说「附带实战表现」并要「跑一个实际案例」，正中技能的启动条件：这次要真跑一个案例。" },
-          { "node": "read", "edge": "e1", "action": "先让你挑方向", "detail": "按实战指引列两到四个候选方向（含技能主路径），你点名后再动手。" },
-          { "node": "draft", "edge": "e2", "action": "数据照常起草", "detail": "页面数据按原样起草；实战数据单独成文件，干净成果放在最前。" },
-          { "node": "validate", "edge": "e3", "action": "校验加安全闸", "detail": "七道闸门里，第六道专查案例的安全与离线，不安全的引用直接拦下。" },
-          { "node": "build", "edge": "e4", "action": "编译并装配案例", "detail": "成果卡放最上，挑方向与执行过程收进过程区，不拼进成果。" },
-          { "node": "look", "edge": "e5", "action": "目检后交付", "detail": "实战成果的展示页同样窄屏目检：成果最先出现，各卡内容独立。" }
+          {
+            "node": "scan",
+            "edge": null,
+            "action": "读到点名指令",
+            "detail": "用户明说「附带实战表现」并要「跑一个实际案例」，正中技能的启动条件：这次要真跑一个案例。"
+          },
+          {
+            "node": "read",
+            "edge": "e1",
+            "action": "先让你挑方向",
+            "detail": "按实战指引列两到四个候选方向（含技能主路径），你点名后再动手。"
+          },
+          {
+            "node": "draft",
+            "edge": "e2",
+            "action": "数据照常起草",
+            "detail": "页面数据按原样起草；实战数据单独成文件，干净成果放在最前。"
+          },
+          {
+            "node": "validate",
+            "edge": "e3",
+            "action": "校验加安全闸",
+            "detail": "七道闸门里，第六道专查案例的安全与离线，不安全的引用直接拦下。"
+          },
+          {
+            "node": "build",
+            "edge": "e4",
+            "action": "编译并装配案例",
+            "detail": "成果卡放最上，挑方向与执行过程收进过程区，不拼进成果。"
+          },
+          {
+            "node": "look",
+            "edge": "e5",
+            "action": "目检后交付",
+            "detail": "实战成果的展示页同样窄屏目检：成果最先出现，各卡内容独立。"
+          }
         ],
         "output": {
           "kind": "ui_preview",
@@ -237,10 +466,22 @@
           "summary": "先挑方向再真跑，干净成果最先出现",
           "before_desc": "不开实战时，页面没有实战成果栏，也省下这笔执行开销。",
           "preview_states": [
-            { "label": "成果", "title": "干净成果最先出现", "body": "舞台第一屏就是真跑出来的成品本体：页面、图或报告，过程日志不掺在里面。" },
-            { "label": "过程", "title": "过程单独收纳", "body": "挑方向、执行、修数据的过程收在过程区，想核对时再展开。" }
+            {
+              "label": "成果",
+              "title": "干净成果最先出现",
+              "body": "舞台第一屏就是真跑出来的成品本体：页面、图或报告，过程日志不掺在里面。"
+            },
+            {
+              "label": "过程",
+              "title": "过程单独收纳",
+              "body": "挑方向、执行、修数据的过程收在过程区，想核对时再展开。"
+            }
           ],
-          "highlights": ["先列方向让你挑", "成果先行，过程另收", "默认只跑一个完整案例"]
+          "highlights": [
+            "先列方向让你挑",
+            "成果先行，过程另收",
+            "默认只跑一个完整案例"
+          ]
         }
       }
     ]
@@ -251,19 +492,240 @@
       "group_title": "硬底线：绝不许发生的事",
       "short_title": "硬底线",
       "items": [
-        { "id": "r01", "code": "R01", "title": "不手写页面代码", "summary": "主页面绝不动手写页面标记和样式，只写结构化数据，排版、布线、动画、主题全部交给本地引擎。", "level": "redline", "do_dont": { "dont": "自己拼页面代码凑合交付", "do": "只写数据文件，交引擎编译" }, "source_ref": { "file": "SKILL.md", "lines": [32, 35] } },
-        { "id": "r02", "code": "R02", "title": "每个事实都要对账", "summary": "数据里的每个文件路径、行号范围、脚本名、Token 数都必须与扫描清单和大纲逐字一致，绝不凭印象编造。", "level": "redline", "do_dont": { "dont": "凭印象填行号和文件名", "do": "逐字对照扫描清单与大纲" }, "source_ref": { "file": "SKILL.md", "lines": [36, 39] } },
-        { "id": "r03", "code": "R03", "title": "一条规则都不能漏", "summary": "绝不为图干净而悄悄丢掉大技能里的功能或参考文件：画布只放三到九个主干节点，其余全部进规则册，没演示的分支如实交代。", "level": "redline", "do_dont": { "dont": "为了版面好看删掉小功能", "do": "画布放主干，其余进规则册" }, "source_ref": { "file": "SKILL.md", "lines": [40, 44] } },
-        { "id": "r04", "code": "R04", "title": "默认不跑实战案例", "summary": "默认模式绝不执行真实案例以节省 Token；只有用户明确要求「附带实战表现」才加载实战指引并真跑。", "level": "redline", "do_dont": { "dont": "上来就跑真实案例", "do": "默认只做静态生成，明说才跑" }, "source_ref": { "file": "SKILL.md", "lines": [45, 47] } },
-        { "id": "r05", "code": "R05", "title": "演练必须沿真箭头走", "summary": "演练里每一步的连线都必须从前一步的节点连到当前节点，第一步不带线，拒绝场景最后一步走专用拒绝线；起点不对向导就会跳格。", "level": "redline", "do_dont": { "dont": "让向导从任意节点起跳", "do": "每步的边从前一步连到当前步" }, "source_ref": { "file": "SKILL.md", "lines": [62, 66] } },
-        { "id": "r06", "code": "R06", "title": "规则条目不拿文件名当标题", "summary": "规则册的条目标题必须是读者语言写成的规则本身，绝不拿文件名充当标题；文件名只能进小标签或出处。", "level": "redline", "do_dont": { "dont": "条目标题直接写某个脚本文件名", "do": "标题写规则，文件名进出处" }, "source_ref": { "file": "SKILL.md", "lines": [67, 71] } },
-        { "id": "r07", "code": "R07", "title": "不编造分数", "summary": "评分必须有事实支撑：严格度看规则与自检事实，Token 档看全量预算，上手档看权限清单；「9.5 分」这类自造分数绝不允许。", "level": "redline", "do_dont": { "dont": "写「9.5 分」这种自造分数", "do": "每档都给清单里可查的事实" }, "source_ref": { "file": "SKILL.md", "lines": [90, 96] } },
-        { "id": "r08", "code": "R08", "title": "预设不许压成文字堆", "summary": "技能真带四件以上可选项时，必须配真实色块、真实缩略图或真实命令做成图鉴，绝不压成一堆没有预览的文字卡片。", "level": "redline", "do_dont": { "dont": "把主题列表抄成一段文字", "do": "配真实色块、缩略图或命令" }, "source_ref": { "file": "SKILL.md", "lines": [97, 105] } },
-        { "id": "r09", "code": "R09", "title": "行号永不估算", "summary": "所有出处行号都从章节大纲逐字复制，绝不估一个大概数；超出真实行数的引用会被直接拦下。", "level": "redline", "do_dont": { "dont": "估一个大概行号", "do": "从大纲逐字复制起止行" }, "source_ref": { "file": "references/ir-extraction.md", "lines": [162, 175] } },
-        { "id": "r10", "code": "R10", "title": "色板永不编造", "summary": "图鉴里的颜色必须抄自技能自己的主题文件，绝不随手编一套好看的；原文只给了色名没给色值时，宁可空着也不猜。", "level": "redline", "do_dont": { "dont": "随手编一套好看的颜色", "do": "抄技能自己的色值，没有就空着" }, "source_ref": { "file": "references/presets-guide.md", "lines": [48, 86] } },
-        { "id": "r11", "code": "R11", "title": "别把偏好标成红线", "summary": "红线只给原文写明「绝不可」的禁令；把普通偏好标成红线会让首屏显得不可信。", "level": "redline", "do_dont": { "dont": "所有条目都标红线刷存在感", "do": "只有原文写明「绝不可」才标红线" }, "source_ref": { "file": "references/ir-extraction.md", "lines": [140, 154] } },
-        { "id": "r12", "code": "R12", "title": "字段不许自创", "summary": "页面只读字段清单里列出的字段，形状必须一模一样；报错时绝不靠改字段名或发明新字段绕过去。", "level": "redline", "do_dont": { "dont": "报错了就换个字段名绕过去", "do": "按报错指出的路径照字段表改" }, "source_ref": { "file": "references/ir-fields.md", "lines": [20, 40] } },
-        { "id": "r13", "code": "R13", "title": "读者文案不许成串英文", "summary": "面向读者的文字里绝不允许出现连续的英文原句，原文只收进专门的引用区；写不下去就重写成读者语言。", "level": "redline", "do_dont": { "dont": "整段英文原句贴给读者", "do": "重写成读者语言，原句只进引用区" }, "source_ref": { "file": "SKILL.md", "lines": [48, 56] } }
+        {
+          "id": "r01",
+          "code": "R01",
+          "title": "不手写页面代码",
+          "summary": "主页面绝不动手写页面标记和样式，只写结构化数据，排版、布线、动画、主题全部交给本地引擎。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "自己拼页面代码凑合交付",
+            "do": "只写数据文件，交引擎编译"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              32,
+              35
+            ]
+          }
+        },
+        {
+          "id": "r02",
+          "code": "R02",
+          "title": "每个事实都要对账",
+          "summary": "数据里的每个文件路径、行号范围、脚本名、Token 数都必须与扫描清单和大纲逐字一致，绝不凭印象编造。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "凭印象填行号和文件名",
+            "do": "逐字对照扫描清单与大纲"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              36,
+              39
+            ]
+          }
+        },
+        {
+          "id": "r03",
+          "code": "R03",
+          "title": "一条规则都不能漏",
+          "summary": "绝不为图干净而悄悄丢掉大技能里的功能或参考文件：画布只放三到九个主干节点，其余全部进规则册，没演示的分支如实交代。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "为了版面好看删掉小功能",
+            "do": "画布放主干，其余进规则册"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              40,
+              44
+            ]
+          }
+        },
+        {
+          "id": "r04",
+          "code": "R04",
+          "title": "默认不跑实战案例",
+          "summary": "默认模式绝不执行真实案例以节省 Token；只有用户明确要求「附带实战表现」才加载实战指引并真跑。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "上来就跑真实案例",
+            "do": "默认只做静态生成，明说才跑"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              45,
+              47
+            ]
+          }
+        },
+        {
+          "id": "r05",
+          "code": "R05",
+          "title": "演练必须沿真箭头走",
+          "summary": "演练里每一步的连线都必须从前一步的节点连到当前节点，第一步不带线，拒绝场景最后一步走专用拒绝线；起点不对向导就会跳格。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "让向导从任意节点起跳",
+            "do": "每步的边从前一步连到当前步"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              63,
+              67
+            ]
+          }
+        },
+        {
+          "id": "r06",
+          "code": "R06",
+          "title": "规则条目不拿文件名当标题",
+          "summary": "规则册的条目标题必须是读者语言写成的规则本身，绝不拿文件名充当标题；文件名只能进小标签或出处。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "条目标题直接写某个脚本文件名",
+            "do": "标题写规则，文件名进出处"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              68,
+              72
+            ]
+          }
+        },
+        {
+          "id": "r07",
+          "code": "R07",
+          "title": "不编造分数",
+          "summary": "评分必须有事实支撑：严格度看规则与自检事实，Token 档看全量预算，上手档看权限清单；「9.5 分」这类自造分数绝不允许。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "写「9.5 分」这种自造分数",
+            "do": "每档都给清单里可查的事实"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              98,
+              104
+            ]
+          }
+        },
+        {
+          "id": "r08",
+          "code": "R08",
+          "title": "预设不许压成文字堆",
+          "summary": "技能真带四件以上可选项时，必须配真实色块、真实缩略图或真实命令做成图鉴，绝不压成一堆没有预览的文字卡片。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "把主题列表抄成一段文字",
+            "do": "配真实色块、缩略图或命令"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              105,
+              116
+            ]
+          }
+        },
+        {
+          "id": "r09",
+          "code": "R09",
+          "title": "行号永不估算",
+          "summary": "所有出处行号都从章节大纲逐字复制，绝不估一个大概数；超出真实行数的引用会被直接拦下。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "估一个大概行号",
+            "do": "从大纲逐字复制起止行"
+          },
+          "source_ref": {
+            "file": "references/ir-extraction.md",
+            "lines": [
+              212,
+              231
+            ]
+          }
+        },
+        {
+          "id": "r10",
+          "code": "R10",
+          "title": "色板永不编造",
+          "summary": "图鉴里的颜色必须抄自技能自己的主题文件，绝不随手编一套好看的；原文只给了色名没给色值时，宁可空着也不猜。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "随手编一套好看的颜色",
+            "do": "抄技能自己的色值，没有就空着"
+          },
+          "source_ref": {
+            "file": "references/presets-guide.md",
+            "lines": [
+              48,
+              86
+            ]
+          }
+        },
+        {
+          "id": "r11",
+          "code": "R11",
+          "title": "别把偏好标成红线",
+          "summary": "红线只给原文写明「绝不可」的禁令；把普通偏好标成红线会让首屏显得不可信。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "所有条目都标红线刷存在感",
+            "do": "只有原文写明「绝不可」才标红线"
+          },
+          "source_ref": {
+            "file": "references/ir-extraction.md",
+            "lines": [
+              165,
+              204
+            ]
+          }
+        },
+        {
+          "id": "r12",
+          "code": "R12",
+          "title": "字段不许自创",
+          "summary": "页面只读字段清单里列出的字段，形状必须一模一样；报错时绝不靠改字段名或发明新字段绕过去。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "报错了就换个字段名绕过去",
+            "do": "按报错指出的路径照字段表改"
+          },
+          "source_ref": {
+            "file": "references/ir-fields.md",
+            "lines": [
+              22,
+              42
+            ]
+          }
+        },
+        {
+          "id": "r13",
+          "code": "R13",
+          "title": "读者文案不许成串英文",
+          "summary": "面向读者的文字里绝不允许出现连续的英文原句，原文只收进专门的引用区；写不下去就重写成读者语言。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "整段英文原句贴给读者",
+            "do": "重写成读者语言，原句只进引用区"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              48,
+              57
+            ]
+          }
+        }
       ]
     },
     {
@@ -271,20 +733,202 @@
       "group_title": "判型与选形：先想清楚再动笔",
       "short_title": "判型选形",
       "items": [
-        { "id": "r14", "code": "R14", "title": "判型在写数据之前", "summary": "动手写任何数据之前先定七个能力原型里的唯一主型；原型决定首屏讲什么、规则挂什么等级、案例用哪个舞台。", "level": "required", "source_ref": { "file": "SKILL.md", "lines": [82, 89] } },
-        { "id": "r15", "code": "R15", "title": "扫描分数只是提示", "summary": "判型先读技能自己的话；扫描器按文件夹名和关键词猜的分数与推荐只是线索，两者打架时以技能原文为准。", "level": "required", "source_ref": { "file": "references/archetype-playbook.md", "lines": [7, 24] } },
-        { "id": "r16", "code": "R16", "title": "读者第一问定主型", "summary": "问自己：读者见到这技能第一句想问什么？答案对应的原型就是主型。", "level": "advice", "source_ref": { "file": "references/archetype-playbook.md", "lines": [25, 38] } },
-        { "id": "r17", "code": "R17", "title": "原型一：防踩坑滤镜", "summary": "满篇禁令的审美规则书。首屏先讲它禁止什么；前后对比是铁证；通常只读不改。", "level": "advice", "source_ref": { "file": "references/archetype-playbook.md", "lines": [39, 65] } },
-        { "id": "r18", "code": "R18", "title": "原型二：多模板库", "summary": "四套以上可选样式或版式。首屏报数量与家族区别；图鉴栏强制要求。", "level": "advice", "source_ref": { "file": "references/archetype-playbook.md", "lines": [66, 88] } },
-        { "id": "r19", "code": "R19", "title": "原型三：套件总纲", "summary": "一堆子技能挂在一杆大旗下面。首屏讲挂了几个、什么顺序、哪些能单用；子技能矩阵强制。", "level": "advice", "source_ref": { "file": "references/archetype-playbook.md", "lines": [89, 107] } },
-        { "id": "r20", "code": "R20", "title": "原型四：媒体生成", "summary": "产出图、视频、幻灯或矢量图。首屏讲产出质量门槛与所需外部引擎，密钥和程序都写进上手清单。", "level": "advice", "source_ref": { "file": "references/archetype-playbook.md", "lines": [108, 129] } },
-        { "id": "r21", "code": "R21", "title": "原型五：评审诊断", "summary": "只读挑刺或顺手重写。首屏讲清只读边界和检查哪几个维度；评完会改写的要如实说明改写从哪开始。", "level": "advice", "source_ref": { "file": "references/archetype-playbook.md", "lines": [130, 147] } },
-        { "id": "r22", "code": "R22", "title": "原型六：工具桥接", "summary": "外接命令行或服务。首屏是起飞前检查单：要装什么、配什么钥匙、开什么权限、有什么风险；藏成本是大忌。", "level": "advice", "source_ref": { "file": "references/archetype-playbook.md", "lines": [148, 166] } },
-        { "id": "r23", "code": "R23", "title": "原型七：访谈引导", "summary": "多轮提问、共创文档。首屏讲要问几轮、最后产出什么文档；贴整段聊天记录是大忌，要提炼文档怎么长出来的。", "level": "advice", "source_ref": { "file": "references/archetype-playbook.md", "lines": [167, 187] } },
-        { "id": "r24", "code": "R24", "title": "原型与拓扑互不推断", "summary": "原型答「它是什么」，拓扑答「流程怎么画」，两个独立判断，别从其中一个猜另一个，也别把拓扑当成原型。", "level": "required", "source_ref": { "file": "references/topology-selection.md", "lines": [24, 39] } },
-        { "id": "r25", "code": "R25", "title": "交叉表收尾核对", "summary": "每张原型卡都写明了最常混淆的邻居；两张卡都对得上时，先读「什么时候不是这个原型」那行再定。", "level": "advice", "source_ref": { "file": "references/archetype-playbook.md", "lines": [188, 193] } },
-        { "id": "r26", "code": "R26", "title": "拓扑四选一", "summary": "同一套阶段走到底选管道；一次运行分头去不同玩法选路由；层层约束过筛选滤网；多轮人机往返选循环。", "level": "required", "source_ref": { "file": "references/topology-selection.md", "lines": [1, 16] } },
-        { "id": "r27", "code": "R27", "title": "混合技能选主导", "summary": "又是规则书又是分叉枢纽的混合体，选主导的结构当画法，次要的规矩全部收进规则册或在节点上挂预览标签。", "level": "advice", "source_ref": { "file": "references/topology-selection.md", "lines": [17, 23] } }
+        {
+          "id": "r14",
+          "code": "R14",
+          "title": "判型在写数据之前",
+          "summary": "动手写任何数据之前先定七个能力原型里的唯一主型；原型决定首屏讲什么、规则挂什么等级、案例用哪个舞台。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              90,
+              97
+            ]
+          }
+        },
+        {
+          "id": "r15",
+          "code": "R15",
+          "title": "扫描分数只是提示",
+          "summary": "判型先读技能自己的话；扫描器按文件夹名和关键词猜的分数与推荐只是线索，两者打架时以技能原文为准。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/archetype-playbook.md",
+            "lines": [
+              7,
+              27
+            ]
+          }
+        },
+        {
+          "id": "r16",
+          "code": "R16",
+          "title": "读者第一问定主型",
+          "summary": "问自己：读者见到这技能第一句想问什么？答案对应的原型就是主型。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/archetype-playbook.md",
+            "lines": [
+              28,
+              41
+            ]
+          }
+        },
+        {
+          "id": "r17",
+          "code": "R17",
+          "title": "原型一：防踩坑滤镜",
+          "summary": "满篇禁令的审美规则书。首屏先讲它禁止什么；前后对比是铁证；通常只读不改。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/archetype-playbook.md",
+            "lines": [
+              42,
+              71
+            ]
+          }
+        },
+        {
+          "id": "r18",
+          "code": "R18",
+          "title": "原型二：多模板库",
+          "summary": "四套以上可选样式或版式。首屏报数量与家族区别；图鉴栏强制要求。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/archetype-playbook.md",
+            "lines": [
+              72,
+              94
+            ]
+          }
+        },
+        {
+          "id": "r19",
+          "code": "R19",
+          "title": "原型三：套件总纲",
+          "summary": "一堆子技能挂在一杆大旗下面。首屏讲挂了几个、什么顺序、哪些能单用；子技能矩阵强制。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/archetype-playbook.md",
+            "lines": [
+              95,
+              113
+            ]
+          }
+        },
+        {
+          "id": "r20",
+          "code": "R20",
+          "title": "原型四：媒体生成",
+          "summary": "产出图、视频、幻灯或矢量图。首屏讲产出质量门槛与所需外部引擎，密钥和程序都写进上手清单。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/archetype-playbook.md",
+            "lines": [
+              114,
+              135
+            ]
+          }
+        },
+        {
+          "id": "r21",
+          "code": "R21",
+          "title": "原型五：评审诊断",
+          "summary": "只读挑刺或顺手重写。首屏讲清只读边界和检查哪几个维度；评完会改写的要如实说明改写从哪开始。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/archetype-playbook.md",
+            "lines": [
+              136,
+              153
+            ]
+          }
+        },
+        {
+          "id": "r22",
+          "code": "R22",
+          "title": "原型六：工具桥接",
+          "summary": "外接命令行或服务。首屏是起飞前检查单：要装什么、配什么钥匙、开什么权限、有什么风险；藏成本是大忌。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/archetype-playbook.md",
+            "lines": [
+              154,
+              172
+            ]
+          }
+        },
+        {
+          "id": "r23",
+          "code": "R23",
+          "title": "原型七：访谈引导",
+          "summary": "多轮提问、共创文档。首屏讲要问几轮、最后产出什么文档；贴整段聊天记录是大忌，要提炼文档怎么长出来的。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/archetype-playbook.md",
+            "lines": [
+              173,
+              193
+            ]
+          }
+        },
+        {
+          "id": "r24",
+          "code": "R24",
+          "title": "原型与拓扑互不推断",
+          "summary": "原型答「它是什么」，拓扑答「流程怎么画」，两个独立判断，别从其中一个猜另一个，也别把拓扑当成原型。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/topology-selection.md",
+            "lines": [
+              28,
+              43
+            ]
+          }
+        },
+        {
+          "id": "r25",
+          "code": "R25",
+          "title": "交叉表收尾核对",
+          "summary": "每张原型卡都写明了最常混淆的邻居；两张卡都对得上时，先读「什么时候不是这个原型」那行再定。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/archetype-playbook.md",
+            "lines": [
+              194,
+              199
+            ]
+          }
+        },
+        {
+          "id": "r26",
+          "code": "R26",
+          "title": "拓扑四选一",
+          "summary": "同一套阶段走到底选管道；一次运行分头去不同玩法选路由；层层约束过筛选滤网；多轮人机往返选循环。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/topology-selection.md",
+            "lines": [
+              1,
+              20
+            ]
+          }
+        },
+        {
+          "id": "r27",
+          "code": "R27",
+          "title": "混合技能选主导",
+          "summary": "又是规则书又是分叉枢纽的混合体，选主导的结构当画法，次要的规矩全部收进规则册或在节点上挂预览标签。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/topology-selection.md",
+            "lines": [
+              21,
+              27
+            ]
+          }
+        }
       ]
     },
     {
@@ -292,8 +936,34 @@
       "group_title": "画布与文字预算：闸门逐项量",
       "short_title": "硬预算",
       "items": [
-        { "id": "r28", "code": "R28", "title": "画布预算一条不超", "summary": "节点最少三个最多九个；列最多五列，超了画布两头被裁；节点标题不超十二个汉字；悬停标签最多三条、每条不超二十二字；亮点与局限各不超四十二字。这些由第四道闸门真排版逐项量。", "level": "checked", "source_ref": { "file": "references/ir-extraction.md", "lines": [7, 27] } },
-        { "id": "r29", "code": "R29", "title": "列是列、行是行", "summary": "节点位置由「列」和「行」两个数决定：不同列并排画，同一列里换行放；同一步骤的几件事放同一列不同行。", "level": "required", "source_ref": { "file": "SKILL.md", "lines": [57, 61] } }
+        {
+          "id": "r28",
+          "code": "R28",
+          "title": "画布预算一条不超",
+          "summary": "节点最少三个最多九个；列最多五列，超了画布两头被裁；节点标题不超十二个汉字；悬停标签最多三条、每条不超二十二字；亮点与局限各不超四十二字。这些由第四道闸门真排版逐项量。",
+          "level": "checked",
+          "source_ref": {
+            "file": "references/ir-extraction.md",
+            "lines": [
+              7,
+              30
+            ]
+          }
+        },
+        {
+          "id": "r29",
+          "code": "R29",
+          "title": "列是列、行是行",
+          "summary": "节点位置由「列」和「行」两个数决定：不同列并排画，同一列里换行放；同一步骤的几件事放同一列不同行。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              58,
+              62
+            ]
+          }
+        }
       ]
     },
     {
@@ -301,12 +971,90 @@
       "group_title": "五栏分工与结构",
       "short_title": "五栏分工",
       "items": [
-        { "id": "r30", "code": "R30", "title": "五栏各答一问", "summary": "首屏答是什么、好不好；画布答怎么运转；规则册答守什么规矩；交代栏答哪些没验证；实战栏默认关闭。", "level": "required", "source_ref": { "file": "references/ir-extraction.md", "lines": [28, 73] } },
-        { "id": "r31", "code": "R31", "title": "演练一胜一拒", "summary": "演练至少一个成功场景加一个边界拒绝场景，展示什么情况不触发、省下多少开销；拒绝场景要写清为什么不做、该改用什么。", "level": "required", "source_ref": { "file": "references/ir-fields.md", "lines": [163, 177] } },
-        { "id": "r32", "code": "R32", "title": "每个场景自带产出卡", "summary": "每个场景配自己专属的产出卡，形状按卡的种类来，绝不两张场景共用同一张静态卡。", "level": "required", "source_ref": { "file": "references/ir-fields.md", "lines": [192, 228] } },
-        { "id": "r33", "code": "R33", "title": "文件必须有着落", "summary": "技能目录里每个参考文件都要有着落：被画布节点引用、被规则出处点到，或如实列进交代栏；未覆盖的章节会被逐个点名。", "level": "checked", "source_ref": { "file": "references/ir-extraction.md", "lines": [56, 73] } },
-        { "id": "r34", "code": "R34", "title": "开关列表必须常在", "summary": "没有可选外部依赖就交一份空开关列表，页面会显示「零外部可选依赖」；有可选工具就一件一件声明。", "level": "required", "source_ref": { "file": "references/ir-extraction.md", "lines": [74, 83] } },
-        { "id": "r35", "code": "R35", "title": "开关要真接在图上", "summary": "声明的开关必须绑到节点和演练步骤上，拨动开关时巡演路线和产出卡的角标要真的跟着变；只声明不接线等于撒谎。", "level": "required", "source_ref": { "file": "references/ir-fields.md", "lines": [270, 280] } }
+        {
+          "id": "r30",
+          "code": "R30",
+          "title": "五栏各答一问",
+          "summary": "首屏答是什么、好不好；画布答怎么运转；规则册答守什么规矩；交代栏答哪些没验证；实战栏默认关闭。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/ir-extraction.md",
+            "lines": [
+              31,
+              79
+            ]
+          }
+        },
+        {
+          "id": "r31",
+          "code": "R31",
+          "title": "演练一胜一拒",
+          "summary": "演练至少一个成功场景加一个边界拒绝场景，展示什么情况不触发、省下多少开销；拒绝场景要写清为什么不做、该改用什么。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/ir-fields.md",
+            "lines": [
+              181,
+              195
+            ]
+          }
+        },
+        {
+          "id": "r32",
+          "code": "R32",
+          "title": "每个场景自带产出卡",
+          "summary": "每个场景配自己专属的产出卡，形状按卡的种类来，绝不两张场景共用同一张静态卡。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/ir-fields.md",
+            "lines": [
+              210,
+              246
+            ]
+          }
+        },
+        {
+          "id": "r33",
+          "code": "R33",
+          "title": "文件必须有着落",
+          "summary": "技能目录里每个参考文件都要有着落：被画布节点引用、被规则出处点到，或如实列进交代栏；未覆盖的章节会被逐个点名。",
+          "level": "checked",
+          "source_ref": {
+            "file": "references/ir-extraction.md",
+            "lines": [
+              56,
+              79
+            ]
+          }
+        },
+        {
+          "id": "r34",
+          "code": "R34",
+          "title": "开关列表必须常在",
+          "summary": "没有可选外部依赖就交一份空开关列表，页面会显示「零外部可选依赖」；有可选工具就一件一件声明。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/ir-extraction.md",
+            "lines": [
+              80,
+              92
+            ]
+          }
+        },
+        {
+          "id": "r35",
+          "code": "R35",
+          "title": "开关要真接在图上",
+          "summary": "声明的开关必须绑到节点和演练步骤上，拨动开关时巡演路线和产出卡的角标要真的跟着变；只声明不接线等于撒谎。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/ir-fields.md",
+            "lines": [
+              288,
+              298
+            ]
+          }
+        }
       ]
     },
     {
@@ -314,9 +1062,48 @@
       "group_title": "读者文案：写给外行看",
       "short_title": "读者文案",
       "items": [
-        { "id": "r36", "code": "R36", "title": "术语配白话", "summary": "页面用到的每个术语都要有一条白话解释；内置常见词页面已自带解释，不必重复收录。", "level": "required", "source_ref": { "file": "references/ir-fields.md", "lines": [260, 269] } },
-        { "id": "r37", "code": "R37", "title": "开场一句人话", "summary": "第一屏开场必须是一句外行能懂的人话，讲清这技能是干嘛的；没有开场白会被提醒。", "level": "required", "source_ref": { "file": "references/ir-fields.md", "lines": [60, 112] } },
-        { "id": "r38", "code": "R38", "title": "脚本名不进正文", "summary": "脚本和文件的名字只出现在小标签和出处里；正文里提脚本名会被提醒，要改成描述它干什么。", "level": "checked", "source_ref": { "file": "references/ir-extraction.md", "lines": [84, 95] } }
+        {
+          "id": "r36",
+          "code": "R36",
+          "title": "术语配白话",
+          "summary": "页面用到的每个术语都要有一条白话解释；内置常见词页面已自带解释，不必重复收录。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/ir-fields.md",
+            "lines": [
+              278,
+              287
+            ]
+          }
+        },
+        {
+          "id": "r37",
+          "code": "R37",
+          "title": "开场一句人话",
+          "summary": "第一屏开场必须是一句外行能懂的人话，讲清这技能是干嘛的；没有开场白会被提醒。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/ir-fields.md",
+            "lines": [
+              78,
+              130
+            ]
+          }
+        },
+        {
+          "id": "r38",
+          "code": "R38",
+          "title": "脚本名不进正文",
+          "summary": "脚本和文件的名字只出现在小标签和出处里；正文里提脚本名会被提醒，要改成描述它干什么。",
+          "level": "checked",
+          "source_ref": {
+            "file": "references/ir-extraction.md",
+            "lines": [
+              93,
+              106
+            ]
+          }
+        }
       ]
     },
     {
@@ -324,8 +1111,34 @@
       "group_title": "评分可信：每档有出处",
       "short_title": "评分可信",
       "items": [
-        { "id": "r39", "code": "R39", "title": "每档都要有事实", "summary": "评分五维每档都挂着事实：严格度看规则与自检事实，Token 档看全量预算，上手档看权限清单；与扫描清单对不上的评分直接被拦。", "level": "checked", "source_ref": { "file": "references/ir-extraction.md", "lines": [110, 139] } },
-        { "id": "r40", "code": "R40", "title": "最高档要真闭环", "summary": "「验证闭环」只给真的自查产出结果的技能：编译后真渲染、真比对、不合格真返工。「有一个校验步骤」不算闭环；没有脚本也没有浏览器自检就报高档会被点名。", "level": "checked", "source_ref": { "file": "references/ir-extraction.md", "lines": [110, 139] } }
+        {
+          "id": "r39",
+          "code": "R39",
+          "title": "每档都要有事实",
+          "summary": "评分五维每档都挂着事实：严格度看规则与自检事实，Token 档看全量预算，上手档看权限清单；与扫描清单对不上的评分直接被拦。",
+          "level": "checked",
+          "source_ref": {
+            "file": "references/ir-extraction.md",
+            "lines": [
+              121,
+              164
+            ]
+          }
+        },
+        {
+          "id": "r40",
+          "code": "R40",
+          "title": "最高档要真闭环",
+          "summary": "「验证闭环」只给真的自查产出结果的技能：编译后真渲染、真比对、不合格真返工。「有一个校验步骤」不算闭环；没有脚本也没有浏览器自检就报高档会被点名。",
+          "level": "checked",
+          "source_ref": {
+            "file": "references/ir-extraction.md",
+            "lines": [
+              121,
+              164
+            ]
+          }
+        }
       ]
     },
     {
@@ -333,13 +1146,104 @@
       "group_title": "图鉴预设：何时建、怎么建",
       "short_title": "图鉴预设",
       "items": [
-        { "id": "r41", "code": "R41", "title": "满四件才开图鉴", "summary": "同类可选项满四件才建图鉴；不到四件写成普通建议规则就行，不必硬凑图鉴。", "level": "required", "source_ref": { "file": "references/presets-guide.md", "lines": [6, 27] } },
-        { "id": "r42", "code": "R42", "title": "工具旋钮不算预设", "summary": "预设只算「技能让用户挑选的产出选项」；工具自己的旋钮（命令行参数、渲染器自带的页面主题、内部模式）不算预设，写进用法说明即可。", "level": "required", "source_ref": { "file": "references/presets-guide.md", "lines": [15, 23] } },
-        { "id": "r43", "code": "R43", "title": "一类一图鉴", "summary": "三种图鉴只挑一种：色板主题、版式线稿或子命令矩阵；另一个家族写进用法说明，规则进规则册，什么都不丢。", "level": "required", "source_ref": { "file": "references/presets-guide.md", "lines": [28, 47] } },
-        { "id": "r44", "code": "R44", "title": "版式配真骨架", "summary": "版式图鉴没有真图时，选骨架最接近的线稿，绝不挑好看的凑数；标签里写清媒介与比例。", "level": "required", "source_ref": { "file": "references/presets-guide.md", "lines": [87, 101] } },
-        { "id": "r45", "code": "R45", "title": "矩阵按使用阶段排", "summary": "子命令矩阵的分组按大家什么时候用它来排，不按字母排；能独立用的标「可单用」，该串联的标「建议串联」。", "level": "advice", "source_ref": { "file": "references/presets-guide.md", "lines": [102, 112] } },
-        { "id": "r46", "code": "R46", "title": "触发指令一句话", "summary": "每条图鉴配一句能直接粘贴的自然话来选中它，带着技能自己的叫法，别塞占位符。", "level": "advice", "source_ref": { "file": "references/presets-guide.md", "lines": [113, 118] } },
-        { "id": "r47", "code": "R47", "title": "图鉴条目要有出处", "summary": "每条图鉴都带行号出处，指明它在技能里哪里定义；查不到原文的条目不配进图鉴。", "level": "required", "source_ref": { "file": "references/presets-guide.md", "lines": [119, 124] } }
+        {
+          "id": "r41",
+          "code": "R41",
+          "title": "满四件才开图鉴",
+          "summary": "同类可选项满四件才建图鉴；不到四件写成普通建议规则就行，不必硬凑图鉴。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/presets-guide.md",
+            "lines": [
+              6,
+              27
+            ]
+          }
+        },
+        {
+          "id": "r42",
+          "code": "R42",
+          "title": "工具旋钮不算预设",
+          "summary": "预设只算「技能让用户挑选的产出选项」；工具自己的旋钮（命令行参数、渲染器自带的页面主题、内部模式）不算预设，写进用法说明即可。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/presets-guide.md",
+            "lines": [
+              15,
+              23
+            ]
+          }
+        },
+        {
+          "id": "r43",
+          "code": "R43",
+          "title": "一类一图鉴",
+          "summary": "三种图鉴只挑一种：色板主题、版式线稿或子命令矩阵；另一个家族写进用法说明，规则进规则册，什么都不丢。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/presets-guide.md",
+            "lines": [
+              28,
+              47
+            ]
+          }
+        },
+        {
+          "id": "r44",
+          "code": "R44",
+          "title": "版式配真骨架",
+          "summary": "版式图鉴没有真图时，选骨架最接近的线稿，绝不挑好看的凑数；标签里写清媒介与比例。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/presets-guide.md",
+            "lines": [
+              87,
+              105
+            ]
+          }
+        },
+        {
+          "id": "r45",
+          "code": "R45",
+          "title": "矩阵按使用阶段排",
+          "summary": "子命令矩阵的分组按大家什么时候用它来排，不按字母排；能独立用的标「可单用」，该串联的标「建议串联」。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/presets-guide.md",
+            "lines": [
+              106,
+              116
+            ]
+          }
+        },
+        {
+          "id": "r46",
+          "code": "R46",
+          "title": "触发指令一句话",
+          "summary": "每条图鉴配一句能直接粘贴的自然话来选中它，带着技能自己的叫法，别塞占位符。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/presets-guide.md",
+            "lines": [
+              117,
+              122
+            ]
+          }
+        },
+        {
+          "id": "r47",
+          "code": "R47",
+          "title": "图鉴条目要有出处",
+          "summary": "每条图鉴都带行号出处，指明它在技能里哪里定义；查不到原文的条目不配进图鉴。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/presets-guide.md",
+            "lines": [
+              123,
+              128
+            ]
+          }
+        }
       ]
     },
     {
@@ -347,19 +1251,196 @@
       "group_title": "实战纪律：默认不跑，跑则真跑",
       "short_title": "实战纪律",
       "items": [
-        { "id": "r48", "code": "R48", "title": "成果先行", "summary": "跑实战时舞台最先展示的是真成果：成品页、图、视频、幻灯或诊断；过程日志、选色草稿绝不拼进成果顶部，只收进过程区。", "level": "redline", "do_dont": { "dont": "把过程日志拼在成果上面", "do": "干净成果放最上，过程单独收纳" }, "source_ref": { "file": "SKILL.md", "lines": [106, 115] } },
-        { "id": "r49", "code": "R49", "title": "先让用户挑方向", "summary": "开跑前列两到四个候选方向让用户挑，其中一个必须是技能主路径；用户已点名的才跳过提问，并把选择记进案例数据。", "level": "required", "source_ref": { "file": "references/live-case-guide.md", "lines": [137, 143] } },
-        { "id": "r50", "code": "R50", "title": "默认只跑一个案例", "summary": "默认一个完整案例；同一简报的变体只在练到不同预设时才加，内嵌模式最多三个；不为不同方向跑两场全量。", "level": "required", "source_ref": { "file": "references/live-case-guide.md", "lines": [144, 154] } },
-        { "id": "r51", "code": "R51", "title": "案例数据独立成文件", "summary": "实战数据单独放一个文件，按新版结构写，与页面数据分开；页面按开关决定是否装配它。", "level": "required", "source_ref": { "file": "references/live-case-guide.md", "lines": [32, 97] } },
-        { "id": "r52", "code": "R52", "title": "舞台按原型选", "summary": "案例舞台跟原型走：滤镜型出前后对比且必须有无技能的对照版，评审型出诊断报告，工具型出命令实录，访谈型出对话提炼。", "level": "required", "source_ref": { "file": "references/live-case-guide.md", "lines": [98, 113] } },
-        { "id": "r53", "code": "R53", "title": "导入案例免执行", "summary": "设计站已发布的真实案例可以直接挂载而不真跑，省的是执行开销；挂载走导入流程的包装规矩。", "level": "advice", "source_ref": { "file": "references/live-case-guide.md", "lines": [114, 136] } },
-        { "id": "r54", "code": "R54", "title": "媒体走外置模式", "summary": "带图、带视频、带幻灯、带下载的案例必须用外置资产模式；内嵌模式什么都不复制，相对路径会断，整页还要控制在四百 KB 内。", "level": "required", "source_ref": { "file": "references/live-case-guide.md", "lines": [155, 173] } },
-        { "id": "r55", "code": "R55", "title": "案例文案写给读者", "summary": "案例的说明文字写给读者看，不是写给审计看：讲清读者能学到什么，别堆执行流水账。", "level": "advice", "source_ref": { "file": "references/live-case-guide.md", "lines": [174, 182] } },
-        { "id": "r56", "code": "R56", "title": "事后可补案例", "summary": "用户后来补跑的案例可以再挂到页面上，按补挂流程更新数据并重新校验。", "level": "advice", "source_ref": { "file": "references/live-case-guide.md", "lines": [183, 192] } },
-        { "id": "r57", "code": "R57", "title": "被废弃的旧版式别再写", "summary": "旧版案例写法已明令废弃，文档专门列了「不要这样写」的反例；新案例一律按新版结构写。", "level": "redline", "do_dont": { "dont": "照旧版结构堆字段", "do": "按新版结构写案例" }, "source_ref": { "file": "references/live-case-guide.md", "lines": [11, 31] } },
-        { "id": "r58", "code": "R58", "title": "安全离线受闸门管", "summary": "案例的沙箱安全与资产路径安全由第六道闸门强制检查，不安全的引用直接拦下。", "level": "checked", "source_ref": { "file": "references/live-case-guide.md", "lines": [193, 201] } },
-        { "id": "r59", "code": "R59", "title": "旧结构仅作兼容", "summary": "旧版字段结构只作兼容识别保留，不再用于新写。", "level": "advice", "source_ref": { "file": "references/live-case-guide.md", "lines": [202, 205] } },
-        { "id": "r60", "code": "R60", "title": "实战只为真效果", "summary": "实战案例的目的只有一个：给读者看技能的真实效果；没把握跑出真效果就不要跑。", "level": "advice", "source_ref": { "file": "references/live-case-guide.md", "lines": [6, 10] } }
+        {
+          "id": "r48",
+          "code": "R48",
+          "title": "成果先行",
+          "summary": "跑实战时舞台最先展示的是真成果：成品页、图、视频、幻灯或诊断；过程日志、选色草稿绝不拼进成果顶部，只收进过程区。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "把过程日志拼在成果上面",
+            "do": "干净成果放最上，过程单独收纳"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              117,
+              126
+            ]
+          }
+        },
+        {
+          "id": "r49",
+          "code": "R49",
+          "title": "先让用户挑方向",
+          "summary": "开跑前列两到四个候选方向让用户挑，其中一个必须是技能主路径；用户已点名的才跳过提问，并把选择记进案例数据。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/live-case-guide.md",
+            "lines": [
+              149,
+              155
+            ]
+          }
+        },
+        {
+          "id": "r50",
+          "code": "R50",
+          "title": "默认只跑一个案例",
+          "summary": "默认一个完整案例；同一简报的变体只在练到不同预设时才加，内嵌模式最多三个；不为不同方向跑两场全量。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/live-case-guide.md",
+            "lines": [
+              156,
+              166
+            ]
+          }
+        },
+        {
+          "id": "r51",
+          "code": "R51",
+          "title": "案例数据独立成文件",
+          "summary": "实战数据单独放一个文件，按新版结构写，与页面数据分开；页面按开关决定是否装配它。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/live-case-guide.md",
+            "lines": [
+              32,
+              107
+            ]
+          }
+        },
+        {
+          "id": "r52",
+          "code": "R52",
+          "title": "舞台按原型选",
+          "summary": "案例舞台跟原型走：滤镜型出前后对比且必须有无技能的对照版，评审型出诊断报告，工具型出命令实录，访谈型出对话提炼。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/live-case-guide.md",
+            "lines": [
+              108,
+              123
+            ]
+          }
+        },
+        {
+          "id": "r53",
+          "code": "R53",
+          "title": "导入案例免执行",
+          "summary": "设计站已发布的真实案例可以直接挂载而不真跑，省的是执行开销；挂载走导入流程的包装规矩。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/live-case-guide.md",
+            "lines": [
+              124,
+              148
+            ]
+          }
+        },
+        {
+          "id": "r54",
+          "code": "R54",
+          "title": "媒体走外置模式",
+          "summary": "带图、带视频、带幻灯、带下载的案例必须用外置资产模式；内嵌模式什么都不复制，相对路径会断，整页还要控制在四百 KB 内。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/live-case-guide.md",
+            "lines": [
+              167,
+              185
+            ]
+          }
+        },
+        {
+          "id": "r55",
+          "code": "R55",
+          "title": "案例文案写给读者",
+          "summary": "案例的说明文字写给读者看，不是写给审计看：讲清读者能学到什么，别堆执行流水账。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/live-case-guide.md",
+            "lines": [
+              186,
+              199
+            ]
+          }
+        },
+        {
+          "id": "r56",
+          "code": "R56",
+          "title": "事后可补案例",
+          "summary": "用户后来补跑的案例可以再挂到页面上，按补挂流程更新数据并重新校验。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/live-case-guide.md",
+            "lines": [
+              200,
+              209
+            ]
+          }
+        },
+        {
+          "id": "r57",
+          "code": "R57",
+          "title": "被废弃的旧版式别再写",
+          "summary": "旧版案例写法已明令废弃，文档专门列了「不要这样写」的反例；新案例一律按新版结构写。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "照旧版结构堆字段",
+            "do": "按新版结构写案例"
+          },
+          "source_ref": {
+            "file": "references/live-case-guide.md",
+            "lines": [
+              11,
+              31
+            ]
+          }
+        },
+        {
+          "id": "r58",
+          "code": "R58",
+          "title": "安全离线受闸门管",
+          "summary": "案例的沙箱安全与资产路径安全由第六道闸门强制检查，不安全的引用直接拦下。",
+          "level": "checked",
+          "source_ref": {
+            "file": "references/live-case-guide.md",
+            "lines": [
+              210,
+              218
+            ]
+          }
+        },
+        {
+          "id": "r59",
+          "code": "R59",
+          "title": "旧结构仅作兼容",
+          "summary": "旧版字段结构只作兼容识别保留，不再用于新写。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/live-case-guide.md",
+            "lines": [
+              219,
+              222
+            ]
+          }
+        },
+        {
+          "id": "r60",
+          "code": "R60",
+          "title": "实战只为真效果",
+          "summary": "实战案例的目的只有一个：给读者看技能的真实效果；没把握跑出真效果就不要跑。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/live-case-guide.md",
+            "lines": [
+              6,
+              10
+            ]
+          }
+        }
       ]
     },
     {
@@ -367,14 +1448,118 @@
       "group_title": "页面字段：只认清单上的形状",
       "short_title": "页面字段",
       "items": [
-        { "id": "r61", "code": "R61", "title": "元信息逐字照抄", "summary": "名称、原型、Token 预算、权限清单都要与扫描清单逐字一致，写错了要么不显示要么被拦。", "level": "required", "source_ref": { "file": "references/ir-fields.md", "lines": [41, 59] } },
-        { "id": "r62", "code": "R62", "title": "画布零件各认各的形状", "summary": "节点认编号、标题、种类、列、行；连线认起点终点；演练步骤的标题只认专用字段，写错名字页面就不显示。", "level": "required", "source_ref": { "file": "references/ir-fields.md", "lines": [113, 228] } },
-        { "id": "r63", "code": "R63", "title": "规则册按组组织", "summary": "规则册按组陈列，每组有全名和短名，组内每条都是规则；这些组形状写错页面就画不出来。", "level": "required", "source_ref": { "file": "references/ir-fields.md", "lines": [229, 259] } },
-        { "id": "r64", "code": "R64", "title": "局限写在看得见的地方", "summary": "交代栏没有自由备注字段；真实局限要么写成首屏的一句话，要么写进「什么时候别用」，不放读者看不见的地方。", "level": "required", "source_ref": { "file": "references/ir-fields.md", "lines": [281, 293] } },
-        { "id": "r65", "code": "R65", "title": "文件构成照抄", "summary": "文件构成与阅读量按扫描清单原样展示，长度条和字数都来自清单，不手工改数。", "level": "required", "source_ref": { "file": "references/ir-fields.md", "lines": [294, 309] } },
-        { "id": "r66", "code": "R66", "title": "出口只留合法链接", "summary": "相关技能与分叉出口只保留合法网址；没有链接也要给读者留出口说明，别让读者走进死胡同。", "level": "checked", "source_ref": { "file": "references/ir-fields.md", "lines": [310, 322] } },
-        { "id": "r67", "code": "R67", "title": "枚举只认表值", "summary": "每个枚举字段只认文档列出的合法值，写错直接报错；报错信息会把合法值列出来。", "level": "checked", "source_ref": { "file": "references/ir-fields.md", "lines": [323, 349] } },
-        { "id": "r68", "code": "R68", "title": "先照骨架起稿", "summary": "不确定形状时先照最小骨架把结构立起来，再逐字段换成真实内容和真实行号；骨架里的数字只是样子，必须全部替换。", "level": "advice", "source_ref": { "file": "references/ir-fields.md", "lines": [350, 439] } }
+        {
+          "id": "r61",
+          "code": "R61",
+          "title": "元信息逐字照抄",
+          "summary": "名称、原型、Token 预算、权限清单都要与扫描清单逐字一致，写错了要么不显示要么被拦。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/ir-fields.md",
+            "lines": [
+              43,
+              77
+            ]
+          }
+        },
+        {
+          "id": "r62",
+          "code": "R62",
+          "title": "画布零件各认各的形状",
+          "summary": "节点认编号、标题、种类、列、行；连线认起点终点；演练步骤的标题只认专用字段，写错名字页面就不显示。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/ir-fields.md",
+            "lines": [
+              131,
+              246
+            ]
+          }
+        },
+        {
+          "id": "r63",
+          "code": "R63",
+          "title": "规则册按组组织",
+          "summary": "规则册按组陈列，每组有全名和短名，组内每条都是规则；这些组形状写错页面就画不出来。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/ir-fields.md",
+            "lines": [
+              247,
+              277
+            ]
+          }
+        },
+        {
+          "id": "r64",
+          "code": "R64",
+          "title": "局限写在看得见的地方",
+          "summary": "交代栏没有自由备注字段；真实局限要么写成首屏的一句话，要么写进「什么时候别用」，不放读者看不见的地方。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/ir-fields.md",
+            "lines": [
+              299,
+              311
+            ]
+          }
+        },
+        {
+          "id": "r65",
+          "code": "R65",
+          "title": "文件构成照抄",
+          "summary": "文件构成与阅读量按扫描清单原样展示，长度条和字数都来自清单，不手工改数。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/ir-fields.md",
+            "lines": [
+              312,
+              327
+            ]
+          }
+        },
+        {
+          "id": "r66",
+          "code": "R66",
+          "title": "出口只留合法链接",
+          "summary": "相关技能与分叉出口只保留合法网址；没有链接也要给读者留出口说明，别让读者走进死胡同。",
+          "level": "checked",
+          "source_ref": {
+            "file": "references/ir-fields.md",
+            "lines": [
+              328,
+              341
+            ]
+          }
+        },
+        {
+          "id": "r67",
+          "code": "R67",
+          "title": "枚举只认表值",
+          "summary": "每个枚举字段只认文档列出的合法值，写错直接报错；报错信息会把合法值列出来。",
+          "level": "checked",
+          "source_ref": {
+            "file": "references/ir-fields.md",
+            "lines": [
+              342,
+              368
+            ]
+          }
+        },
+        {
+          "id": "r68",
+          "code": "R68",
+          "title": "先照骨架起稿",
+          "summary": "不确定形状时先照最小骨架把结构立起来，再逐字段换成真实内容和真实行号；骨架里的数字只是样子，必须全部替换。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/ir-fields.md",
+            "lines": [
+              369,
+              458
+            ]
+          }
+        }
       ]
     },
     {
@@ -382,52 +1567,211 @@
       "group_title": "流程与交付",
       "short_title": "流程交付",
       "items": [
-        { "id": "r69", "code": "R69", "title": "六步走满不跳步", "summary": "扫描、读懂、起草、校验、按需实战、编译目检，六步按顺序走满；不先扫描不动笔，不校验零报错不编译。", "level": "required", "source_ref": { "file": "SKILL.md", "lines": [117, 306] } },
-        { "id": "r70", "code": "R70", "title": "导入只补空位", "summary": "导入设计站数据只填空着的字段，绝不覆盖已写好的人话总结；设计站的过时说明要对照技能原文核实后再留。", "level": "required", "source_ref": { "file": "SKILL.md", "lines": [203, 218] } },
-        { "id": "r71", "code": "R71", "title": "校验报错只凭报错修", "summary": "报错时只凭报错信息和文档去修指定位置；同一个错误修五轮还不过就停下来记录卡点，绝不绕过校验、删字段或写空值凑数。", "level": "required", "source_ref": { "file": "SKILL.md", "lines": [219, 242] } },
-        { "id": "r72", "code": "R72", "title": "编译后必目检", "summary": "校验看不见排版。交付前必须在约七百四十像素的窄屏打开编好的页面，播放一个场景：节点不出画布、向导逐格走、每步有标题、各场景产出卡各是各的内容、没有一栏开屏就是空块或英文墙。", "level": "required", "source_ref": { "file": "SKILL.md", "lines": [72, 81] } },
-        { "id": "r73", "code": "R73", "title": "满十二件另出图鉴页", "summary": "图鉴条数超过阈值（默认十二）时，编译器自动在页面旁边另出一个独立图鉴页，不需要额外操作，只要保证每条完整。", "level": "required", "source_ref": { "file": "SKILL.md", "lines": [275, 306] } }
+        {
+          "id": "r69",
+          "code": "R69",
+          "title": "六步走满不跳步",
+          "summary": "扫描、读懂、起草、校验、按需实战、编译目检，六步按顺序走满；不先扫描不动笔，不校验零报错不编译。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              128,
+              354
+            ]
+          }
+        },
+        {
+          "id": "r70",
+          "code": "R70",
+          "title": "导入只补空位",
+          "summary": "导入设计站数据只填空着的字段，绝不覆盖已写好的人话总结；设计站的过时说明要对照技能原文核实后再留。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              208,
+              237
+            ]
+          }
+        },
+        {
+          "id": "r71",
+          "code": "R71",
+          "title": "校验报错只凭报错修",
+          "summary": "报错时只凭报错信息和文档去修指定位置；同一个错误修五轮还不过就停下来记录卡点，绝不绕过校验、删字段或写空值凑数。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              238,
+              290
+            ]
+          }
+        },
+        {
+          "id": "r72",
+          "code": "R72",
+          "title": "编译后必目检",
+          "summary": "校验看不见排版。交付前必须在约七百四十像素的窄屏打开编好的页面，播放一个场景：节点不出画布、向导逐格走、每步有标题、各场景产出卡各是各的内容、没有一栏开屏就是空块或英文墙。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              73,
+              89
+            ]
+          }
+        },
+        {
+          "id": "r73",
+          "code": "R73",
+          "title": "满十二件另出图鉴页",
+          "summary": "图鉴条数超过阈值（默认十二）时，编译器自动在页面旁边另出一个独立图鉴页，不需要额外操作，只要保证每条完整。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              323,
+              354
+            ]
+          }
+        }
       ]
     }
   ],
   "glossary": [
-    { "term": "Agent Skill", "plain": "交给 AI 助手使用的一种能力包：一个说明文件加若干参考文档组成的目录。" },
-    { "term": "能力原型", "plain": "按技能天生会干什么分的七类：防踩坑滤镜、模板库、套件、媒体生成、评审诊断、工具桥接、访谈引导。" },
-    { "term": "拓扑", "plain": "流程图的画法骨架，共四种：管道、路由、滤网、循环。" },
-    { "term": "页面数据", "plain": "交给编译引擎的一份结构化说明，网页全靠它长出来，不手写一行页面代码。" },
-    { "term": "校验闸门", "plain": "编译前的七道自动检查，查事实、覆盖、预算、连线、安全和规则册，有错就不出页。" },
-    { "term": "无头浏览器", "plain": "不弹窗口、在后台干活的浏览器，用它看真实渲染出来的页面效果。" },
-    { "term": "规则册", "plain": "页面里陈列技能全部规矩的一栏，一条不漏，可按等级筛选。" },
-    { "term": "红线", "plain": "原文写明「绝不可」的硬禁令，违反就会翻车的那类规矩。" },
-    { "term": "实战案例", "plain": "按技能流程真跑一遍得到的真实成果；默认不跑，为的是省下执行开销。" },
-    { "term": "目检", "plain": "亲眼打开编好的页面逐项核对排版，因为校验命令看不见页面长什么样。" },
-    { "term": "五维判定", "plain": "首屏的评分条：严格度、Token 成本、上手成本等，每一档都要有查得到的事实出处。" },
-    { "term": "枚举", "plain": "只允许填规定选项的字段，填了别的值直接报错。" }
+    {
+      "term": "Agent Skill",
+      "plain": "交给 AI 助手使用的一种能力包：一个说明文件加若干参考文档组成的目录。"
+    },
+    {
+      "term": "能力原型",
+      "plain": "按技能天生会干什么分的七类：防踩坑滤镜、模板库、套件、媒体生成、评审诊断、工具桥接、访谈引导。"
+    },
+    {
+      "term": "拓扑",
+      "plain": "流程图的画法骨架，共四种：管道、路由、滤网、循环。"
+    },
+    {
+      "term": "页面数据",
+      "plain": "交给编译引擎的一份结构化说明，网页全靠它长出来，不手写一行页面代码。"
+    },
+    {
+      "term": "校验闸门",
+      "plain": "编译前的七道自动检查，查事实、覆盖、预算、连线、安全和规则册，有错就不出页。"
+    },
+    {
+      "term": "无头浏览器",
+      "plain": "不弹窗口、在后台干活的浏览器，用它看真实渲染出来的页面效果。"
+    },
+    {
+      "term": "规则册",
+      "plain": "页面里陈列技能全部规矩的一栏，一条不漏，可按等级筛选。"
+    },
+    {
+      "term": "红线",
+      "plain": "原文写明「绝不可」的硬禁令，违反就会翻车的那类规矩。"
+    },
+    {
+      "term": "实战案例",
+      "plain": "按技能流程真跑一遍得到的真实成果；默认不跑，为的是省下执行开销。"
+    },
+    {
+      "term": "目检",
+      "plain": "亲眼打开编好的页面逐项核对排版，因为校验命令看不见页面长什么样。"
+    },
+    {
+      "term": "五维判定",
+      "plain": "首屏的评分条：严格度、Token 成本、上手成本等，每一档都要有查得到的事实出处。"
+    },
+    {
+      "term": "枚举",
+      "plain": "只允许填规定选项的字段，填了别的值直接报错。"
+    }
   ],
   "env_toggles": [],
   "disclosure": {
     "live_case_status": "disabled_to_save_tokens",
     "simulated_capabilities": [],
     "omitted_interactive_demos": [
-      { "item": "真实执行一个实战案例（页面里的实战场景是示例剧本，默认模式不真跑）", "where_documented": "规则册「实战纪律」组逐条收录" },
-      { "item": "导入设计站数据的合并流程", "where_documented": "规则册「流程与交付」组的「导入只补空位」" },
-      { "item": "批量编译与多页图鉴站的搭建", "where_documented": "不属六步工作流，说明在工具自带的补充文档里（本次扫描未包含）" },
-      { "item": "扫描器提示的可选外部服务（权限清单里的 optional_mcp）：只是关键词命中，技能自己的指令从不调用它，主流程不依赖任何外部服务", "where_documented": "首屏上手档的「含浏览器或引擎 · 本地脚本」与起飞前检查单（只列 Node.js 与无头浏览器两项真前置）" }
+      {
+        "item": "真实执行一个实战案例（页面里的实战场景是示例剧本，默认模式不真跑）",
+        "where_documented": "规则册「实战纪律」组逐条收录"
+      },
+      {
+        "item": "导入设计站数据的合并流程",
+        "where_documented": "规则册「流程与交付」组的「导入只补空位」"
+      },
+      {
+        "item": "批量编译与多页图鉴站的搭建",
+        "where_documented": "不属六步工作流，说明在工具自带的补充文档里（本次扫描未包含）"
+      },
+      {
+        "item": "扫描器提示的可选外部服务（权限清单里的 optional_mcp）：只是关键词命中，技能自己的指令从不调用它，主流程不依赖任何外部服务",
+        "where_documented": "首屏上手档的「含浏览器或引擎 · 本地脚本」与起飞前检查单（只列 Node.js 与无头浏览器两项真前置）"
+      }
     ]
   },
   "audit": {
     "files": [
-      { "path": "references/archetype-playbook.md", "role": "reference", "bytes": 11938, "line_count": 193, "tokens": 2957 },
-      { "path": "references/ir-extraction.md", "role": "reference", "bytes": 11831, "line_count": 175, "tokens": 2924 },
-      { "path": "references/ir-fields.md", "role": "reference", "bytes": 25938, "line_count": 439, "tokens": 6394 },
-      { "path": "references/live-case-guide.md", "role": "reference", "bytes": 12611, "line_count": 205, "tokens": 3129 },
-      { "path": "references/presets-guide.md", "role": "reference", "bytes": 6241, "line_count": 124, "tokens": 1530 },
-      { "path": "references/topology-selection.md", "role": "reference", "bytes": 3178, "line_count": 39, "tokens": 792 },
-      { "path": "SKILL.md", "role": "entry", "bytes": 18805, "line_count": 306, "tokens": 4684 }
+      {
+        "path": "references/archetype-playbook.md",
+        "role": "reference",
+        "bytes": 12358,
+        "line_count": 199,
+        "tokens": 3061
+      },
+      {
+        "path": "references/ir-extraction.md",
+        "role": "reference",
+        "bytes": 15895,
+        "line_count": 231,
+        "tokens": 3932
+      },
+      {
+        "path": "references/ir-fields.md",
+        "role": "reference",
+        "bytes": 30293,
+        "line_count": 458,
+        "tokens": 7471
+      },
+      {
+        "path": "references/live-case-guide.md",
+        "role": "reference",
+        "bytes": 14318,
+        "line_count": 222,
+        "tokens": 3552
+      },
+      {
+        "path": "references/presets-guide.md",
+        "role": "reference",
+        "bytes": 6580,
+        "line_count": 128,
+        "tokens": 1612
+      },
+      {
+        "path": "references/topology-selection.md",
+        "role": "reference",
+        "bytes": 3350,
+        "line_count": 43,
+        "tokens": 835
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 22380,
+        "line_count": 354,
+        "tokens": 5571
+      }
     ]
   },
   "related": [
-    { "id": "archify", "name": "Archify", "note": "画普通代码库架构图用它，PaintSkills 明确不接这类活" }
+    {
+      "id": "archify",
+      "name": "Archify",
+      "note": "画普通代码库架构图用它，PaintSkills 明确不接这类活"
+    }
   ],
   "forks": []
 }

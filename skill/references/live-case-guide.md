@@ -73,7 +73,7 @@ The enums of this file, exactly (the same list an enum error from
 | `terminal_trace[]` | `{ cmd, exit_code, output, files[], note }` — real commands with their real exit code and a trimmed output. |
 | `basis[]`, `notes`, `limits`, `prompts[]` | Why each choice was made; what actually happened; what was not verified; `prompts[]` are strings — the prompts the case was run with. Every `basis` sentence must check out in both the artifact and the target's files: the artifact author's own choices (a ratio, a palette, a structure they picked themselves) are not rules of the skill — attribute them to the author or leave them out. |
 | `process_parts[]` | `{ id, label, html (inline) or html_src (external) }` — the process pages. |
-| `source` | `{ label, snapshot_date? }` — which case was run, in words the reader sees. For cases published on the design site use the label `design 站已发布案例` and omit `snapshot_date` (the crawl date says nothing about the case). `import-design` still writes `design/<file>` plus the crawl date — rewrite it afterwards. |
+| `source` | `{ label, snapshot_date? }` — which case was run, in words the reader sees. `import-design` writes `{ "label": "design 站已发布案例" }` without the crawl date. |
 
 ### `hero_preview` (top level)
 The first-screen effect card: `case_id` (the case that shows the effect best),
@@ -125,24 +125,13 @@ groups cases that share a brief and lays them out side by side.
 `import-design` brings a case the design site already published: one artifact,
 `kind: "artifact"`, no execution needed. Four things before it can be the stage:
 
-1. **Strip the site's shell.** The imported `artifact.html` is wrapped in the
-   design site's own page: a second `<!DOCTYPE html>`, an `atlas-note` banner on
-   top, and an execution-record `<section class="record">` at the bottom. Keep
-   only the deliverable's own document (Ground Rule 13). The execution record is
-   evidence, not a deliverable: move it into `process_parts[]` or drop it.
-   `import-design` writes the artifact inline (`artifact.html`) while declaring
-   `assets_mode: "external"`: save the stripped deliverable as
-   `assets/<name>.html` next to `live-case.json` and point
-   `artifact.html_src` at it. Then judge which piece really is the deliverable:
-   when `artifact` holds only one fragment (say a bare SVG) while the complete
-   deliverable page sits in `process_parts[]`, swap the two — and do not keep a
-   second copy of the deliverable in `process_parts[]`. The `kind` the import
-   assigns can outrank the material it actually brings (it once wrote
-   `before_after` with no no-Skill counterpart anywhere): lower such a case
-   back to `kind: "artifact"` per item 2 and say so in `limits`. The sentence
-   the import appends to `limits` itself (externalised fonts, and the like)
-   goes stale once you have reorganised the case by hand: delete it and write
-   your own.
+1. **Inspect the stripped deliverable.** `import-design` preserves single-document
+   HTML (no double `<!DOCTYPE html>`), strips `atlas-note` banners, and moves
+   `<section class="record">` wrappers into `process_parts[]`. Still check the
+   result against Ground Rule 13: save large inline HTML as `assets/<name>.html`
+   with `artifact.html_src` if you hand-edit it, swap `artifact` / `process_parts[]`
+   if the real deliverable sits in `process_parts[]`, and drop any auto-appended
+   font note in `limits` if you reorganise the files by hand.
 2. **Set the stage honestly.** The archetype card names a stage the import
    cannot deliver by itself: a no-Skill `baseline`, a `critique_report`'s
    findings, a `terminal_trace`'s commands, the other `multi_variant` variants.

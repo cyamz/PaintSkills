@@ -1,8 +1,8 @@
 # PaintSkills
 
-**Agent Skill + 零依赖编译器：把任意纯文本 `SKILL.md` 编译为 5 标签页离线交互说明书与 README 矢量能力卡片。**
+**Agent Skill + 零依赖编译器：把任意纯文本 `SKILL.md` 编译为 5/6 标签页离线交互说明书与 README 矢量能力卡片。**
 
-`PaintSkills` 既是**零运行时依赖的 Node.js 18+ CLI 工具**，也是一个**可直接安装的开源 Agent Skill**（支持 Claude Code / Cursor / Codex）与 **GitHub Pages 静态画廊生成器**。第三方技能样例与展示画廊在独立仓库 [PaintSkills-Atlas](https://github.com/cyamz/PaintSkills-Atlas)。
+`PaintSkills` 既是**零运行时依赖的 Node.js 18+ CLI 工具**，也是一个**可直接安装的开源 Agent Skill**（支持 Claude Code / Cursor / Codex）与 **多领域静态画廊生成器**。本仓专注工具与 Skill 本体；第三方技能样例与在线展示画廊在独立仓库 [PaintSkills-Atlas](https://github.com/cyamz/PaintSkills-Atlas)（在线访问：[cyamz.top/PaintSkills-Atlas](https://cyamz.top/PaintSkills-Atlas/)）。
 
 ![PaintSkills Card Preview](./examples/paintskills/card.svg)
 
@@ -11,7 +11,8 @@
 ## 核心特性
 
 * **统一 IPO 视觉主轴 + 4 种确定性拓扑**：无论什么类型的 Skill，均以「左：输入 → 中：流转 → 右：输出」展开，并根据内部机制自动匹配 `router` / `pipeline` / `filter` / `loop` 四套自动布局，零手写坐标。
-* **5 标签页零删减架构**：`① 一眼看懂`、`② 怎么运转`（巡检小猫 + 变速/手动单步/展开全步骤 + 外部能力模拟开关）、`③ 规则清单`（可搜索筛选）、`④ 实际效果`（默认省 Token 关闭，开启 `--case` 后以 Shadow DOM 隔离呈现案例，带对照稿的案例才做前后对比；`cases[]` 多案例、`tags[]` 标签筛选、案例数角标）、`⑤ 哪些没验证`。技术原名保留在 tooltip 中。
+* **5/6 标签页零删减架构**：`① 一眼看懂`（首屏五维速判条 + 效果一瞥 + 7 类能力原型差异化强化）、`② 怎么运转`（巡检小猫 + 变速/手动单步/展开全步骤 + 外部能力模拟开关）、`③ 规则清单`（红线/机检/必做/建议分级筛选与搜索）、可选 **`模板图鉴`**（超过 12 项自动另出 `templates.html`）、`④ 实际效果`（默认省 Token 关闭，开启 `--case` 后呈现纯净交付物舞台、A/B 卷帘对比、多案例与标签筛选）、`⑤ 哪些没验证`。技术原名保留在 tooltip 中。
+* **原生嵌入协议（`#embed`）与多领域画廊**：独立页支持 `#embed[&tab=...][&scheme=dark]` 原生嵌入宿主站（`http://` 与直接双击 `file://` 均通过 `postMessage` 自适应高度与同步页签，保留术语表与主题切换）；`gallery` 首页支持**一级领域切换（设计审美 / 视频剪辑 / 工具开发等）+ 细分分类联动**、精选真实效果卡、**紧凑列表 / 摘要卡片 / 对比速查表**三视图与多维排序。
 * **术语表 + 悬停解释**：内建 22 条常用词，技能可用 `glossary` 补充；正文术语自动加虚线下划线与解释，右上角抽屉可查全表。
 * **4 套视觉主题瞬切**：内置 **暖纸期刊（默认）**、**深空夜航**、**工程蓝图**、**瑞士极简**。
 * **Fail-Closed G1–G7 硬校验**：先用本地脚本静态扫描目录真相，再对 AI 生成的 `skill-ir.json` 执行 7 道硬闸门，拦截幻觉路径、越界行号、偷懒删减，以及结论条里与规则册对不上的计数；`validate --audit-rules` 另按需列出没被任何卡引用的硬规则行，和引用了一句禁令却不是红线的短卡。
@@ -48,17 +49,9 @@ npm test
 * 默认省 Token 模式：`用 PaintSkills 把 ./path/to/my-skill 编译成可视化介绍页和 README 卡片`
 * 附带实战表现模式：`用 PaintSkills 解析 ./path/to/my-skill，开启 --with-case 附带一个真实执行对比案例`
 
-## 一键初始化并推送到 GitHub
+## 持续集成与画廊部署分工
 
-仓库内置了开箱即用的初始化脚本与 GitHub Pages 自动构建工作流（`.github/workflows/build-gallery.yml`）：
-
-```bash
-# macOS / Linux / Git Bash
-bash ./scripts/init-github.sh PaintSkills public
-
-# Windows PowerShell
-.\scripts\init-github.ps1 -RepoName PaintSkills -Visibility public
-```
+本仓定位为纯 Skill + 编译引擎，GitHub Actions 工作流（`.github/workflows/ci.yml`）在推送与 PR 时运行全量单测与自检；公开展示画廊的构建与 GitHub Pages 发布已独立迁至 [PaintSkills-Atlas](https://github.com/cyamz/PaintSkills-Atlas)（[在线地址](https://cyamz.top/PaintSkills-Atlas/)）。
 
 ## 吸收 design 站点数据（详情页迁移）
 
@@ -68,7 +61,7 @@ PaintSkills 可以把 `design` 站点已经整理好的技能数据合并进现�
 # 把 design 的数据合并进现有 IR 与 live-case（--source 指向目标技能目录时，
 # 原文条改由该目录的 SKILL.md 渲染，不用 design 缓存——缓存可能是旧版本）
 node ./bin/paintskills.mjs import-design ./examples/high-end-visual-design/skill-ir.json \
-  --design ../design --id <design-skill-id> \
+  --design ../design-skills --id <design-skill-id> \
   --source ./<skill-dir> \
   --case ./examples/high-end-visual-design/live-case.json
 

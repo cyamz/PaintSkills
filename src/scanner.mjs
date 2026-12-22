@@ -49,7 +49,9 @@ export function parseFrontmatter(mdText) {
 function classifyRole(relPath) {
   const norm = relPath.replace(/\\/g, "/");
   const base = basename(norm).toLowerCase();
-  if (base === "skill.md") return "entry";
+  // Only the root SKILL.md is the skill entry; nested sub-skill SKILL.md files (in a skill_suite)
+  // are classified as references so they do not overwrite root frontmatter or inflate entry tokens.
+  if (norm.toLowerCase() === "skill.md") return "entry";
   if (norm.startsWith("scripts/") || norm.includes("/scripts/") || [".mjs", ".js", ".py", ".sh", ".ts", ".ps1"].includes(extname(base))) {
     return "script";
   }
@@ -86,6 +88,17 @@ export function parseMarkdownHeadings(text) {
   let fenceChar = null;
   let fenceLen = 0;
   let inComment = false;
+  let startIdx = 0;
+
+  // Skip leading YAML frontmatter so `# comment` lines inside frontmatter are not parsed as H1 headings.
+  if (lines.length >= 3 && lines[0].trim() === "---") {
+    for (let k = 1; k < lines.length; k++) {
+      if (lines[k].trim() === "---") {
+        startIdx = k + 1;
+        break;
+      }
+    }
+  }
 
   const opensUnclosedComment = (raw, from) => {
     let idx = raw.indexOf("<!--", from);
@@ -97,7 +110,7 @@ export function parseMarkdownHeadings(text) {
     return false;
   };
 
-  for (let i = 0; i < lines.length; i++) {
+  for (let i = startIdx; i < lines.length; i++) {
     const raw = lines[i];
     const trimmed = raw.trim();
     if (fenceChar) {
@@ -351,13 +364,30 @@ function detectSignals(fileRecords) {
   };
 }
 
-function buildNumberedExcerpt(text, maxLines = 48) {
+function buildNumberedExcerpt(text, maxLines = 48, maxLineChars = 240, maxTotalChars = 6000) {
   const lines = text.split(/\r?\n/);
   const slice = lines.slice(0, maxLines);
   const pad = String(slice.length).length;
-  const formatted = slice.map((ln, idx) => `${String(idx + 1).padStart(pad, " ")} | ${ln}`).join("\n");
-  if (lines.length > maxLines) {
-    return `${formatted}\n... (${lines.length - maxLines} more lines omitted)`;
+  const formattedLines = [];
+  let total = 0;
+  let omittedByChars = false;
+  for (let idx = 0; idx < slice.length; idx++) {
+    let ln = slice[idx];
+    if (ln.length > maxLineChars) {
+      ln = `${ln.slice(0, maxLineChars)}… (+${ln.length - maxLineChars} chars)`;
+    }
+    const row = `${String(idx + 1).padStart(pad, " ")} | ${ln}`;
+    if (total + row.length > maxTotalChars && formattedLines.length > 0) {
+      omittedByChars = true;
+      break;
+    }
+    formattedLines.push(row);
+    total += row.length + 1;
+  }
+  const formatted = formattedLines.join("\n");
+  const remaining = lines.length - formattedLines.length;
+  if (remaining > 0 || omittedByChars) {
+    return `${formatted}\n... (${remaining} more lines omitted)`;
   }
   return formatted;
 }
@@ -450,6 +480,18 @@ export async function scanSkillDir(targetDir, { outDir = null, fullText = false 
       }
     } else {
       outlineUnsupported.push({ file: item.rel, reason: "non-markdown file" });
+    }
+  }
+
+  // Fallback if a directory has no root SKILL.md but ships nested SKILL.md files:
+  // pick the shallowest SKILL.md for frontmatter and entry token budget.
+  if (entryTokens === 0) {
+    const nested = files
+      .filter((f) => basename(f.path).toLowerCase() === "skill.md" && f._text)
+      .sort((a, b) => a.path.split("/").length - b.path.split("/").length || a.path.localeCompare(b.path));
+    if (nested.length) {
+      frontmatter = parseFrontmatter(nested[0]._text);
+      entryTokens = nested[0].tokens;
     }
   }
 
