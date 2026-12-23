@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
-import { openCdpSession, startStaticServer } from "./audit-page.mjs";
+import { openCdpSession, resolveServeTarget, startStaticServer } from "./audit-page.mjs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -41,13 +41,14 @@ export async function recordPage(htmlPath, {
     throw new Error(`ffmpeg not found ("${ffmpegBin}"); install ffmpeg or use --story <dir> for PNG storyboards.`);
   }
 
-  const { server, port } = await startStaticServer(dirname(absHtml));
+  const target = resolveServeTarget(absHtml);
+  const { server, port } = await startStaticServer(target.rootDir);
   const cdp = await openCdpSession({ chromePath, width, height });
   const framesDir = outPath ? mkdtempSync(join(tmpdir(), "ps-film-")) : null;
 
   try {
     await cdp.setViewport(width, height);
-    const url = `http://127.0.0.1:${port}/${encodeURIComponent(basename(absHtml))}#film=1`;
+    const url = `http://127.0.0.1:${port}${target.urlPath}#film=1`;
     await cdp.navigate(url, 800);
 
     const film = await cdp.evaluate(`(() => {

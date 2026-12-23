@@ -18,8 +18,8 @@
     ext: { badge: "可选", title: "可选的外部能力", color: "var(--accent-2-ink)" },
   };
 
-  // Single source of truth: renderer/builtin-glossary.json, injected by the builder.
-  const BUILTIN_GLOSSARY = DATA.builtinGlossary || [];
+  // Single source of truth: renderer/builtin-glossary.json, injected by the builder or shared runtime.
+  const BUILTIN_GLOSSARY = DATA.builtinGlossary || window.__PAINTSKILLS_GLOSSARY__ || [];
   let GLOSSARY_SPECIAL = [];
   let GLOSSARY_GENERAL = [];
   let GLOSSARY_MATCHERS = [];

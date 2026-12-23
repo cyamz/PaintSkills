@@ -14,7 +14,7 @@ import { diffStale, patchIrFile } from "../src/diff-stale.mjs";
 import { recordPage } from "../src/record.mjs";
 
 const VERSION = createRequire(import.meta.url)("../package.json").version;
-const BOOL_FLAGS = new Set(["help", "full-text", "audit-rules", "strict", "json", "refresh-hashes", "dry-run"]);
+const BOOL_FLAGS = new Set(["help", "full-text", "audit-rules", "strict", "json", "refresh-hashes", "dry-run", "shared-runtime"]);
 
 function printHelp() {
   console.log(`
@@ -89,6 +89,7 @@ Commands:
         --out <dir>           Output site directory (default: ./site)
         --title <text>        Site title for <title>/brand/h1 (default: PaintSkills)
         --assets-mode <mode>  external (default) | inline | auto — passed to every build
+        --shared-runtime      Share _runtime/paintskills.{css,js} across detail pages
 
   paintskills import-design <skill-ir.json> [options]
       Merge design-site data (install/links, guide, SKILL.md HTML, real case)
@@ -406,8 +407,9 @@ async function main() {
     const title = typeof flags.title === "string" ? flags.title : undefined;
     const rawMode = flags["assets-mode"];
     const assetsMode = rawMode === "external" || rawMode === "inline" || rawMode === "auto" ? rawMode : undefined;
-    const res = await buildGallery(examplesDir, outDir, { title, assetsMode });
-    console.log(`[PaintSkills] Built static gallery (${res.count} skills) -> ${res.indexPath}`);
+    const sharedRuntime = flags["shared-runtime"] === true;
+    const res = await buildGallery(examplesDir, outDir, { title, assetsMode, sharedRuntime });
+    console.log(`[PaintSkills] Built static gallery (${res.count} skills${sharedRuntime ? ", shared runtime" : ""}) -> ${res.indexPath}`);
     return;
   }
 

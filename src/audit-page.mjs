@@ -43,6 +43,18 @@ export function findChromeBinary(override = null) {
   return candidates.find((p) => existsSync(p)) || null;
 }
 
+export function resolveServeTarget(absHtml) {
+  const dir = dirname(absHtml);
+  const parent = dirname(dir);
+  if (parent !== dir && existsSync(join(parent, "_runtime"))) {
+    return {
+      rootDir: parent,
+      urlPath: `/${encodeURIComponent(basename(dir))}/${encodeURIComponent(basename(absHtml))}`,
+    };
+  }
+  return { rootDir: dir, urlPath: `/${encodeURIComponent(basename(absHtml))}` };
+}
+
 export async function startStaticServer(rootDir) {
   const absRoot = resolve(rootDir);
   const server = http.createServer((req, res) => {
@@ -229,7 +241,8 @@ export async function auditPage(htmlPath, { outSheet = null, widths = [1280, 740
   const absHtml = resolve(htmlPath);
   if (!existsSync(absHtml)) throw new Error(`HTML page not found: ${absHtml}`);
 
-  const { server, port } = await startStaticServer(dirname(absHtml));
+  const target = resolveServeTarget(absHtml);
+  const { server, port } = await startStaticServer(target.rootDir);
   const cdp = await openCdpSession({ chromePath, width: widths[0] || 1280, height: 900 });
   const failures = [];
   const warnings = [];
@@ -237,7 +250,7 @@ export async function auditPage(htmlPath, { outSheet = null, widths = [1280, 740
   const metrics = { tabsVisited: [], scenariosChecked: 0, togglesChecked: 0, svgNodes: 0, widthsChecked: [] };
 
   try {
-    const pageUrl = `http://127.0.0.1:${port}/${encodeURIComponent(basename(absHtml))}`;
+    const pageUrl = `http://127.0.0.1:${port}${target.urlPath}`;
     await cdp.navigate(pageUrl, 750);
 
     // 1. Check horizontal overflow across requested widths

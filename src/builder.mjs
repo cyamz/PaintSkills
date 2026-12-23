@@ -355,6 +355,56 @@ async function applyExternalAssets({ liveCase, ir, baseDir, outDir }) {
   return { payloadLiveCase: externalCase, assets: written, warnings };
 }
 
+const compactBundle = (s) => s.replace(/^[ \t]+/gm, "").replace(/\n{2,}/g, "\n");
+
+async function loadRendererBundle(rendererDir) {
+  const [themesCss, sandboxJs, animatorJs, appJs, builtinGlossaryJson] = await Promise.all([
+    readFile(resolve(rendererDir, "themes.css"), "utf-8"),
+    readFile(resolve(rendererDir, "sandbox.js"), "utf-8"),
+    readFile(resolve(rendererDir, "animator.js"), "utf-8"),
+    readFile(resolve(rendererDir, "app.js"), "utf-8"),
+    readFile(resolve(rendererDir, "builtin-glossary.json"), "utf-8"),
+  ]);
+  const builtinGlossary = JSON.parse(builtinGlossaryJson).terms;
+  const moduleScripts = [];
+  for (const name of MODULES) {
+    try {
+      moduleScripts.push(await readFile(resolve(rendererDir, `${name}.js`), "utf-8"));
+    } catch {
+      // Optional renderer module absent — skip.
+    }
+  }
+  const extraCssFiles = (await readdir(rendererDir)).filter((f) => f.endsWith(".css") && f !== "themes.css").sort();
+  const extraCss = (
+    await Promise.all(extraCssFiles.map((f) => readFile(resolve(rendererDir, f), "utf-8")))
+  ).join("\n\n");
+  return {
+    css: compactBundle([themesCss, extraCss].filter(Boolean).join("\n\n")),
+    js: compactBundle([sandboxJs, animatorJs, ...moduleScripts, appJs].join("\n\n")),
+    builtinGlossary,
+  };
+}
+
+export async function writeSharedRuntime(outDir, { rendererDir = RENDERER_DIR } = {}) {
+  const bundle = await loadRendererBundle(rendererDir);
+  const runtimeDir = resolve(outDir, "_runtime");
+  await mkdir(runtimeDir, { recursive: true });
+  const cssFile = join(runtimeDir, "paintskills.css");
+  const jsFile = join(runtimeDir, "paintskills.js");
+  const jsWithGlossary = `window.__PAINTSKILLS_GLOSSARY__=${safeJsonForScript(bundle.builtinGlossary)};\n${bundle.js}`;
+  await Promise.all([
+    writeFile(cssFile, bundle.css, "utf-8"),
+    writeFile(jsFile, jsWithGlossary, "utf-8"),
+  ]);
+  return {
+    dir: runtimeDir,
+    cssFile,
+    jsFile,
+    cssBytes: Buffer.byteLength(bundle.css, "utf-8"),
+    jsBytes: Buffer.byteLength(jsWithGlossary, "utf-8"),
+  };
+}
+
 export async function buildSkillHtml({
   irPath,
   snippetsPath = null,
@@ -383,6 +433,9 @@ export async function buildSkillHtml({
   templatesModulePath = TEMPLATES_MODULE,
   // v1.2 (M6): optional Agent execution trace JSONL path for Tab 2 real-run replay.
   tracePath = null,
+  // Optional shared gallery runtime: { cssHref, jsHref }. When null (default), CSS/JS stay
+  // 100% inline for standalone offline single-file HTML.
+  sharedRuntime = null,
 }) {
   const ir = irObject ? structuredClone(irObject) : JSON.parse(await readFile(irPath, "utf-8"));
   const rawSnippets = snippetsPath ? JSON.parse(await readFile(snippetsPath, "utf-8")) : {};
@@ -393,30 +446,8 @@ export async function buildSkillHtml({
   const layout = computeLayout(ir.flow);
   const theme = themeOverride || ir.theme_default || "paper";
 
-  const [shellHtml, themesCss, sandboxJs, animatorJs, appJs, builtinGlossaryJson] = await Promise.all([
-    readFile(resolve(rendererDir, "shell.html"), "utf-8"),
-    readFile(resolve(rendererDir, "themes.css"), "utf-8"),
-    readFile(resolve(rendererDir, "sandbox.js"), "utf-8"),
-    readFile(resolve(rendererDir, "animator.js"), "utf-8"),
-    readFile(resolve(rendererDir, "app.js"), "utf-8"),
-    readFile(resolve(rendererDir, "builtin-glossary.json"), "utf-8"),
-  ]);
-  const builtinGlossary = JSON.parse(builtinGlossaryJson).terms;
-
-  // Module scripts (case-stage.js, presets.js, ...) that actually exist on disk, in MODULES order.
-  const moduleScripts = [];
-  for (const name of MODULES) {
-    try {
-      moduleScripts.push(await readFile(resolve(rendererDir, `${name}.js`), "utf-8"));
-    } catch {
-      // Not built yet (W2 tasks own those files) — skip, no placeholder.
-    }
-  }
-  // Any extra stylesheet in renderer/ (e.g. module CSS) goes after themes.css, sorted by filename.
-  const extraCssFiles = (await readdir(rendererDir)).filter((f) => f.endsWith(".css") && f !== "themes.css").sort();
-  const extraCss = (
-    await Promise.all(extraCssFiles.map((f) => readFile(resolve(rendererDir, f), "utf-8")))
-  ).join("\n\n");
+  const shellHtml = await readFile(resolve(rendererDir, "shell.html"), "utf-8");
+  const bundle = sharedRuntime ? null : await loadRendererBundle(rendererDir);
 
   const resolvedOut = outPath || resolve(process.cwd(), "dist", `${ir.meta?.id || "skill"}.html`);
   const outDir = dirname(resolvedOut);
@@ -452,7 +483,7 @@ export async function buildSkillHtml({
     layout,
     snippets,
     liveCase: payloadLiveCase,
-    builtinGlossary,
+    ...(bundle ? { builtinGlossary: bundle.builtinGlossary } : {}),
     ...(traceReplay ? { trace: traceReplay } : {}),
     buildMeta: {
       compiler: `PaintSkills v${VERSION}`,
@@ -467,14 +498,20 @@ export async function buildSkillHtml({
 
   const displayName = ir.meta?.name || ir.meta?.slug || "Skill Guide";
   const title = `${displayName} · PaintSkills 交互式说明书`;
-  const compactBundle = (s) => s.replace(/^[ \t]+/gm, "").replace(/\n{2,}/g, "\n");
-  const finalHtml = shellHtml
+  let finalHtml = shellHtml
     .replace("{{THEME}}", escapeHtml(theme))
     .replace("{{HOME_HREF}}", escapeHtml(homeHref))
-    .replace("{{TITLE}}", escapeHtml(title))
-    .replace("{{CSS}}", () => compactBundle([themesCss, extraCss].filter(Boolean).join("\n\n")))
-    .replace("{{DATA_JSON}}", () => safeJsonForScript(payload))
-    .replace("{{JS}}", () => compactBundle([sandboxJs, animatorJs, ...moduleScripts, appJs].join("\n\n")));
+    .replace("{{TITLE}}", escapeHtml(title));
+  if (sharedRuntime) {
+    finalHtml = finalHtml
+      .replace("<style>{{CSS}}</style>", () => `<link rel="stylesheet" href="${escapeHtml(sharedRuntime.cssHref)}" />`)
+      .replace("<script>{{JS}}</script>", () => `<script src="${escapeHtml(sharedRuntime.jsHref)}"></script>`);
+  } else {
+    finalHtml = finalHtml
+      .replace("{{CSS}}", () => bundle.css)
+      .replace("{{JS}}", () => bundle.js);
+  }
+  finalHtml = finalHtml.replace("{{DATA_JSON}}", () => safeJsonForScript(payload));
 
   await mkdir(outDir, { recursive: true });
 

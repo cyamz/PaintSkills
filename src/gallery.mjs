@@ -1,7 +1,7 @@
 import { readdir, readFile, writeFile, mkdir, access } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildSkillHtml } from "./builder.mjs";
+import { buildSkillHtml, writeSharedRuntime } from "./builder.mjs";
 import { validateSkillIr } from "./validator.mjs";
 import { summarizeSkill } from "./skill-summary.mjs";
 import { renderGalleryHome, readThemesCss, loadWireframes, safeHeroSrc } from "./gallery-home.mjs";
@@ -165,6 +165,7 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
   const starMap = buildStarLookup(options.starsByRepo);
   const showFeatured = options.showFeatured === true;
   const sortByStars = options.sortByStars === true;
+  const useSharedRuntime = options.sharedRuntime === true;
   const {
     title: _optTitle,
     assetsMode: _optAssetsMode,
@@ -174,6 +175,7 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
     starsByRepo: _optStars,
     showFeatured: _optShowFeatured,
     sortByStars: _optSortByStars,
+    sharedRuntime: _optSharedRuntime,
     ...buildPassthrough
   } = options;
   const rendererDir = resolve(typeof options.rendererDir === "string" ? options.rendererDir : DEFAULT_RENDERER_DIR);
@@ -181,6 +183,10 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
   const absExamples = resolve(examplesDir);
   const absOut = resolve(outDir);
   await mkdir(absOut, { recursive: true });
+  const runtimeInfo = useSharedRuntime ? await writeSharedRuntime(absOut, { rendererDir }) : null;
+  const sharedRuntime = runtimeInfo
+    ? { cssHref: "../_runtime/paintskills.css", jsHref: "../_runtime/paintskills.js" }
+    : null;
 
   const dirents = await readdir(absExamples, { withFileTypes: true });
   const folders = dirents.filter((d) => d.isDirectory()).map((d) => d.name).sort();
@@ -221,6 +227,7 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
       cardPath: join(itemOutDir, "card.svg"),
       homeHref: "../index.html",
       assetsMode,
+      sharedRuntime,
     });
 
     // 外置模式下 builder 返回的 payloadLiveCase 是路径改写后的那份：heroThumb 因此是
@@ -331,5 +338,7 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
     entries,
     title: siteTitle,
     assetsMode,
+    sharedRuntime: useSharedRuntime,
+    runtimeDir: runtimeInfo ? runtimeInfo.dir : null,
   };
 }

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import vm from "node:vm";
 
@@ -601,4 +601,32 @@ test("9 mechanism-based archetypes validate, render in gallery, and decouple ove
   assert.equal(ENUMS.archetype.size, 9);
   assert.equal(Object.keys(ARCHETYPE_LABEL).length, 9);
   assert.equal(ARCHETYPE_LABEL.taste_filter, "规范与审美滤镜");
+});
+
+// 12. Gallery --shared-runtime extracts CSS/JS/glossary once into _runtime/ and passes CDP audit
+test("gallery --shared-runtime extracts _runtime/paintskills.{css,js}, shrinks per-page HTML, and passes audit-page", async () => {
+  const { buildGallery } = await import("../src/gallery.mjs");
+  const { auditPage, findChromeBinary } = await import("../src/audit-page.mjs");
+  await withTmp("shared-rt", async (dir) => {
+    const outInline = join(dir, "inline");
+    const outShared = join(dir, "shared");
+    const sampleDir = dirname(join(REPO_ROOT, "examples/paintskills"));
+    await buildGallery(sampleDir, outInline);
+    const res = await buildGallery(sampleDir, outShared, { sharedRuntime: true });
+    assert.equal(res.sharedRuntime, true);
+    assert.ok(existsSync(join(outShared, "_runtime/paintskills.css")));
+    assert.ok(existsSync(join(outShared, "_runtime/paintskills.js")));
+
+    const inlineHtml = await readFile(join(outInline, "paintskills/index.html"), "utf-8");
+    const sharedHtml = await readFile(join(outShared, "paintskills/index.html"), "utf-8");
+    assert.ok(sharedHtml.includes('href="../_runtime/paintskills.css"'));
+    assert.ok(sharedHtml.includes('src="../_runtime/paintskills.js"'));
+    assert.ok(!sharedHtml.includes('"builtinGlossary"'), "glossary moves into shared runtime JS");
+    assert.ok(sharedHtml.length < inlineHtml.length * 0.35, `shared HTML (${sharedHtml.length}B) must be <35% of inline (${inlineHtml.length}B)`);
+
+    if (findChromeBinary()) {
+      const audit = await auditPage(join(outShared, "paintskills/index.html"), { widths: [1280] });
+      assert.equal(audit.ok, true, `shared-runtime audit failed: ${JSON.stringify(audit.failures)}`);
+    }
+  });
 });
