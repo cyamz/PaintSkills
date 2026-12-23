@@ -81,7 +81,7 @@ export async function openCdpSession({ chromePath = null, width = 1280, height =
       `--user-data-dir=${profile}`,
       "--headless=new",
       "--disable-gpu",
-      ...(process.platform === "linux" ? ["--no-sandbox", "--disable-setuid-sandbox"] : []),
+      ...(process.platform === "linux" ? ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"] : []),
       "--no-first-run",
       "--no-default-browser-check",
       `--window-size=${width},${height}`,
@@ -91,7 +91,7 @@ export async function openCdpSession({ chromePath = null, width = 1280, height =
   );
 
   let wsUrl = null;
-  for (let i = 0; i < 45; i++) {
+  for (let i = 0; i < 100; i++) {
     try {
       const r = await fetch(`http://127.0.0.1:${cdpPort}/json/list`);
       const list = await r.json();
