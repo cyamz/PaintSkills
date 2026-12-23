@@ -1,4 +1,5 @@
 import { readdir, readFile, stat, writeFile, mkdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { join, relative, extname, basename, resolve } from "node:path";
 
 const IGNORE_DIRS = new Set([".git", "node_modules", ".paintskills", "dist", "site", "__pycache__", ".DS_Store", ".worktrees", ".scan", ".superpowers"]);
@@ -156,6 +157,8 @@ export function parseMarkdownHeadings(text) {
         break;
       }
     }
+    const sectionText = lines.slice(headings[i].line_start - 1, headings[i].line_end).join("\n").trim();
+    headings[i].hash = `sha256:${createHash("sha256").update(sectionText, "utf-8").digest("hex").slice(0, 12)}`;
   }
   return { lineCount: total, headings };
 }
@@ -497,6 +500,20 @@ export async function scanSkillDir(targetDir, { outDir = null, fullText = false 
 
   const signals = detectSignals(files);
   const evidence = buildEvidence({ fileRecords: files, outlineFiles, signals, tokenFull: fullTokens });
+  const fpLines = files.map((f) => {
+    const h = createHash("sha256").update(String(f._text || "").replace(/\r\n/g, "\n"), "utf-8").digest("hex").slice(0, 12);
+    return `${f.path}:${f.line_count}:${h}`;
+  });
+  const sourceFingerprint = `sha256:${createHash("sha256").update(fpLines.join("\n"), "utf-8").digest("hex").slice(0, 12)}`;
+  const presetCand = evidence.verdict_signals?.preset_candidates?.count || 0;
+  const recommendedProfile =
+    evidence.recommended_archetype === "skill_suite" ||
+    (evidence.recommended_archetype === "template_pack" && presetCand >= 8) ||
+    files.length >= 10
+      ? "suite"
+      : files.length <= 2 && fullTokens <= 2500 && presetCand < 4 && (signals.permissions || []).length <= 2
+        ? "compact"
+        : "standard";
   const cleanFiles = files.map(({ _text, ...rest }) => rest);
 
   const outline = { schema_version: "1.1", files: outlineFiles, unsupported: outlineUnsupported };
@@ -512,6 +529,8 @@ export async function scanSkillDir(targetDir, { outDir = null, fullText = false 
     scanned_at: new Date().toISOString(),
     target_dir: absTarget,
     skill_id: (frontmatter.name || basename(absTarget)).toLowerCase().replace(/[^a-z0-9-_]+/g, "-"),
+    source_fingerprint: sourceFingerprint,
+    recommended_profile: recommendedProfile,
     frontmatter,
     token_budget: {
       entry: entryTokens,

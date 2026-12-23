@@ -49,7 +49,7 @@ const sorted = (a) => [...a].sort();
 // pinned here instead, so the reference is complete for them too.
 const PINNED_FIELDS = {
   "Top level": ["schema_version", "theme_default", "meta", "verdict", "overview", "flow", "catalog", "glossary", "env_toggles", "presets", "disclosure", "audit", "related", "forks", "doc", "design_guide"],
-  meta: ["id", "name", "archetype", "secondary_archetypes", "domain", "category", "token_budget", "permissions", "tagline", "slug", "install", "url", "gh", "tags", "skill_file", "design_id", "summary", "owner", "group", "tier", "installs", "installs_text", "labels", "source", "snapshot_date", "repo_url"],
+  meta: ["id", "name", "archetype", "secondary_archetypes", "domain", "category", "profile", "stars", "source_fingerprint", "token_budget", "permissions", "tagline", "slug", "install", "url", "gh", "tags", "skill_file", "design_id", "summary", "owner", "group", "tier", "installs", "installs_text", "labels", "source", "snapshot_date", "repo_url"],
   flow: ["topology", "mascot", "nodes", "edges", "scenarios"],
   audit: ["files"],
   "audit.files[]": ["path", "role", "bytes", "tokens", "line_count"],
@@ -81,8 +81,8 @@ function fieldTableProblems(markdown) {
 test("T3.1 docs: every Field table in ir-fields.md matches the validator's allowed keys, both ways", () => {
   const problems = fieldTableProblems(FIELDS_MD);
   assert.deepEqual(problems, [], problems.join("\n"));
-  // Sixteen of the tables come straight from the validator; the rest are pinned above.
-  assert.equal(Object.keys(IR_FIELDS).length, 16);
+  // Seventeen of the tables come straight from the validator; the rest are pinned above.
+  assert.equal(Object.keys(IR_FIELDS).length, 17);
   assert.equal(parseTables(FIELDS_MD).filter((x) => x.header[0] === "Field").length, Object.keys(IR_FIELDS).length + Object.keys(PINNED_FIELDS).length);
 });
 
@@ -107,6 +107,7 @@ const ENUM_KEY = {
   "meta.archetype": "archetype",
   "meta.secondary_archetypes[]": "archetype",
   "meta.category": "category",
+  "meta.profile": "profile",
   "verdict.rigor.tier": "rigorTier",
   "verdict.token_cost.tier": "tokenTier",
   "verdict.setup.tier": "setupTier",
@@ -118,6 +119,7 @@ const ENUM_KEY = {
   "flow.scenarios[].output.kind": "outputKind",
   "catalog[].items[].level": "ruleLevel",
   "disclosure.live_case_status": "liveCaseStatus",
+  "disclosure.evidence_tier": "evidenceTier",
   "presets.kind": "presetsKind",
   "cases[].kind": "caseKind",
   "artifact.medium": "artifactMedium",
@@ -213,6 +215,38 @@ const OBJECT_OF = {
 const CONDITION_SETUP = {
   "flow.scenarios[]|reject_reason": (ir) => ir.flow.scenarios[1],
   "flow.scenarios[]|reject_short": (ir) => ir.flow.scenarios[1],
+  "flow.scenarios[]|guard_refusal": (ir) => {
+    const vio = {
+      id: "s_vio", title: "踩红线", prompt: "违规请求", context_files: [], outcome: "violation",
+      guard_refusal: "红线拦截说明",
+      steps: [{ node: ir.flow.nodes[0].id, edge: null, action: "拦截", detail: "原因", is_reject: true }],
+      output: { kind: "bypass", badge: "拦截", title: "已拦截" },
+    };
+    ir.flow.scenarios.push(vio);
+    return vio;
+  },
+  "flow.scenarios[].if_bypassed|title": (ir) => {
+    const vio = {
+      id: "s_vio", title: "踩红线", prompt: "违规请求", context_files: [], outcome: "violation",
+      guard_refusal: "红线拦截说明",
+      if_bypassed: { title: "崩坏标题", symptom: "具体崩坏现象", severity: "P0" },
+      steps: [{ node: ir.flow.nodes[0].id, edge: null, action: "拦截", detail: "原因", is_reject: true }],
+      output: { kind: "bypass", badge: "拦截", title: "已拦截" },
+    };
+    ir.flow.scenarios.push(vio);
+    return vio.if_bypassed;
+  },
+  "flow.scenarios[].if_bypassed|symptom": (ir) => {
+    const vio = {
+      id: "s_vio", title: "踩红线", prompt: "违规请求", context_files: [], outcome: "violation",
+      guard_refusal: "红线拦截说明",
+      if_bypassed: { title: "崩坏标题", symptom: "具体崩坏现象", severity: "P0" },
+      steps: [{ node: ir.flow.nodes[0].id, edge: null, action: "拦截", detail: "原因", is_reject: true }],
+      output: { kind: "bypass", badge: "拦截", title: "已拦截" },
+    };
+    ir.flow.scenarios.push(vio);
+    return vio.if_bypassed;
+  },
   "flow.scenarios[].steps[]|edge": (ir) => ir.flow.scenarios[0].steps[1],
   "flow.scenarios[].steps[]|is_reject": (ir) => ir.flow.scenarios[1].steps[1],
   "flow.scenarios[].output|preview_states": (ir) => {

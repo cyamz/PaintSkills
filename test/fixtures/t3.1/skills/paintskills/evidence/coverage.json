@@ -18,7 +18,7 @@
     {
       "file": "references/ir-fields.md",
       "role": "reference",
-      "line_count": 458,
+      "line_count": 477,
       "covered": false,
       "covered_by": []
     },
@@ -46,7 +46,7 @@
     {
       "file": "SKILL.md",
       "role": "entry",
-      "line_count": 354,
+      "line_count": 352,
       "covered": false,
       "covered_by": []
     }
@@ -210,7 +210,7 @@
       "level": 2,
       "text": "2. `meta`",
       "line_start": 43,
-      "line_end": 77,
+      "line_end": 80,
       "covered": false,
       "covered_by": []
     },
@@ -218,8 +218,8 @@
       "file": "references/ir-fields.md",
       "level": 2,
       "text": "3. `overview` — Tab 1 \"一眼看懂\"",
-      "line_start": 78,
-      "line_end": 130,
+      "line_start": 81,
+      "line_end": 133,
       "covered": false,
       "covered_by": []
     },
@@ -227,8 +227,8 @@
       "file": "references/ir-fields.md",
       "level": 2,
       "text": "4. `flow` — Tab 2 \"怎么运转\"",
-      "line_start": 131,
-      "line_end": 246,
+      "line_start": 134,
+      "line_end": 260,
       "covered": false,
       "covered_by": []
     },
@@ -236,8 +236,8 @@
       "file": "references/ir-fields.md",
       "level": 2,
       "text": "5. `catalog[]` — Tab 3 \"规则清单\"",
-      "line_start": 247,
-      "line_end": 277,
+      "line_start": 261,
+      "line_end": 291,
       "covered": false,
       "covered_by": []
     },
@@ -245,8 +245,8 @@
       "file": "references/ir-fields.md",
       "level": 2,
       "text": "6. `glossary[]`",
-      "line_start": 278,
-      "line_end": 287,
+      "line_start": 292,
+      "line_end": 301,
       "covered": false,
       "covered_by": []
     },
@@ -254,8 +254,8 @@
       "file": "references/ir-fields.md",
       "level": 2,
       "text": "7. `env_toggles[]`",
-      "line_start": 288,
-      "line_end": 298,
+      "line_start": 302,
+      "line_end": 314,
       "covered": false,
       "covered_by": []
     },
@@ -263,8 +263,8 @@
       "file": "references/ir-fields.md",
       "level": 2,
       "text": "8. `disclosure` — Tab 5 \"哪些没验证\"",
-      "line_start": 299,
-      "line_end": 311,
+      "line_start": 315,
+      "line_end": 328,
       "covered": false,
       "covered_by": []
     },
@@ -272,8 +272,8 @@
       "file": "references/ir-fields.md",
       "level": 2,
       "text": "9. `audit`",
-      "line_start": 312,
-      "line_end": 327,
+      "line_start": 329,
+      "line_end": 344,
       "covered": false,
       "covered_by": []
     },
@@ -281,8 +281,8 @@
       "file": "references/ir-fields.md",
       "level": 2,
       "text": "10. `related`, `forks`",
-      "line_start": 328,
-      "line_end": 341,
+      "line_start": 345,
+      "line_end": 358,
       "covered": false,
       "covered_by": []
     },
@@ -290,8 +290,8 @@
       "file": "references/ir-fields.md",
       "level": 2,
       "text": "11. Enums in one table",
-      "line_start": 342,
-      "line_end": 368,
+      "line_start": 359,
+      "line_end": 387,
       "covered": false,
       "covered_by": []
     },
@@ -299,8 +299,8 @@
       "file": "references/ir-fields.md",
       "level": 2,
       "text": "12. Minimal skeleton",
-      "line_start": 369,
-      "line_end": 458,
+      "line_start": 388,
+      "line_end": 477,
       "covered": false,
       "covered_by": []
     },
@@ -498,7 +498,7 @@
       "level": 2,
       "text": "Non-Negotiable Ground Rules",
       "line_start": 30,
-      "line_end": 127,
+      "line_end": 116,
       "covered": false,
       "covered_by": []
     },
@@ -506,8 +506,8 @@
       "file": "SKILL.md",
       "level": 2,
       "text": "Step-by-Step Workflow",
-      "line_start": 128,
-      "line_end": 354,
+      "line_start": 117,
+      "line_end": 352,
       "covered": false,
       "covered_by": []
     }

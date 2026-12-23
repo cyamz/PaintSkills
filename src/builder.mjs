@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { computeLayout } from "./layout/index.mjs";
 import { writeCardSvg } from "./card-svg.mjs";
+import { parseTraceToReplay } from "./trace-parser.mjs";
 
 const VERSION = createRequire(import.meta.url)("../package.json").version;
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -380,11 +381,14 @@ export async function buildSkillHtml({
   // T2.4b: overridable path of the T2.3 templates-page module, so tests can stage a probe stub
   // in a temp dir instead of planting files into the repo's src/ (same idea as rendererDir).
   templatesModulePath = TEMPLATES_MODULE,
+  // v1.2 (M6): optional Agent execution trace JSONL path for Tab 2 real-run replay.
+  tracePath = null,
 }) {
   const ir = irObject ? structuredClone(irObject) : JSON.parse(await readFile(irPath, "utf-8"));
   const rawSnippets = snippetsPath ? JSON.parse(await readFile(snippetsPath, "utf-8")) : {};
   const snippets = pruneSnippets(rawSnippets, ir);
   const liveCase = casePath ? JSON.parse(await readFile(casePath, "utf-8")) : null;
+  const traceReplay = tracePath ? parseTraceToReplay(await readFile(resolve(tracePath), "utf-8"), ir) : null;
 
   const layout = computeLayout(ir.flow);
   const theme = themeOverride || ir.theme_default || "paper";
@@ -440,17 +444,23 @@ export async function buildSkillHtml({
     for (const w of assetWarnings) console.warn(`  [WARN builder] ${w}`);
   }
 
+  const explicitEvidenceTier = ir.disclosure?.evidence_tier || null;
+  const explicitProfile = ir.meta?.profile || null;
+
   const payload = {
     ir,
     layout,
     snippets,
     liveCase: payloadLiveCase,
     builtinGlossary,
+    ...(traceReplay ? { trace: traceReplay } : {}),
     buildMeta: {
       compiler: `PaintSkills v${VERSION}`,
       hasLiveCase: Boolean(liveCase),
       theme,
       homeHref,
+      ...(explicitEvidenceTier ? { evidenceTier: explicitEvidenceTier } : {}),
+      ...(explicitProfile ? { profile: explicitProfile } : {}),
       ...(homeLabel ? { homeLabel } : {}),
     },
   };

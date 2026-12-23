@@ -557,7 +557,10 @@ const SCRIPT = String.raw`
   }
   function statusBadge(e) {
     if (!HAS_MIX) return "";
-    return isManual(e) ? '<span class="gh-status gh-status-manual">交互说明书</span>' : '<span class="gh-status gh-status-cat">仅目录</span>';
+    if (!isManual(e)) return '<span class="gh-status gh-status-cat">仅目录</span>';
+    var tier = text(e && e.evidenceTier);
+    var suffix = tier === "live_tested" ? " · 实测存证" : tier === "source_verified" ? " · 原文核验" : "";
+    return '<span class="gh-status gh-status-manual">交互说明书' + suffix + "</span>";
   }
   function slugNote(e) {
     var s = text(e && e.slug), nm = text(e && e.name);

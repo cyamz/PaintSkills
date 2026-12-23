@@ -70,23 +70,12 @@ verified?".
    scripts and assets are listed in `disclosure.omitted_interactive_demos`. A
    file counts as covered (G3) only through `flow.nodes[].assets`, a catalog
    `source_ref`, a `presets.items[].source_ref`, or the disclosure.
-9. **Look Before Delivering.** Validation cannot see the rendered page. Before
-   delivery, open the built HTML at a narrow width (about 740 px) and play one
-   scenario: every node must be inside the canvas, the cat must follow the
-   arrows step by step, every step must show its title in the timeline, each
-   scenario's output card must show its own content, and no tab may open on an
-   untranslated wall of text or on a blank block. Open tabs by address
-   (`#tab=overview`, `#tab=flow`, `#tab=rules`, `#tab=presets`, `#tab=case`,
-   `#tab=disclosure`; one case: `#case=<id>`) and compare Tab 1 and Tab 5 with
-   the lines you wrote: a line missing from the page is a field with the wrong
-   name or shape. A headless screenshot can come back blank where a sandboxed
-   frame or a large image sits, and it only shows a static frame: check those
-   spots, and the playback, in a browser you can click in before you call
-   anything a defect. The page has no address for "scenario X, step N", so
-   drive it instead: start the local browser with a DevTools port and send
-   clicks to the play button, the scenario buttons and the env switch. A page
-   with an entrance animation is captured at its transparent first frame by a
-   virtual-time screenshot — force reduced motion or wait for the animation.
+9. **Look Before Delivering (`audit-page`).** Validation cannot see the rendered
+   page. Before delivery, run `npx paintskills audit-page ./dist/<skill-id>.html --out-sheet ./dist/audit-sheet.png`
+   (or open at 1280px and 740px) and inspect the Contact Sheet PNG: every tab
+   must open cleanly with zero console errors, zero horizontal overflow, every
+   SVG node inside the canvas with zero overlap, every scenario producing its
+   own output card, and no untranslated wall of text or blank block.
 10. **Archetype Before Diagram.** Decide the Skill's primary capability
     archetype (`meta.archetype`, exactly one of seven) BEFORE writing any JSON,
     then follow that archetype's card in `references/archetype-playbook.md`.
@@ -340,9 +329,18 @@ declares — `import-design` writes `external` — and falls back to `inline`.)
 - When `presets.items` is longer than `presets.standalone_threshold` (default
   12), the builder also writes `templates.html` next to the page.
 
-Then perform the visual check from Ground Rule 9 (narrow viewport, one played
-scenario, every tab readable) and rebuild if anything is cut off, jumps, or is
-missing.
+Then run the automated visual audit from Ground Rule 9:
+
+```bash
+npx paintskills audit-page ./dist/<skill-id>.html --out-sheet ./dist/audit-sheet.png
+```
+
+Read the generated Contact Sheet PNG and fix any cutoff, overlap, or blank block.
+Additional v1.2 maintenance & export commands:
+- `npx paintskills diff-stale <ir.json> --source <skill-dir> --refresh-hashes` — detect upstream drift and auto-repair shifted line ranges.
+- `npx paintskills patch <ir.json> <patch.json>` — apply atomic RFC 6902 edits gated by G1–G7 validation.
+- `npx paintskills build <ir.json> --trace <run.jsonl>` — embed real Agent execution replay into Tab 2.
+- `npx paintskills record ./dist/<skill-id>.html --story ./dist/story` (or `--out ./dist/demo.gif`) — export deterministic beat storyboards or GIF/MP4 walkthroughs.
 
 A gallery of several pages, and batch builds, are outside this workflow — see
 the README (`gallery`, `build-batch`).

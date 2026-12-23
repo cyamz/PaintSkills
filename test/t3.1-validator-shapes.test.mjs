@@ -290,7 +290,7 @@ test("#5 unknown fields warn once each in v1.1 and stay silent in v1.0", () => {
 // ---------------------------------------------------------------------------
 test("#6 IR_FIELDS arrays are deduped non-empty strings and shared with the check", () => {
   const keys = Object.keys(IR_FIELDS);
-  assert.equal(keys.length, 16, "IR_FIELDS has one entry per allowlist row");
+  assert.equal(keys.length, 17, "IR_FIELDS has one entry per allowlist row");
   for (const key of keys) {
     const fields = IR_FIELDS[key];
     assert.ok(Array.isArray(fields) && fields.length > 0, `${key} is a non-empty array`);
@@ -311,7 +311,8 @@ test("#6 IR_FIELDS arrays are deduped non-empty strings and shared with the chec
   // Placing every allowed key (and nothing else) at each path triggers no unknown-field warning.
   const sample = (field) => {
     if (["required", "default", "is_reject"].includes(field)) return true;
-    if (["how_to_use", "quality_and_output", "imported_from", "do_dont", "output", "when_env", "source_ref", "when"].includes(field)) return {};
+    if (field === "token_delta") return 0;
+    if (["how_to_use", "quality_and_output", "imported_from", "do_dont", "output", "if_bypassed", "when_env", "source_ref", "when"].includes(field)) return {};
     if (["what_it_does", "how_it_works", "when_to_use", "not_for", "quotes", "inputs", "prompts", "deliverables", "quality_levers", "rules_preview", "assets", "context_files", "steps", "highlights", "env_notes", "preview_states", "items"].includes(field)) return [];
     return "x";
   };
@@ -324,6 +325,7 @@ test("#6 IR_FIELDS arrays are deduped non-empty strings and shared with the chec
     "flow.nodes[]": (ir2, obj) => { ir2.flow.nodes = [obj]; },
     "flow.edges[]": (ir2, obj) => { ir2.flow.edges = [obj]; },
     "flow.scenarios[]": (ir2, obj) => { ir2.flow.scenarios = [obj]; },
+    "flow.scenarios[].if_bypassed": (ir2, obj) => { ir2.flow.scenarios[0].if_bypassed = obj; },
     "flow.scenarios[].steps[]": (ir2, obj) => { ir2.flow.scenarios[0].steps = [obj]; },
     "flow.scenarios[].output": (ir2, obj) => { ir2.flow.scenarios[0].output = obj; },
     "disclosure": (ir2, obj) => { ir2.disclosure = obj; },

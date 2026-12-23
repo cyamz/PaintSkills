@@ -9,9 +9,12 @@ import { buildSkillHtml } from "../src/builder.mjs";
 import { buildGallery } from "../src/gallery.mjs";
 import { importDesignSkill, loadDesignData } from "../src/design-import.mjs";
 import { summarizeSkill } from "../src/skill-summary.mjs";
+import { auditPage } from "../src/audit-page.mjs";
+import { diffStale, patchIrFile } from "../src/diff-stale.mjs";
+import { recordPage } from "../src/record.mjs";
 
 const VERSION = createRequire(import.meta.url)("../package.json").version;
-const BOOL_FLAGS = new Set(["help", "full-text", "audit-rules"]);
+const BOOL_FLAGS = new Set(["help", "full-text", "audit-rules", "strict", "json", "refresh-hashes", "dry-run"]);
 
 function printHelp() {
   console.log(`
@@ -47,6 +50,24 @@ Commands:
                               referenced media into <out>/assets/. Default: follow the
                               assets_mode the live-case itself declares, else inline.
         --home-label <text>   Custom back-link label written into buildMeta
+        --trace <jsonl>       Optional Agent execution trace JSONL for Tab 2 replay
+
+  paintskills audit-page <html-path> [--out-sheet <png>] [--widths 1280,740] [--strict]
+      Headless Chrome/Edge CDP visual & interactive audit: checks every tab, scenario,
+      env toggle, source drawer, SVG node bounds/overlaps, horizontal overflow, and
+      console errors; optionally writes a 2-column Contact Sheet PNG.
+
+  paintskills diff-stale <skill-ir.json> --source <skill-dir> [--refresh-hashes] [--json]
+      Check all source_ref line ranges & sha256 hashes against live source files;
+      classifies each citation as unchanged / shifted / stale / orphaned / unhashed.
+      --refresh-hashes repairs shifted line ranges and backfills hashes in place.
+
+  paintskills patch <skill-ir.json> <patch.json> [--base-hash <sha256:...>] [--dry-run]
+      Apply an atomic RFC 6902 JSON Patch and run G1-G7 validation before writing.
+
+  paintskills record <html-path> [--story <dir>] [--out <file.mp4|file.gif>] [--size 1280x720] [--fps <n>]
+      Deterministic storyboard PNGs (--story) or GIF/MP4 video (--out, needs ffmpeg)
+      driven by the #film=1 beat script (window.__paintFilm).
 
   paintskills build-batch <ir-root-dir> [options]
       Validate and compile every <ir-root-dir>/*/ containing skill-ir.json, then emit
@@ -136,6 +157,7 @@ async function main() {
     console.log(`[PaintSkills] Scanned ${res.manifest.files.length} files -> ${res.manifestPath}`);
     console.log(`  Skill ID  : ${res.manifest.skill_id}`);
     console.log(`  Tokens    : entry=${res.manifest.token_budget.entry}, full=${res.manifest.token_budget.full}`);
+    console.log(`  Profile   : recommended=${res.manifest.recommended_profile} | fingerprint=${res.manifest.source_fingerprint}`);
     console.log(`  Topology  : recommended=${res.manifest.recommended_topology} (${JSON.stringify(res.manifest.topology_scores)})`);
     console.log(`  Archetype : recommended=${res.manifest.recommended_archetype} (${JSON.stringify(res.manifest.archetype_scores)})`);
     console.log(`  Perms     : ${res.manifest.permissions.join(", ")}`);
@@ -194,6 +216,7 @@ async function main() {
       homeHref: typeof flags.home === "string" ? flags.home : "../index.html",
       assetsMode,
       homeLabel: typeof flags["home-label"] === "string" ? flags["home-label"] : null,
+      tracePath: typeof flags.trace === "string" ? resolve(flags.trace) : null,
     });
     console.log(`[PaintSkills] Built offline guide -> ${result.outPath}`);
     if (result.cardOutPath) console.log(`[PaintSkills] Built README card  -> ${result.cardOutPath}`);
@@ -385,6 +408,103 @@ async function main() {
     const assetsMode = rawMode === "external" || rawMode === "inline" || rawMode === "auto" ? rawMode : undefined;
     const res = await buildGallery(examplesDir, outDir, { title, assetsMode });
     console.log(`[PaintSkills] Built static gallery (${res.count} skills) -> ${res.indexPath}`);
+    return;
+  }
+
+  if (cmd === "audit-page") {
+    const htmlPath = positionals[1];
+    if (!htmlPath) {
+      console.error("[PaintSkills] Error: missing <html-path>.");
+      process.exit(1);
+    }
+    const widths = typeof flags.widths === "string"
+      ? flags.widths.split(",").map((n) => Number(n.trim())).filter((n) => Number.isFinite(n) && n >= 320)
+      : [1280, 740];
+    const res = await auditPage(htmlPath, {
+      outSheet: typeof flags["out-sheet"] === "string" ? flags["out-sheet"] : null,
+      widths: widths.length ? widths : [1280, 740],
+      chromePath: typeof flags.chrome === "string" ? flags.chrome : null,
+    });
+    if (flags.json) {
+      console.log(JSON.stringify(res, null, 2));
+    } else {
+      console.log(`[PaintSkills] Page audit ${res.ok ? "PASSED" : "FAILED"}: ${res.htmlPath}`);
+      console.log(`  Tabs: ${res.metrics.tabsVisited.join(", ")} | SVG nodes: ${res.metrics.svgNodes} | Scenarios: ${res.metrics.scenariosChecked} | Toggles: ${res.metrics.togglesChecked}`);
+      if (res.sheetPath) console.log(`  Contact sheet: ${res.sheetPath}`);
+      for (const w of res.warnings) console.warn(`  [WARN] ${w}`);
+      for (const f of res.failures) console.error(`  [FAIL] ${f}`);
+    }
+    if (!res.ok || (flags.strict && res.warnings.length > 0)) process.exit(1);
+    return;
+  }
+
+  if (cmd === "diff-stale") {
+    const irPath = positionals[1];
+    const sourceDir = typeof flags.source === "string" ? flags.source : null;
+    if (!irPath || !sourceDir) {
+      console.error("[PaintSkills] Error: usage `paintskills diff-stale <skill-ir.json> --source <skill-dir>`.");
+      process.exit(1);
+    }
+    const refreshHashes = flags["refresh-hashes"] === true;
+    const res = await diffStale(irPath, sourceDir, { refreshHashes });
+    if (refreshHashes && res.patchedIr) {
+      await writeFile(resolve(irPath), JSON.stringify(res.patchedIr, null, 2) + "\n", "utf-8");
+    }
+    if (flags.json) {
+      const { patchedIr: _drop, ...pub } = res;
+      console.log(JSON.stringify(pub, null, 2));
+    } else {
+      const s = res.summary;
+      console.log(`[PaintSkills] diff-stale (${res.ok ? "FRESH" : "STALE"}): total=${s.total}, unchanged=${s.unchanged}, shifted=${s.shifted}, unhashed=${s.unhashed}, stale=${s.stale}, orphaned=${s.orphaned}`);
+      console.log(`  Fingerprint: ${res.sourceFingerprint}`);
+      for (const it of res.items.filter((x) => x.status !== "unchanged")) {
+        console.log(`  [${it.status.toUpperCase()}] ${it.kind}:${it.id} (${it.ref.file}) ${it.reason || (it.newLines ? `L${it.oldLines.join("-")} -> L${it.newLines.join("-")}` : it.actualHash || "")}`);
+      }
+      if (refreshHashes) console.log(`  Updated hashes/shifted lines in ${resolve(irPath)}`);
+    }
+    if (!res.ok) process.exit(1);
+    return;
+  }
+
+  if (cmd === "patch") {
+    const irPath = positionals[1];
+    const patchPath = positionals[2];
+    if (!irPath || !patchPath) {
+      console.error("[PaintSkills] Error: usage `paintskills patch <skill-ir.json> <patch.json>`.");
+      process.exit(1);
+    }
+    const res = await patchIrFile(irPath, patchPath, {
+      baseHash: typeof flags["base-hash"] === "string" ? flags["base-hash"] : null,
+      dryRun: flags["dry-run"] === true,
+    });
+    console.log(`[PaintSkills] Atomic patch ${flags["dry-run"] ? "verified (dry-run)" : "committed"}: ${res.baseHash} -> ${res.nextHash} (0 validation errors)`);
+    return;
+  }
+
+  if (cmd === "record") {
+    const htmlPath = positionals[1];
+    if (!htmlPath) {
+      console.error("[PaintSkills] Error: missing <html-path>.");
+      process.exit(1);
+    }
+    let width = 1280;
+    let height = 720;
+    if (typeof flags.size === "string" && /^\d+x\d+$/i.test(flags.size)) {
+      const [w, h] = flags.size.toLowerCase().split("x").map(Number);
+      width = w;
+      height = h;
+    }
+    const res = await recordPage(htmlPath, {
+      outPath: typeof flags.out === "string" ? flags.out : null,
+      storyDir: typeof flags.story === "string" ? flags.story : null,
+      width,
+      height,
+      fps: flags.fps ? Number(flags.fps) : null,
+      chromePath: typeof flags.chrome === "string" ? flags.chrome : null,
+    });
+    console.log(`[PaintSkills] Recorded film (${res.duration}s, ${res.beats} beats)`);
+    if (res.storyFiles.length) console.log(`  Story : ${res.storyFiles.length} file(s) -> ${dirname(res.storyFiles[0])}`);
+    if (res.videoPath) console.log(`  Video : ${res.videoPath}`);
     return;
   }
 

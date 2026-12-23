@@ -188,6 +188,10 @@
     timerId: null,
     previewCmp: "after",
     previewStateIdx: 0,
+    violationView: "guard",
+    autoTourRan: false,
+    autoTourActive: false,
+    activeTrace: DATA.trace || null,
     caseView: "",
     realIdx: 0,
     realTag: "",
@@ -304,12 +308,38 @@
 
     return { tabButton, activateTab, navigate, applyHash };
   }
-  // Embedded host bridge: active only when opened with #embed inside a parent frame.
+  // Embedded & Film protocols (#embed / #film=1)
   let reportEmbedHeight = () => {};
   const IS_EMBED = Boolean(typeof document !== "undefined" && document && document.documentElement && document.documentElement.classList && document.documentElement.classList.contains("is-embed"));
+  const IS_FILM = Boolean(typeof window !== "undefined" && window.location && /(^|[#?&])film=1(&|$)/i.test((window.location.hash || "") + "&" + (window.location.search || "")));
+  if (IS_FILM && typeof document !== "undefined" && document?.documentElement?.classList) {
+    document.documentElement.classList.add("is-film");
+  }
   function notifyParent(msg) {
     if (!IS_EMBED || !window.parent || window.parent === window) return;
     try { window.parent.postMessage(msg, "*"); } catch { /* ignore */ }
+  }
+
+  function cancelAutoTour() {
+    if (!state.autoTourActive) return;
+    state.autoTourActive = false;
+    const hint = document.getElementById("tourHint");
+    if (hint) hint.hidden = true;
+  }
+
+  function maybeStartAutoTour() {
+    if (state.autoTourRan || IS_EMBED || IS_FILM || state.activeTrace) return;
+    if (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const steps = resolveSteps(getScenario());
+    if (steps.length < 2) return;
+    state.autoTourRan = true;
+    state.autoTourActive = true;
+    state.isPlaying = true;
+    state.stepIdx = 0;
+    const hint = document.getElementById("tourHint");
+    if (hint) hint.hidden = false;
+    syncStepVisuals(false);
+    autoAdvance();
   }
 
   // The app's one router: the real document and window, and the case stage's show() once mounted.
@@ -320,6 +350,12 @@
     onChange: (tabId) => {
       hideNodePop();
       state.tab = tabId;
+      if (tabId === "flow") maybeStartAutoTour();
+      else if (state.autoTourActive) {
+        stopPlayback();
+        state.isPlaying = false;
+        cancelAutoTour();
+      }
       notifyParent({ __paintTabChanged: tabId });
       reportEmbedHeight();
     },
@@ -677,11 +713,65 @@
   }
 
   // ---- Tab 1 Rendering ----
+  function toggleTokenDelta(t) {
+    if (typeof t.token_delta === "number" && Number.isFinite(t.token_delta)) return t.token_delta;
+    const filesMap = new Map((IR.audit?.files || []).map((f) => [f.path, Number(f.tokens) || 0]));
+    let sum = 0;
+    const seen = new Set();
+    for (const n of IR.flow?.nodes || []) {
+      if (n.requires_env !== t.id) continue;
+      for (const a of n.assets || []) {
+        if (filesMap.has(a) && !seen.has(a)) {
+          seen.add(a);
+          sum += filesMap.get(a);
+        }
+      }
+    }
+    return sum;
+  }
+
+  function renderWhatIfBar() {
+    const topbar = document.querySelector("#tab-flow .flow-topbar");
+    if (!topbar) return;
+    let bar = document.getElementById("whatIfBar");
+    const toggles = IR.env_toggles || [];
+    if (!toggles.length) {
+      if (bar) bar.hidden = true;
+      return;
+    }
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "whatIfBar";
+      bar.className = "whatif-bar";
+      topbar.insertAdjacentElement("afterend", bar);
+    }
+    const allNodes = IR.flow?.nodes || [];
+    const activeNodes = allNodes.filter((n) => !n.requires_env || Boolean(envState[n.requires_env])).length;
+    const fullTok = Number(IR.meta?.token_budget?.full) || 0;
+    let savedTok = 0;
+    const degraded = [];
+    for (const t of toggles) {
+      const delta = toggleTokenDelta(t);
+      if (!envState[t.id]) {
+        savedTok += Math.max(0, delta);
+        const note = norm(t.capability_note) || norm(allNodes.find((n) => n.requires_env === t.id)?.disabled_sublabel) || `关闭「${t.label}」`;
+        degraded.push(note);
+      }
+    }
+    const estTok = Math.max(Number(IR.meta?.token_budget?.entry) || 0, fullTok - savedTok);
+    bar.hidden = false;
+    bar.innerHTML = `
+      <span>What-If 实时推演：有效节点 <strong>${activeNodes}/${allNodes.length}</strong>${fullTok > 0 ? ` · 预计上下文 <strong>${estTok.toLocaleString("en-US")} tok</strong>` : ""}${savedTok > 0 ? ` <span class="whatif-saved">(已省 ${savedTok.toLocaleString("en-US")} tok)</span>` : ""}</span>
+      <span>${degraded.length ? `当前降级：${esc(degraded.join("；"))}` : "全能力开启"}</span>
+    `;
+  }
+
   function renderEnvToggles() {
     const host = document.getElementById("envTogglesHost");
     const toggles = IR.env_toggles || [];
     if (!toggles.length) {
       host.innerHTML = `<span class="tag">零外部可选依赖</span>`;
+      renderWhatIfBar();
       return;
     }
     host.innerHTML = toggles
@@ -694,6 +784,7 @@
       .join("");
     host.querySelectorAll("[data-env-toggle]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        cancelAutoTour();
         stopPlayback();
         state.isPlaying = false;
         const id = btn.dataset.envToggle;
@@ -702,21 +793,27 @@
         renderFlowStudio();
       });
     });
+    renderWhatIfBar();
   }
 
   function renderScenarioPills() {
     const host = document.getElementById("scenarioPills");
     host.innerHTML = (IR.flow?.scenarios || [])
-      .map((s) => `<button class="sc-pill ${s.id === state.scenarioId ? "active" : ""}" data-sc="${esc(s.id)}" title="这是示例剧本，不是真实执行记录">${esc(s.title)} <span class="sc-pill-note">示例</span></button>`)
+      .map((s) => {
+        const isVio = s.outcome === "violation";
+        return `<button class="sc-pill ${isVio ? "sc-pill-violation" : ""} ${s.id === state.scenarioId ? "active" : ""}" data-sc="${esc(s.id)}" title="${isVio ? "红线违规拦截与 Mutant 反例推演" : "这是示例剧本，不是真实执行记录"}">${esc(s.title)} <span class="sc-pill-note">${isVio ? "⚡ 踩红线" : "示例"}</span></button>`;
+      })
       .join("");
     host.querySelectorAll(".sc-pill").forEach((b) => {
       b.addEventListener("click", () => {
+        cancelAutoTour();
         stopPlayback();
         state.isPlaying = false;
         state.scenarioId = b.dataset.sc;
         state.stepIdx = 0;
         state.previewCmp = "after";
         state.previewStateIdx = 0;
+        state.violationView = "guard";
         renderFlowStudio();
       });
     });
@@ -730,6 +827,16 @@
     host.hidden = false;
   }
 
+  function findCatalogRuleById(ruleId) {
+    if (!ruleId) return null;
+    for (const g of IR.catalog || []) {
+      for (const it of g.items || []) {
+        if (it.id === ruleId) return it;
+      }
+    }
+    return null;
+  }
+
   function renderOutputColumn(sc) {
     const col = document.getElementById("outColumn");
     const out = sc?.output || {};
@@ -739,6 +846,62 @@
       .filter((n) => matchesEnv(n.when))
       .map((n) => `<span class="tag">${esc(n.tag)}</span>`)
       .join(" ");
+
+    if (sc?.outcome === "violation") {
+      const rule = findCatalogRuleById(sc.mutated_rule_id);
+      const bypass = sc.if_bypassed || null;
+      const hasMutant = Boolean(bypass || rule?.do_dont);
+      const mode = hasMutant && state.violationView === "mutant" ? "mutant" : "guard";
+      col.innerHTML = `
+        <div class="col-kicker"><span>03 / 红线拦截与破坏推演</span><span class="tag tag-danger">${esc(out.badge || "⚡ 红线守卫")}</span></div>
+        ${hasMutant ? `
+          <div style="display:flex;gap:4px;">
+            <button class="sc-pill ${mode === "guard" ? "active" : ""}" style="flex:1;padding:4px 6px;font-size:11px;" data-vio-mode="guard">守卫拦截（默认）</button>
+            <button class="sc-pill sc-pill-violation ${mode === "mutant" ? "active" : ""}" style="flex:1;padding:4px 6px;font-size:11px;" data-vio-mode="mutant">假设删掉红线 (Mutant)</button>
+          </div>
+        ` : ""}
+        ${mode === "guard" ? `
+          <div class="vio-box vio-guard">
+            <strong style="color:var(--danger-ink);">⊘ 守卫当场拦下违规操作</strong>
+            <p style="color:var(--ink-2);">${annotate(sc.guard_refusal || sc.reject_reason || out.summary || "")}</p>
+            ${rule ? `<button type="button" class="vio-jump" data-jump-rule="${esc(rule.id)}">查看关联红线：${esc(rule.code || rule.id)} ${esc(rule.title)} ›</button>` : ""}
+          </div>
+        ` : `
+          <div class="vio-box vio-mutant">
+            <strong style="color:var(--danger-ink);">⚠ 若移除该红线（Mutant 失效后果）${bypass?.severity ? ` · ${esc(bypass.severity)}` : ""}</strong>
+            ${bypass?.title ? `<div style="font-weight:700;color:var(--ink-1);">${esc(bypass.title)}</div>` : ""}
+            ${bypass?.symptom ? `<p style="color:var(--ink-2);">${annotate(bypass.symptom)}</p>` : ""}
+            ${rule?.do_dont ? `
+              <div class="dd-strip">
+                <p class="dd-dont"><span>✗ 绕过后（违规反例）</span>${esc(rule.do_dont.dont)}</p>
+                <p class="dd-do"><span>✓ 守卫生效（正确做法）</span>${esc(rule.do_dont.do)}</p>
+              </div>
+            ` : ""}
+          </div>
+        `}
+      `;
+      col.querySelectorAll("[data-vio-mode]").forEach((b) => {
+        b.addEventListener("click", () => {
+          cancelAutoTour();
+          state.violationView = b.dataset.vioMode;
+          renderOutputColumn(sc);
+        });
+      });
+      col.querySelectorAll("[data-jump-rule]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const r = findCatalogRuleById(b.dataset.jumpRule);
+          state.ruleGroup = "all";
+          state.ruleLevel = "redline";
+          state.ruleQuery = r?.title || b.dataset.jumpRule;
+          const inp = document.getElementById("ruleSearchInput");
+          if (inp) inp.value = state.ruleQuery;
+          renderRuleFilters();
+          renderRulesGrid();
+          tabs.activateTab("rules");
+        });
+      });
+      return;
+    }
 
     if (kind === "ui_preview" && out.preview_states) {
       const states = out.preview_states;
@@ -815,7 +978,7 @@
     if (state.stepIdx >= steps.length) state.stepIdx = steps.length - 1;
 
     const cur = steps[state.stepIdx];
-    const isMiss = sc.outcome === "miss";
+    const isMiss = sc.outcome === "miss" || sc.outcome === "violation";
     const showReject = isMiss && (cur.isReject || state.stepIdx === steps.length - 1);
 
     // Update optional env node labels dynamically
@@ -834,17 +997,28 @@
     const rReasonEl = document.getElementById("rejectShieldReason");
     if (rEdgeEl) rEdgeEl.style.display = isMiss ? "block" : "none";
     if (rShieldEl) rShieldEl.style.display = showReject ? "block" : "none";
-    if (rReasonEl && sc.reject_short) rReasonEl.textContent = sc.reject_short;
+    if (rReasonEl) {
+      rReasonEl.textContent = sc.reject_short || (sc.outcome === "violation" ? "红线守卫拦截" : "超出本 Skill 作用域");
+    }
 
     // Nodes styling
     const routeSet = new Set(steps.map((s) => s.node));
     const passedSet = new Set(steps.slice(0, state.stepIdx + 1).map((s) => s.node));
+    const trace = state.activeTrace;
+    const traceVisited = new Set(trace?.visitedNodes || []);
+    const traceMissed = new Set((trace?.missedRequiredNodes || []).map((m) => m.id));
+    const traceVio = new Set((trace?.violations || []).map((v) => v.node).filter(Boolean));
     document.querySelectorAll("#flowSvg .svg-node").forEach((el) => {
       const nid = el.dataset.node;
       const nData = nodeBoxMap.get(nid);
       const envOff = nData && nData.requires_env && !envState[nData.requires_env];
-      el.classList.remove("active", "passed", "dimmed", "bypassed");
-      if (nid === cur.node && !showReject) el.classList.add("active");
+      el.classList.remove("active", "passed", "dimmed", "bypassed", "trace-visited", "trace-missed", "trace-violation");
+      if (trace) {
+        if (traceVio.has(nid)) el.classList.add("trace-violation");
+        else if (traceVisited.has(nid)) el.classList.add("trace-visited");
+        else if (traceMissed.has(nid)) el.classList.add("trace-missed");
+        else el.classList.add("dimmed");
+      } else if (nid === cur.node && !showReject) el.classList.add("active");
       else if (passedSet.has(nid)) el.classList.add("passed");
       else if (!routeSet.has(nid) || envOff) el.classList.add("dimmed", "bypassed");
     });
@@ -932,6 +1106,149 @@
 
     renderOutputColumn(sc);
     syncStepVisuals(false);
+    renderTraceBar();
+  }
+
+  // Client-side trace parser (mirrors src/trace-parser.mjs for offline .jsonl drop-in replay)
+  function parseClientTrace(rawText) {
+    const nodes = IR.flow?.nodes || [];
+    const lines = String(rawText || "").trim().split(/\r?\n/);
+    const rawEvents = [];
+    if (String(rawText || "").trim().startsWith("[")) {
+      try {
+        const arr = JSON.parse(rawText);
+        if (Array.isArray(arr)) rawEvents.push(...arr);
+      } catch { /* ignore */ }
+    } else {
+      for (const ln of lines) {
+        const s = ln.trim();
+        if (!s || s.startsWith("#")) continue;
+        try { rawEvents.push(JSON.parse(s)); } catch { /* ignore */ }
+      }
+    }
+    const normP = (p) => String(p || "").replace(/\\/g, "/").replace(/^\.\//, "").trim();
+    const visited = [];
+    const visitedSet = new Set();
+    const steps = [];
+    const violations = [];
+    let sawGatePass = false;
+    const hasReqGate = nodes.some((n) => (n.kind === "gate" || n.kind === "filter") && !n.requires_env);
+
+    for (const r of rawEvents) {
+      if (!r || typeof r !== "object") continue;
+      let kind = typeof r.event === "string" ? r.event.toLowerCase() : "";
+      let file = normP(r.file || r.path || "");
+      let cmd = typeof r.cmd === "string" ? r.cmd : "";
+      const exit = typeof r.exit === "number" ? r.exit : null;
+      if (!kind && (r.name || r.tool)) {
+        const tn = String(r.name || r.tool).toLowerCase();
+        const inp = r.input || r.arguments || {};
+        if (/(^read|view_file)/.test(tn)) { kind = "read"; file = normP(inp.file_path || inp.Path || inp.path || ""); }
+        else if (/(write|edit)/.test(tn)) { kind = "write"; file = normP(inp.file_path || inp.Path || inp.path || ""); }
+        else if (/(bash|run_command|shell)/.test(tn)) { kind = "tool"; cmd = String(inp.command || inp.CommandLine || inp.cmd || ""); }
+      }
+      if (!kind) continue;
+      let nid = r.node && nodes.some((n) => n.id === r.node) ? r.node : null;
+      if (!nid && file) {
+        const fl = file.toLowerCase();
+        const hit = nodes.find((n) => [...(n.assets || []), n.source_ref?.file].filter(Boolean).some((a) => {
+          const al = normP(a).toLowerCase();
+          return fl === al || fl.endsWith("/" + al);
+        }));
+        if (hit) nid = hit.id;
+      }
+      if (!nid && cmd) {
+        const cl = cmd.toLowerCase();
+        const hit = nodes.find((n) => (n.kind === "gate" && /\b(validate|check|audit|verify|test)\b/.test(cl)) || (n.kind === "script" && /\b(scan|build|render|compile)\b/.test(cl)));
+        if (hit) nid = hit.id;
+      }
+      if (!nid && kind === "write") nid = (nodes.find((n) => n.stage === "output") || nodes[nodes.length - 1])?.id || null;
+      if (!nid) continue;
+      const nObj = nodes.find((n) => n.id === nid);
+      let status = "ok";
+      if (exit !== null && exit !== 0) {
+        status = "violation";
+        violations.push({ step: steps.length + 1, node: nid, reason: `退出码 ${exit}：${cmd.slice(0, 60)}` });
+      }
+      if (nObj && (nObj.kind === "gate" || nObj.kind === "filter") && (exit === null || exit === 0)) sawGatePass = true;
+      if (kind === "write" && hasReqGate && !sawGatePass) {
+        status = "violation";
+        violations.push({ step: steps.length + 1, node: nid, reason: `未过校验门禁即写入 ${file || "产物"}` });
+      }
+      if (!visitedSet.has(nid)) { visitedSet.add(nid); visited.push(nid); }
+      steps.push({ idx: steps.length + 1, node: nid, action: kind === "read" ? `读取 ${file}` : kind === "write" ? `输出 ${file}` : (cmd.slice(0, 40) || kind), detail: r.note || cmd || file, status });
+    }
+    const missedRequiredNodes = nodes.filter((n) => !n.requires_env && n.kind !== "human" && !visitedSet.has(n.id)).map((n) => ({ id: n.id, label: n.label }));
+    return { totalEvents: rawEvents.length, matchedEvents: steps.length, visitedNodes: visited, missedRequiredNodes, violations, steps };
+  }
+
+  function renderTraceBar() {
+    const footer = document.querySelector("#tab-flow .playback-footer");
+    if (!footer) return;
+    let host = document.getElementById("traceBar");
+    if (!host) {
+      host = document.createElement("div");
+      host.id = "traceBar";
+      host.className = "trace-bar";
+      footer.appendChild(host);
+    }
+    const tr = state.activeTrace;
+    if (!tr) {
+      host.innerHTML = `
+        <span>真实轨迹复盘（离线解析，不上传数据）：</span>
+        <label class="btn" style="cursor:pointer;">导入执行日志 (.jsonl)<input type="file" id="traceFileInput" accept=".jsonl,.json,.log,.txt" hidden></label>
+      `;
+      const inp = document.getElementById("traceFileInput");
+      if (inp) {
+        inp.addEventListener("change", (ev) => {
+          const f = ev.target.files?.[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            cancelAutoTour();
+            stopPlayback();
+            state.isPlaying = false;
+            state.activeTrace = parseClientTrace(String(reader.result || ""));
+            syncStepVisuals(false);
+            renderTraceBar();
+            showToast(`已导入 ${state.activeTrace.matchedEvents} 条轨迹事件`);
+          };
+          reader.readAsText(f);
+        });
+      }
+      return;
+    }
+    const vioHtml = (tr.violations || []).length
+      ? `<span class="tag tag-danger">违规 ${tr.violations.length} 处</span>`
+      : `<span class="tag tag-ok">0 跳步违规</span>`;
+    const missHtml = (tr.missedRequiredNodes || []).length
+      ? `<span class="tag">漏走必经节点 ${tr.missedRequiredNodes.length} 个</span>`
+      : `<span class="tag tag-ok">必经节点全覆盖</span>`;
+    host.innerHTML = `
+      <div style="width:100%;display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong>真实执行轨迹复盘</strong>
+            <span class="tag">匹配 ${tr.matchedEvents}/${tr.totalEvents} 事件</span>
+            <span class="tag">经过 ${tr.visitedNodes.length} 节点</span>
+            ${missHtml}${vioHtml}
+          </div>
+          <button type="button" class="btn" id="btnClearTrace">退出复盘</button>
+        </div>
+        ${(tr.violations || []).length ? `<div style="font-size:11.5px;color:var(--danger-ink);">${tr.violations.map((v) => `• 第 ${v.step} 步：${esc(v.reason)}`).join("<br>")}</div>` : ""}
+        <div class="trace-pills">
+          ${(tr.steps || []).slice(0, 14).map((s) => `<button type="button" class="trace-step ${s.status === "violation" ? "is-vio" : ""}" data-trace-node="${esc(s.node)}" title="${esc(s.detail || "")}">${s.idx}. ${esc(s.action)}</button>`).join("")}
+        </div>
+      </div>
+    `;
+    document.getElementById("btnClearTrace")?.addEventListener("click", () => {
+      state.activeTrace = null;
+      syncStepVisuals(false);
+      renderTraceBar();
+    });
+    host.querySelectorAll("[data-trace-node]").forEach((b) => {
+      b.addEventListener("click", () => openDrawer(b.dataset.traceNode));
+    });
   }
 
   function autoAdvance() {
@@ -939,6 +1256,7 @@
     const steps = resolveSteps(getScenario());
     if (state.stepIdx >= steps.length - 1) {
       state.isPlaying = false;
+      cancelAutoTour();
       syncStepVisuals(false);
       return;
     }
@@ -988,8 +1306,15 @@
     if (gh) links.push(`<a class="source-link" href="${esc(gh)}" target="_blank" rel="noopener noreferrer">GitHub 仓库 ↗</a>`);
     links.push(`<a class="source-link" data-open-real-source href="#">看源文件原文 ↗</a>`);
     const badges = [];
+    const evTier = DATA.buildMeta?.evidenceTier || IR.disclosure?.evidence_tier || (LIVE_CASE ? "live_tested" : "source_verified");
+    if (evTier === "live_tested") badges.push(`<span class="tag tag-ok" title="已通过 G1–G7 原文校验并附真实运行产物存证">✓ 实测存证</span>`);
+    else if (evTier === "source_verified") badges.push(`<span class="tag tag-accent" title="已通过 G1–G7 静态扫描与原文行号校验">✓ 原文核验</span>`);
+    else if (evTier === "catalog_only") badges.push(`<span class="tag">静态目录</span>`);
+    if ((DATA.buildMeta?.profile || IR.meta?.profile) === "compact") {
+      badges.push(`<span class="tag">轻量单屏</span>`);
+    }
     if (typeof m.stars === "number" && m.stars > 0) {
-      const st = m.stars >= 1000 ? `${(m.stars / 1000).toFixed(m.stars >= 10000 ? 1 : 1).replace(/\.0$/, "")}k` : String(m.stars);
+      const st = m.stars >= 1000 ? `${(m.stars / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(m.stars);
       badges.push(`<span class="tag tag-accent">★ ${esc(st)} Stars</span>`);
     }
     if (norm(m.tier)) badges.push(`<span class="tag tag-accent">${esc(norm(m.tier))}</span>`);
@@ -2261,12 +2586,77 @@
     notifyParent({ __paintReady: true, tab: state.tab });
   }
 
+  function renderCompactInlineRules() {
+    const profile = DATA.buildMeta?.profile || IR.meta?.profile || "standard";
+    if (profile !== "compact") return;
+    document.documentElement.classList.add("is-compact");
+    const ov = document.getElementById("tab-overview");
+    if (!ov || document.getElementById("compactRulesBox")) return;
+    const allRules = (IR.catalog || []).flatMap((g) => g.items || []);
+    if (!allRules.length) return;
+    const box = document.createElement("section");
+    box.id = "compactRulesBox";
+    box.className = "compact-rules-box";
+    box.innerHTML = `
+      <h3>核心规则速览（${allRules.length} 条）</h3>
+      <div class="compact-rules-list">
+        ${allRules.slice(0, 8).map((r) => `
+          <div class="compact-rule-row">
+            <span class="rl-badge rl-${esc(ruleLevel(r))}">${esc(r.code || r.id || "规则")}</span>
+            <span><strong>${esc(r.title)}</strong>：${esc(r.summary || "")}</span>
+          </div>
+        `).join("")}
+      </div>
+    `;
+    const grid = ov.querySelector(".overview-grid");
+    if (grid) grid.insertAdjacentElement("afterend", box);
+  }
+
+  function initFilmProtocol() {
+    const scenarios = IR.flow?.scenarios || [];
+    const hitSc = scenarios.find((s) => s.outcome === "hit") || scenarios[0];
+    const vioSc = scenarios.find((s) => s.outcome === "violation") || scenarios.find((s) => s.outcome === "miss");
+    const hitSteps = hitSc ? resolveSteps(hitSc) : [];
+    const hasCase = Boolean(LIVE_CASE);
+    const beats = [
+      { id: "overview", t: 0, label: "一眼看懂", tab: "overview" },
+      ...(hitSc ? [
+        { id: "flow-start", t: 3, label: "流程起点", tab: "flow", scenarioId: hitSc.id, stepIdx: 0 },
+        { id: "flow-mid", t: 5.5, label: "核心执行", tab: "flow", scenarioId: hitSc.id, stepIdx: Math.floor(Math.max(0, hitSteps.length - 1) / 2) },
+        { id: "flow-end", t: 8, label: "产出交付", tab: "flow", scenarioId: hitSc.id, stepIdx: Math.max(0, hitSteps.length - 1) },
+      ] : []),
+      ...(vioSc ? [{ id: "guard", t: 10.5, label: vioSc.outcome === "violation" ? "红线拦截" : "边界拦截", tab: "flow", scenarioId: vioSc.id, stepIdx: Math.max(0, resolveSteps(vioSc).length - 1) }] : []),
+      { id: hasCase ? "live-case" : "rules", t: 13, label: hasCase ? "实际效果" : "规则清单", tab: hasCase ? "case" : "rules" },
+    ];
+    const duration = 16;
+    const seek = (sec) => {
+      const t = Math.max(0, Math.min(duration, Number(sec) || 0));
+      let cur = beats[0];
+      for (const b of beats) {
+        if (t >= b.t) cur = b;
+      }
+      stopPlayback();
+      state.isPlaying = false;
+      cancelAutoTour();
+      if (cur.tab === "flow" && cur.scenarioId) {
+        state.scenarioId = cur.scenarioId;
+        state.stepIdx = cur.stepIdx || 0;
+        renderFlowStudio();
+      }
+      tabs.activateTab(cur.tab, { hash: false });
+      return cur;
+    };
+    window.__paintFilm = { duration, beats, seek };
+    if (IS_FILM) seek(0);
+  }
+
   window.addEventListener("load", () => {
     renderGlossary();
     hydrateHeader();
     buildSvgCanvas();
     renderFlowStudio();
     renderOverview();
+    renderCompactInlineRules();
     renderRuleFilters();
     renderRulesGrid();
     renderLiveCaseTab();
@@ -2275,9 +2665,27 @@
     renderDocBox();
     renderFooter();
     wireGlobalEvents();
+    const ctrl = document.querySelector("#tab-flow .ctrl-cluster");
+    if (ctrl && !document.getElementById("tourHint")) {
+      const sp = document.createElement("span");
+      sp.id = "tourHint";
+      sp.className = "tour-hint";
+      sp.hidden = true;
+      sp.textContent = "自动导览中 · 点击接管";
+      ctrl.appendChild(sp);
+    }
+    document.getElementById("tab-flow")?.addEventListener("pointerdown", () => {
+      if (state.autoTourActive) {
+        cancelAutoTour();
+        stopPlayback();
+        state.isPlaying = false;
+        syncStepVisuals(false);
+      }
+    }, true);
     // Last: the address bar may ask for a tab and a case (#tab=case&case=…).
     tabs.applyHash();
     initEmbedBridge();
+    initFilmProtocol();
   });
 
   // Pure helpers, frozen: the tests (and later other pages of the site) reuse the host's

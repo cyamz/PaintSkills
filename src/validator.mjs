@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { computeLayout } from "./layout/index.mjs";
@@ -77,7 +78,7 @@ export const ENUMS = {
   mascot: new Set(["cat", "pulse", "none"]),
   stage: new Set(["input", "process", "output"]),
   nodeKind: new Set(["llm", "script", "ref", "gate", "human", "filter", "ext"]),
-  outcome: new Set(["hit", "miss"]),
+  outcome: new Set(["hit", "miss", "violation"]),
   outputKind: new Set(["ui_preview", "report", "code_diff", "bypass"]),
   severity: new Set(["rule", "route", "check", "gate"]),
   liveCaseStatus: new Set(["disabled_to_save_tokens", "optional_attached"]),
@@ -97,6 +98,9 @@ export const ENUMS = {
   findingSeverity: new Set(["P0", "P1", "P2", "P3"]),
   promptPartKind: new Set(["need", "skill", "ref", "negative"]),
   dialogueRole: new Set(["ai", "user"]),
+  // v1.2
+  profile: new Set(["compact", "standard", "suite"]),
+  evidenceTier: new Set(["catalog_only", "source_verified", "live_tested"]),
 };
 
 // The fields the page actually reads, per object (dot paths; `[]` marks an array item).
@@ -111,14 +115,15 @@ export const IR_FIELDS = {
   "overview.quality_and_output.quality_levers[]": ["factor", "impact"],
   "flow.nodes[]": ["id", "label", "sublabel", "kind", "stage", "order", "lane", "rules_preview", "assets", "source_ref", "requires_env", "disabled_label", "disabled_sublabel"],
   "flow.edges[]": ["id", "from", "to", "label", "when_env"],
-  "flow.scenarios[]": ["id", "title", "prompt", "context_files", "outcome", "action_tag", "steps", "output", "reject_reason", "reject_short"],
+  "flow.scenarios[]": ["id", "title", "prompt", "context_files", "outcome", "action_tag", "steps", "output", "reject_reason", "reject_short", "guard_refusal", "mutated_rule_id", "if_bypassed"],
+  "flow.scenarios[].if_bypassed": ["title", "symptom", "severity"],
   "flow.scenarios[].steps[]": ["node", "edge", "action", "detail", "is_reject", "when_env", "skip_when_env", "edge_by_env", "env_variant"],
   "flow.scenarios[].output": ["kind", "badge", "before_label", "after_label", "before_title", "before_desc", "summary", "title", "highlights", "env_notes", "preview_states", "items", "diff"],
-  "disclosure": ["simulated_capabilities", "omitted_interactive_demos", "live_case_status", "imported_from"],
+  "disclosure": ["simulated_capabilities", "omitted_interactive_demos", "live_case_status", "imported_from", "evidence_tier"],
   "catalog[]": ["group_id", "group_title", "short_title", "items"],
   "catalog[].items[]": ["id", "code", "title", "summary", "severity", "level", "do_dont", "source_ref"],
   "catalog[].items[].do_dont": ["do", "dont"],
-  "env_toggles[]": ["id", "label", "default", "hint"],
+  "env_toggles[]": ["id", "label", "default", "hint", "token_delta", "capability_note"],
   "glossary[]": ["term", "plain"],
 };
 
@@ -186,9 +191,13 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
   }
 
   // ---- G1: Schema, Enums & Metadata Integrity ----
-  const isV11 = ir.schema_version === "1.1";
+  const isV12 = ir.schema_version === "1.2";
+  const isV11 = ir.schema_version === "1.1" || isV12;
   if (ir.schema_version !== "1.0" && !isV11) {
-    fail("G1", "$.schema_version", `Expected "1.0" or "1.1", got ${JSON.stringify(ir.schema_version)}`);
+    fail("G1", "$.schema_version", `Expected "1.0", "1.1", or "1.2", got ${JSON.stringify(ir.schema_version)}`);
+  }
+  if (ir.meta?.profile !== undefined && ir.meta?.profile !== null && !ENUMS.profile.has(ir.meta.profile)) {
+    fail("G1", "$.meta.profile", `Invalid meta.profile "${ir.meta.profile}" (expected one of: ${[...ENUMS.profile].join("/")})`);
   }
 
   // ---- G1: shapes of the fields the page actually reads ----
@@ -454,6 +463,9 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
   if (ir.disclosure && !ENUMS.liveCaseStatus.has(ir.disclosure.live_case_status)) {
     fail("G1", "$.disclosure.live_case_status", `Invalid live_case_status "${ir.disclosure.live_case_status}" (expected one of: ${[...ENUMS.liveCaseStatus].join("/")})`);
   }
+  if (ir.disclosure?.evidence_tier !== undefined && ir.disclosure?.evidence_tier !== null && !ENUMS.evidenceTier.has(ir.disclosure.evidence_tier)) {
+    fail("G1", "$.disclosure.evidence_tier", `Invalid disclosure.evidence_tier "${ir.disclosure.evidence_tier}" (expected one of: ${[...ENUMS.evidenceTier].join("/")})`);
+  }
 
   // ---- G1: disclosure field shapes the page reads ----
   if (ir.disclosure && typeof ir.disclosure === "object" && !Array.isArray(ir.disclosure)) {
@@ -672,6 +684,9 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
       if (sc.output && typeof sc.output === "object" && !Array.isArray(sc.output)) {
         checkFields(sc.output, "flow.scenarios[].output", `$.flow.scenarios[${sIdx}].output`);
       }
+      if (sc.if_bypassed && typeof sc.if_bypassed === "object" && !Array.isArray(sc.if_bypassed)) {
+        checkFields(sc.if_bypassed, "flow.scenarios[].if_bypassed", `$.flow.scenarios[${sIdx}].if_bypassed`);
+      }
     });
     checkFields(ir.disclosure, "disclosure", "$.disclosure");
     (Array.isArray(ir.catalog) ? ir.catalog : []).forEach((group, gIdx) => {
@@ -699,6 +714,12 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
       fail("G1", `${tp}.id`, `Duplicate env toggle id "${toggle.id}"`);
     } else seenToggleIds.add(toggle.id);
     if (!isNonEmptyStr(toggle.label)) fail("G1", `${tp}.label`, `expected a non-empty string, got ${got(toggle.label)} — this is the switch's text on Tab 2; without it the switch renders blank.`);
+    if (toggle.token_delta !== undefined && toggle.token_delta !== null && !Number.isInteger(toggle.token_delta)) {
+      fail("G1", `${tp}.token_delta`, `expected an integer token delta, got ${got(toggle.token_delta)}`);
+    }
+    if (toggle.capability_note !== undefined && toggle.capability_note !== null && typeof toggle.capability_note !== "string") {
+      fail("G1", `${tp}.capability_note`, `expected a string, got ${got(toggle.capability_note)}`);
+    }
   });
 
   const envIds = new Set(envToggles.map((t) => t.id));
@@ -709,7 +730,7 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
   // No untranslated English sentences; script/file names only with a plain explanation.
   const flowSkipKeys = new Set([
     ...NOT_READER_SUMMARY_KEYS,
-    "node", "edge", "edge_by_env", "is_reject", "when_env", "skip_when_env", "env_variant", "context_files", "assets",
+    "node", "edge", "edge_by_env", "is_reject", "when_env", "skip_when_env", "env_variant", "context_files", "assets", "mutated_rule_id", "severity",
   ]);
   const readerProse = [
     ...collectReaderProse(ir.overview, "$.overview", []),
@@ -825,6 +846,13 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
 
   let hitCount = 0;
   let missCount = 0;
+  let violationCount = 0;
+  const catalogItemById = new Map();
+  for (const g of Array.isArray(ir.catalog) ? ir.catalog : []) {
+    for (const it of Array.isArray(g?.items) ? g.items : []) {
+      if (it && typeof it.id === "string" && it.id) catalogItemById.set(it.id, it);
+    }
+  }
   const seenScenarioIds = new Set();
   scenarios.forEach((sc, sIdx) => {
     const p = `$.flow.scenarios[${sIdx}]`;
@@ -855,6 +883,30 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
       fail("G1", `${p}.outcome`, `Invalid scenario outcome "${sc.outcome}" (expected one of: ${[...ENUMS.outcome].join("/")})`);
     } else if (sc.outcome === "hit") {
       hitCount++;
+    } else if (sc.outcome === "violation") {
+      violationCount++;
+      if (!isNonEmptyStr(sc.guard_refusal) && !isNonEmptyStr(sc.reject_reason)) {
+        fail("G5", `${p}.guard_refusal`, 'violation scenario must provide non-empty "guard_refusal" explaining why the guard blocked');
+      }
+      if (sc.mutated_rule_id !== undefined && sc.mutated_rule_id !== null) {
+        const targetRule = catalogItemById.get(sc.mutated_rule_id);
+        if (!targetRule) {
+          fail("G5", `${p}.mutated_rule_id`, `Unknown catalog rule id "${sc.mutated_rule_id}"`);
+        } else if (targetRule.level && targetRule.level !== "redline") {
+          warn("G7", `${p}.mutated_rule_id`, `mutated_rule_id "${sc.mutated_rule_id}" points to a "${targetRule.level}" rule rather than a "redline"`);
+        }
+      }
+      if (sc.if_bypassed !== undefined && sc.if_bypassed !== null) {
+        if (typeof sc.if_bypassed !== "object" || Array.isArray(sc.if_bypassed)) {
+          shapeFail(`${p}.if_bypassed`, `expected an object { title, symptom, severity? }, got ${got(sc.if_bypassed)}`);
+        } else {
+          if (!isNonEmptyStr(sc.if_bypassed.title)) shapeFail(`${p}.if_bypassed.title`, `expected a non-empty string, got ${got(sc.if_bypassed.title)}`);
+          if (!isNonEmptyStr(sc.if_bypassed.symptom)) shapeFail(`${p}.if_bypassed.symptom`, `expected a non-empty string, got ${got(sc.if_bypassed.symptom)}`);
+          if (sc.if_bypassed.severity !== undefined && !ENUMS.findingSeverity.has(sc.if_bypassed.severity)) {
+            fail("G1", `${p}.if_bypassed.severity`, `Invalid if_bypassed.severity "${sc.if_bypassed.severity}" (expected one of: ${[...ENUMS.findingSeverity].join("/")})`);
+          }
+        }
+      }
     } else {
       missCount++;
       if (!sc.reject_reason || !String(sc.reject_reason).trim()) {
@@ -1280,6 +1332,22 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
       if (total !== null && (start < 1 || start > end || end > total.count)) {
         fail("G2", `${at}.lines`, `Line range [${start}, ${end}] out of bounds for "${file}" (real file has ${total.count} lines ${total.source})`);
       }
+      if (ref.hash !== undefined && ref.hash !== null) {
+        if (typeof ref.hash !== "string" || !/^sha256:[0-9a-f]{8,64}$/i.test(ref.hash)) {
+          fail("G2", `${at}.hash`, `Invalid source_ref.hash "${ref.hash}" (expected "sha256:<8..64 hex>")`);
+        } else {
+          const full = fulltextFor(file);
+          if (full) {
+            const slice = [];
+            for (let i = start; i <= end; i++) slice.push(full.get(i) ?? "");
+            const norm = slice.join("\n").replace(/\r\n/g, "\n").trim();
+            const actual = `sha256:${createHash("sha256").update(norm, "utf-8").digest("hex").slice(0, 12)}`;
+            if (!actual.toLowerCase().startsWith(ref.hash.toLowerCase()) && !ref.hash.toLowerCase().startsWith(actual.toLowerCase())) {
+              warn("G2", `${at}.hash`, `source_ref.hash is stale (${ref.hash} != ${actual} for "${file}" L${start}-${end}); run \`paintskills diff-stale\`.`);
+            }
+          }
+        }
+      }
       if (ref.heading || ref.quote) {
         const full = fulltextFor(file);
         if (full) {
@@ -1690,6 +1758,7 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
       scenarios: scenarios.length,
       hitScenarios: hitCount,
       missScenarios: missCount,
+      violationScenarios: violationCount,
       catalogItems: (ir.catalog || []).reduce((acc, g) => acc + (g.items?.length || 0), 0),
     },
   };

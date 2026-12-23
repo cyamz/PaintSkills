@@ -1,6 +1,6 @@
 {
   "name": "paintskills",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Zero-dependency deterministic compiler & Agent Skill turning SKILL.md directories into 5-tab interactive offline HTML visual guides and README SVG cards.",
   "type": "module",
   "engines": {

@@ -23,7 +23,7 @@ is not `yes` may be omitted, but if it is written it must have the shape given.
 
 | Field | Shape | Required | Notes |
 | :--- | :--- | :--- | :--- |
-| `schema_version` | `"1.1"` | yes | |
+| `schema_version` | `"1.1"` / `"1.2"` | yes | `"1.2"` unlocks additive v1.2 fields while staying backward compatible with `"1.1"`. |
 | `theme_default` | `paper` / `archify` / `blueprint` / `swiss` | yes | The theme the page opens in (暖纸期刊 / 深空夜航 / 工程蓝图 / 瑞士极简). The reader can switch at any time. |
 | `meta` | object | yes | Section 2. |
 | `verdict` | object | yes (v1.1) | The five-dimension strip. Values and evidence rules: `ir-extraction.md` §5.2. |
@@ -50,6 +50,9 @@ is not `yes` may be omitted, but if it is written it must have the shape given.
 | `secondary_archetypes` | array of archetype names, max 3, no repeat of the primary | no (v1.1) | "兼 …" tags beside the archetype. |
 | `domain` | string | no | Top-level gallery domain (e.g. `design`, `video`, `tools`); groups subcategories in multi-domain galleries. |
 | `category` | one of the 17 categories | no | Gallery classification. |
+| `profile` | `compact` / `standard` / `suite` | no (v1.2) | Layout density profile (`scanner` suggests `recommended_profile`; default `standard`). |
+| `stars` | integer ≥ 0 | no (v1.2) | GitHub repository stargazer count shown on the source strip and gallery list. |
+| `source_fingerprint` | string (`sha256:…`) | no (v1.2) | Aggregate source directory fingerprint written by `scan` / `diff-stale --refresh-hashes`. |
 | `token_budget` | `{ "entry": <int>, "full": <int> }` | yes | Copy verbatim from `scan-manifest.json` → `token_budget`. The validator fails a mismatch. |
 | `permissions` | array of strings | copy it | Tab 5 "需要的权限" and the `tool_bridge` pre-flight list. Copy verbatim from `scan-manifest.json` → `permissions`. The validator warns when they differ. |
 | `tagline` | string | no | Header subtitle. One line. |
@@ -186,12 +189,23 @@ builds it from `verdict.setup.requires[]`, `meta.permissions[]` and
 | `title` | string | yes | Scenario button text. |
 | `prompt` | string | yes | "需求引用": the user's request, quoted. |
 | `context_files` | array of file paths | yes (may be `[]`) | "附带的上下文文件": the user's own files for this scenario, named as they would name them. Not checked against the manifest (Ground Rule 2 covers citations, not these). |
-| `outcome` | `hit` / `miss` | yes | HIT / MISS badge. `miss` = the Skill declines and saves tokens. |
+| `outcome` | `hit` / `miss` / `violation` | yes | HIT / MISS / ⚡ 踩红线 badge. `miss` = out-of-scope decline; `violation` = redline guard block & Mutant break-it demo. |
 | `action_tag` | string | no | Short word beside the badge (defaults to the outcome). |
 | `steps` | array of objects, at least 1 | yes | Next table. The timeline under the canvas. |
 | `output` | object | yes | The right-hand card "你会得到什么". One per scenario, never reused. Tables below. |
 | `reject_reason` | string | yes for `miss` | Full reason, shown in the output card. |
 | `reject_short` | string | yes for `miss` | Short reason on the red shield at the last step. Without it the shield keeps its default line ("超出本 Skill 作用域") or the line of another `miss` scenario. |
+| `guard_refusal` | string | yes for `violation` | Plain-language explanation of why the redline guard blocked the action. |
+| `mutated_rule_id` | string | no (v1.2) | Catalog `redline` rule `id` linked to this violation scenario (checked by G5). |
+| `if_bypassed` | object (next table) | no (v1.2) | Mutant failure preview: what breaks if this redline guard is removed. |
+
+### 4.4b `flow.scenarios[].if_bypassed`
+
+| Field | Shape | Required | Where it shows |
+| :--- | :--- | :--- | :--- |
+| `title` | string | yes | Headline of the Mutant failure consequence card. |
+| `symptom` | string | yes | Plain-language description of how the deliverable breaks without the guard. |
+| `severity` | `P0` / `P1` / `P2` / `P3` | no | Severity badge on the Mutant card. |
 
 ### 4.5 `flow.scenarios[].steps[]`
 
@@ -293,6 +307,8 @@ Agent, MCP, iframe, sandbox, …).
 | `label` | string | yes | The switch's text on Tab 2. |
 | `default` | `true` / `false` | no | The state the page opens in. |
 | `hint` | string | no | The switch's hover text. |
+| `token_delta` | integer | no (v1.2) | Extra tokens loaded when this toggle is ON (used by Tab 2 What-If bar; auto-estimated from node `assets` if omitted). |
+| `capability_note` | string | no (v1.2) | Short sentence shown in the What-If bar describing what degrades when this toggle is OFF. |
 
 With an empty array the page shows "零外部可选依赖".
 
@@ -304,6 +320,7 @@ With an empty array the page shows "零外部可选依赖".
 | `simulated_capabilities` | array of `{ "item": string, "note": string }` | no | "模拟的外部能力 · item：note". Explain every switch whose off-state is only simulated. |
 | `omitted_interactive_demos` | array of `{ "item": string, "where_documented": string }` | no | "没有单独演示的分支 · item：完整说明已收录于 where_documented。". Every route without its own scenario, and every helper script or asset file that is not a rule. `item` is the branch's name only — the page writes the sentence around it. |
 | `imported_from` | `{ "source": string, "skill_id"?: string, "group"?: string, "note"?: string }` | import-design only | "数据来源". Written by `import-design`. Do not type it. |
+| `evidence_tier` | `catalog_only` / `source_verified` / `live_tested` | no (v1.2) | Three-state provenance badge shown on the source strip and gallery (auto-derived if omitted). |
 
 There is no free-text note field here. A limitation belongs where the reader
 will see it: `verdict.caveat` (one sentence on the first screen),
@@ -350,6 +367,7 @@ too.
 | `meta.archetype` | `taste_filter` / `template_pack` / `skill_suite` / `media_gen` / `audit_critique` / `tool_bridge` / `facilitator` |
 | `meta.secondary_archetypes[]` | `taste_filter` / `template_pack` / `skill_suite` / `media_gen` / `audit_critique` / `tool_bridge` / `facilitator` |
 | `meta.category` | `taste` / `web` / `mobile` / `systems` / `typecolor` / `brand` / `print` / `image` / `motion` / `critique` / `tools` / `coding` / `data` / `workflow` / `writing` / `automation` / `other` |
+| `meta.profile` | `compact` / `standard` / `suite` |
 | `verdict.rigor.tier` | `principles_only` / `structured_rules` / `script_checked` / `verified_loop` |
 | `verdict.token_cost.tier` | `light` / `medium` / `heavy` |
 | `verdict.setup.tier` | `zero_dep` / `local_script` / `script_or_browser` / `external_service` |
@@ -357,10 +375,11 @@ too.
 | `flow.mascot` | `cat` / `pulse` / `none` |
 | `flow.nodes[].stage` | `input` / `process` / `output` |
 | `flow.nodes[].kind` | `llm` / `script` / `ref` / `gate` / `human` / `filter` / `ext` |
-| `flow.scenarios[].outcome` | `hit` / `miss` |
+| `flow.scenarios[].outcome` | `hit` / `miss` / `violation` |
 | `flow.scenarios[].output.kind` | `ui_preview` / `report` / `code_diff` / `bypass` |
 | `catalog[].items[].level` | `redline` / `checked` / `required` / `advice` |
 | `disclosure.live_case_status` | `disabled_to_save_tokens` / `optional_attached` |
+| `disclosure.evidence_tier` | `catalog_only` / `source_verified` / `live_tested` |
 | `presets.kind` | `theme_swatches` / `layout_wireframe` / `subskill_matrix` |
 
 Live-case enums (`cases[].kind`, `artifact.medium`, `findings[].severity`,
