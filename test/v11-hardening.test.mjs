@@ -567,3 +567,25 @@ test("UX clarity: case-stage splits result/context/process sub-tabs and gallery 
   const catRow = out.slice(out.indexOf("gh-row-cat"));
   assert.ok(!catRow.includes("打开说明书"), "catalog-only row never shows 打开说明书");
 });
+
+// 10. Glossary grouping/dedup, Tab 5 compaction + permission mapping, and 4-theme rich tooltips
+test("glossary dedup/grouping, Tab 5 compaction + permission mapping, and 4-theme rich tooltips", async () => {
+  const glossary = JSON.parse(await readFile(join(RENDERER_DIR, "builtin-glossary.json"), "utf-8")).terms;
+  const termNames = glossary.map((g) => g.term);
+  assert.ok(termNames.includes("Skill") && !termNames.includes("Skills") && !termNames.includes("Agent Skills"), "Skill/Skills merged into one canonical entry");
+  assert.ok(termNames.includes("Token") && !termNames.includes("Tokens"), "Token/Tokens merged into one canonical entry");
+  const skillEntry = glossary.find((g) => g.term === "Skill");
+  assert.ok(Array.isArray(skillEntry.aliases) && skillEntry.aliases.includes("Skills") && skillEntry.aliases.includes("Agent Skills"), "Skill retains plural aliases for tooltip/validator matching");
+  for (const p of ["read_fs", "write_fs", "exec_script", "exec_browser", "network", "optional_mcp"]) {
+    assert.ok(termNames.includes(p), `fixed permission ${p} is included in general glossary`);
+  }
+
+  const css = await readFile(join(RENDERER_DIR, "themes.css"), "utf-8");
+  assert.equal((css.match(/--tip-bg:/g) || []).length, 4, "all 4 themes define high-contrast --tip-bg");
+  assert.ok(css.includes(".ps-tip") && css.includes(".perm-pill") && css.includes(".disc-more"), "tooltip, permission, and disclosure foldout styles present");
+
+  const appJs = await readFile(join(RENDERER_DIR, "app.js"), "utf-8");
+  for (const needle of ["本技能专用术语", "通用术语（含底层权限）", "PERM_META", "initRichTooltips", "展开其余"]) {
+    assert.ok(appJs.includes(needle), `app.js includes ${needle}`);
+  }
+});

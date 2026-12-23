@@ -520,6 +520,41 @@ a.gh-chip:hover { border-color: var(--accent); color: var(--accent-ink); }
 
 .gh-foot { max-width: 1420px; width: 100%; margin: 0 auto; padding: 14px 20px 28px; display: flex; justify-content: space-between; gap: 6px 20px; flex-wrap: wrap; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--ink-3); }
 
+/* High-contrast theme-aware floating tooltip on gallery badges/chips */
+.gh-tip {
+  position: fixed; z-index: 95; max-width: min(350px, calc(100vw - 24px));
+  padding: 10px 13px; border-radius: var(--radius-card);
+  background: var(--tip-bg, var(--ink-1)); color: var(--tip-ink, var(--bg-surface));
+  border: 1.5px solid var(--tip-border, var(--accent)); box-shadow: var(--tip-shadow, var(--shadow-card));
+  pointer-events: none; opacity: 0; transform: translateY(4px);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+.gh-tip.is-show { opacity: 1; transform: translateY(0); }
+.gh-tip-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+}
+.gh-tip-head strong { font-size: 12.5px; font-weight: 800; color: var(--tip-ink, var(--bg-surface)); }
+.gh-tip-tag {
+  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: var(--radius-sm);
+  background: var(--tip-tag-bg, var(--accent)); color: var(--tip-tag-ink, var(--bg-surface));
+  font-size: 10.5px; font-weight: 700; white-space: nowrap;
+}
+.gh-tip-body { font-size: 12px; line-height: 1.6; color: var(--tip-muted, var(--bg-elevated)); word-break: break-word; }
+.gh-tip-sub {
+  margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(255, 255, 255, 0.18);
+  font-size: 11.5px; line-height: 1.55; color: var(--tip-ink, var(--bg-surface));
+}
+.gh-tip-arrow {
+  position: absolute; left: var(--tip-arrow-x, 50%); bottom: -6px;
+  width: 10px; height: 10px; margin-left: -5px; transform: rotate(45deg);
+  background: var(--tip-bg, var(--ink-1)); border-right: 1.5px solid var(--tip-border, var(--accent)); border-bottom: 1.5px solid var(--tip-border, var(--accent));
+}
+.gh-tip.is-below .gh-tip-arrow {
+  bottom: auto; top: -6px; border-right: 0; border-bottom: 0;
+  border-left: 1.5px solid var(--tip-border, var(--accent)); border-top: 1.5px solid var(--tip-border, var(--accent));
+}
+
 @media (min-width: 1040px) {
   .gh-row { grid-template-columns: minmax(0, 1fr) auto max-content; grid-template-areas: "head metrics end" "text metrics end"; gap: 2px 16px; align-items: center; }
 }
@@ -1096,6 +1131,90 @@ const SCRIPT = String.raw`
     box = img.closest(".gh-card-art");
     if (box) box.hidden = true; else img.hidden = true;
   }, true);
+
+  // ---- theme-aware high-contrast floating tooltip (upgrades native title on hover/focus) ----
+  if (document.body && typeof document.createElement === "function") {
+    var tipEl = document.createElement("div");
+    tipEl.className = "gh-tip";
+    tipEl.setAttribute("role", "tooltip");
+    tipEl.hidden = true;
+    document.body.appendChild(tipEl);
+    var tipTarget = null;
+    var TIP_SEL = ".gh-badge[title], .gh-chip-info[title], .gh-topo[title], .gh-status[title], .gh-star[title], .gh-copy-btn[title], [data-gh-orig-title]";
+    var hideTip = function () {
+      if (tipTarget && tipTarget.getAttribute("data-gh-orig-title")) {
+        tipTarget.setAttribute("title", tipTarget.getAttribute("data-gh-orig-title"));
+        tipTarget.removeAttribute("data-gh-orig-title");
+      }
+      tipTarget = null;
+      tipEl.hidden = true;
+      tipEl.classList.remove("is-show", "is-below");
+    };
+    var showTip = function (el) {
+      var raw = el.getAttribute("title") || el.getAttribute("data-gh-orig-title") || "";
+      if (!raw.trim()) return;
+      if (tipTarget && tipTarget !== el) hideTip();
+      tipTarget = el;
+      if (el.hasAttribute("title")) {
+        el.setAttribute("data-gh-orig-title", raw);
+        el.removeAttribute("title");
+      }
+      var tag = el.classList.contains("gh-badge") ? "能力原型"
+        : el.classList.contains("gh-chip-info") ? "运行门槛"
+        : el.classList.contains("gh-topo") ? "执行结构"
+        : el.classList.contains("gh-status") ? "收录状态"
+        : el.classList.contains("gh-star") ? "GitHub 热度" : "命令预览";
+      var lines = raw.split("\n");
+      var first = lines[0] || "";
+      var rest = lines.slice(1).join("\n").trim();
+      var titleTxt = text(el.textContent) || tag;
+      var bodyTxt = first;
+      var sepIdx = first.indexOf("：");
+      if (sepIdx > 0 && sepIdx < 24 && (el.classList.contains("gh-badge") || el.classList.contains("gh-topo"))) {
+        titleTxt = first.slice(0, sepIdx);
+        bodyTxt = first.slice(sepIdx + 1).trim();
+      }
+      tipEl.innerHTML =
+        '<div class="gh-tip-head"><strong>' + esc(titleTxt) + '</strong><span class="gh-tip-tag">' + esc(tag) + "</span></div>" +
+        '<div class="gh-tip-body">' + esc(bodyTxt) + "</div>" +
+        (rest ? '<div class="gh-tip-sub">' + esc(rest).replace(/\n/g, "<br>") + "</div>" : "") +
+        '<i class="gh-tip-arrow" aria-hidden="true"></i>';
+      tipEl.hidden = false;
+      tipEl.classList.remove("is-below");
+      var r = el.getBoundingClientRect();
+      var tw = tipEl.offsetWidth || 280;
+      var th = tipEl.offsetHeight || 72;
+      var vw = window.innerWidth || 1280;
+      var gap = 10;
+      var below = r.top < th + gap + 12;
+      var top = below ? r.bottom + gap : r.top - th - gap;
+      var cx = r.left + r.width / 2;
+      var left = Math.max(12, Math.min(vw - tw - 12, cx - tw / 2));
+      var arrowX = Math.max(14, Math.min(tw - 14, cx - left));
+      tipEl.classList.toggle("is-below", below);
+      tipEl.style.left = Math.round(left) + "px";
+      tipEl.style.top = Math.round(Math.max(8, top)) + "px";
+      tipEl.style.setProperty("--tip-arrow-x", Math.round(arrowX) + "px");
+      tipEl.classList.add("is-show");
+    };
+    document.addEventListener("pointerover", function (ev) {
+      var t = ev.target && ev.target.closest ? ev.target.closest(TIP_SEL) : null;
+      if (t) showTip(t);
+    });
+    document.addEventListener("pointerout", function (ev) {
+      if (!tipTarget) return;
+      if (!ev.relatedTarget || !tipTarget.contains(ev.relatedTarget)) hideTip();
+    });
+    document.addEventListener("focusin", function (ev) {
+      var t = ev.target && ev.target.closest ? ev.target.closest(TIP_SEL) : null;
+      if (t) showTip(t);
+    });
+    document.addEventListener("focusout", function (ev) {
+      if (tipTarget && ev.target === tipTarget) hideTip();
+    });
+    window.addEventListener("scroll", hideTip, true);
+    document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") hideTip(); });
+  }
 
   applyTheme(readTheme(), false);
   var initHash = window.location && typeof window.location.hash === "string" ? window.location.hash : "";

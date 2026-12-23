@@ -20,7 +20,19 @@
 
   // Single source of truth: renderer/builtin-glossary.json, injected by the builder.
   const BUILTIN_GLOSSARY = DATA.builtinGlossary || [];
-  let GLOSSARY = [];
+  let GLOSSARY_SPECIAL = [];
+  let GLOSSARY_GENERAL = [];
+  let GLOSSARY_MATCHERS = [];
+  let GLOSSARY_FILTER = "all";
+
+  const PERM_META = {
+    read_fs: { label: "读取文件", mapsTo: "零依赖基础", desc: "只读项目目录与参考文档，不会修改你的任何文件；纯提示词（零依赖）技能默认仅含此项。" },
+    write_fs: { label: "写入文件", mapsTo: "改动本地文件", desc: "允许新建或改写本地代码、文档或产出文件，执行时会实际修改磁盘内容。" },
+    exec_script: { label: "执行本地脚本", mapsTo: "对应：需脚本", desc: "调用技能自带的本地脚本（如 Node.js / Python）做校验或构建；对应外部门槛「需脚本」。" },
+    exec_browser: { label: "调用无头浏览器", mapsTo: "对应：需浏览器", desc: "拉起本机 Chrome / Edge 无头渲染真实页面并截图校验；对应外部门槛「需浏览器」。" },
+    network: { label: "访问外部网络", mapsTo: "对应：需外部服务", desc: "允许发起外部网络请求（如搜图、拉取图标或调用接口）；对应外部门槛「需外部服务」或可选联网。" },
+    optional_mcp: { label: "可选 MCP 工具", mapsTo: "对应：需外部服务", desc: "支持或可选接入外部 MCP 工具服务器；归入外部门槛「需外部服务」类别。" },
+  };
 
   function escapeRegExp(str) {
     return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -34,27 +46,69 @@
   }
 
   function buildGlossary() {
-    const map = new Map();
-    BUILTIN_GLOSSARY.forEach((g) => map.set(g.term.toLowerCase(), g));
-    (IR.glossary || []).forEach((g) => {
-      if (g && g.term && g.plain) map.set(String(g.term).toLowerCase(), { term: String(g.term), plain: String(g.plain) });
+    const generalMap = new Map();
+    const generalLookup = new Map();
+    BUILTIN_GLOSSARY.forEach((g) => {
+      if (!g || !g.term || !g.plain) return;
+      const term = String(g.term).trim();
+      const plain = String(g.plain).trim();
+      if (!term || !plain) return;
+      const aliases = Array.isArray(g.aliases) ? g.aliases.map((a) => String(a || "").trim()).filter(Boolean) : [];
+      const item = { term, plain, aliases, scope: "general" };
+      generalMap.set(term.toLowerCase(), item);
+      generalLookup.set(term.toLowerCase(), item);
+      aliases.forEach((a) => generalLookup.set(a.toLowerCase(), item));
     });
-    GLOSSARY = [...map.values()].sort((a, b) => b.term.length - a.term.length);
+
+    const specialMap = new Map();
+    (IR.glossary || []).forEach((g) => {
+      if (!g || !g.term || !g.plain) return;
+      const term = String(g.term).trim();
+      const plain = String(g.plain).trim();
+      if (!term || !plain) return;
+      const key = term.toLowerCase();
+      // Skip redundant singular/plural/alias duplicates of a built-in general term (e.g. Skills vs Skill)
+      const built = generalLookup.get(key);
+      if (built) {
+        if (key !== built.term.toLowerCase() || norm(plain) === norm(built.plain)) return;
+        // Skill-specific refined definition replaces the general one in the special section
+        generalMap.delete(built.term.toLowerCase());
+      }
+      specialMap.set(key, { term, plain, aliases: [], scope: "special" });
+    });
+
+    GLOSSARY_SPECIAL = [...specialMap.values()];
+    GLOSSARY_GENERAL = [...generalMap.values()];
+
+    const matchMap = new Map();
+    const addMatcher = (item) => {
+      matchMap.set(item.term.toLowerCase(), { match: item.term, canonical: item.term, plain: item.plain, scope: item.scope });
+      (item.aliases || []).forEach((a) => {
+        if (!matchMap.has(a.toLowerCase())) {
+          matchMap.set(a.toLowerCase(), { match: a, canonical: item.term, plain: item.plain, scope: item.scope });
+        }
+      });
+    };
+    GLOSSARY_SPECIAL.forEach(addMatcher);
+    GLOSSARY_GENERAL.forEach(addMatcher);
+    GLOSSARY_MATCHERS = [...matchMap.values()].sort((a, b) => b.match.length - a.match.length);
   }
 
   function annotate(text) {
     // IR 里的规则文本常常直接引用源文件的实体（&ldquo;、&nbsp;），
     // 读者要看的是字符本身和它的用途，不是这串字母，所以先把已知实体换成可读写法。
     const raw = decodeEntities(String(text ?? ""));
-    if (!raw || !GLOSSARY.length) return esc(raw);
-    const re = new RegExp(`(${GLOSSARY.map((g) => termPattern(g.term)).join("|")})`, "gi");
-    const plainByLower = new Map(GLOSSARY.map((g) => [g.term.toLowerCase(), g.plain]));
+    if (!raw || !GLOSSARY_MATCHERS.length) return esc(raw);
+    const re = new RegExp(`(${GLOSSARY_MATCHERS.map((g) => termPattern(g.match)).join("|")})`, "gi");
+    const byLower = new Map(GLOSSARY_MATCHERS.map((g) => [g.match.toLowerCase(), g]));
     return raw
       .split(re)
       .map((part, idx) => {
         if (idx % 2 === 0) return esc(part);
-        const plain = plainByLower.get(part.toLowerCase()) || "";
-        return `<abbr class="term" title="${esc(plain)}">${esc(part)}</abbr>`;
+        const hit = byLower.get(part.toLowerCase());
+        if (!hit) return esc(part);
+        const tag = hit.scope === "special" ? "本技能专用" : "通用术语";
+        return `<abbr class="term term-${hit.scope}" tabindex="0" data-tip-title="${esc(hit.canonical)}" data-tip-tag="${tag}" data-tip="${esc(hit.plain)}">${esc(part)}</abbr>`;
       })
       .join("");
   }
@@ -1282,19 +1336,58 @@
     }, state.speedMs);
   }
 
+  function paintGlossaryList() {
+    const host = document.getElementById("glossaryList");
+    const tabsHost = document.getElementById("glossaryTabs");
+    if (!host) return;
+    const sp = GLOSSARY_SPECIAL;
+    const gn = GLOSSARY_GENERAL;
+    const total = sp.length + gn.length;
+    if (tabsHost) {
+      const choices = [
+        { id: "all", label: `全部 (${total})` },
+        ...(sp.length ? [{ id: "special", label: `本技能专用 (${sp.length})` }] : []),
+        ...(gn.length ? [{ id: "general", label: `通用术语 (${gn.length})` }] : []),
+      ];
+      if (!choices.some((c) => c.id === GLOSSARY_FILTER)) GLOSSARY_FILTER = "all";
+      tabsHost.innerHTML = choices
+        .map((c) => `<button type="button" class="gl-tab ${GLOSSARY_FILTER === c.id ? "is-on" : ""}" role="tab" aria-selected="${GLOSSARY_FILTER === c.id}" data-gl-filter="${c.id}">${esc(c.label)}</button>`)
+        .join("");
+    }
+    const section = (title, tag, items, cls) => {
+      if (!items.length) return "";
+      return `
+        <section class="gl-sec">
+          <div class="gl-sec-head"><strong>${esc(title)}</strong><span class="gl-sec-count">${items.length} 条</span></div>
+          <dl class="glossary-list">
+            ${items.map((g) => `
+              <div class="glossary-item">
+                <dt><span>${esc(g.term)}</span><span class="gl-badge ${cls}">${esc(tag)}</span></dt>
+                <dd>${esc(g.plain)}</dd>
+              </div>
+            `).join("")}
+          </dl>
+        </section>`;
+    };
+    const showSp = GLOSSARY_FILTER === "all" || GLOSSARY_FILTER === "special";
+    const showGn = GLOSSARY_FILTER === "all" || GLOSSARY_FILTER === "general";
+    host.innerHTML =
+      (showSp ? section("本技能专用术语", "专用", sp, "gl-badge-special") : "") +
+      (showGn ? section("通用术语（含底层权限）", "通用", gn, "gl-badge-general") : "");
+  }
+
   function renderGlossary() {
     buildGlossary();
     const btn = document.getElementById("glossaryBtn");
     const count = document.getElementById("glossaryCount");
-    if (!GLOSSARY.length) {
+    const total = GLOSSARY_SPECIAL.length + GLOSSARY_GENERAL.length;
+    if (!total) {
       btn.hidden = true;
       return;
     }
     btn.hidden = false;
-    count.textContent = String(GLOSSARY.length);
-    document.getElementById("glossaryList").innerHTML = GLOSSARY
-      .map((g) => `<div class="glossary-item"><dt>${esc(g.term)}</dt><dd>${esc(g.plain)}</dd></div>`)
-      .join("");
+    count.textContent = String(total);
+    paintGlossaryList();
   }
 
   function openGlossary() {
@@ -1557,6 +1650,13 @@
     return `<button class="hv-tile" type="button" data-go-tab="presets" title="打开${esc(norm(IR.presets?.tab_label) || "模板图鉴")}"><span class="hv-art">${art}</span>${label}</button>`;
   }
 
+  function permTagHtml(raw) {
+    const key = norm(raw);
+    const meta = pick(PERM_META, key);
+    if (!meta) return `<span class="tag">${esc(key)}</span>`;
+    return `<span class="perm-pill" tabindex="0" data-tip-title="底层权限 · ${esc(key)}" data-tip-tag="${esc(meta.mapsTo)}" data-tip="${esc(meta.desc)}"><strong>${esc(meta.label)}</strong><code class="perm-code">${esc(key)}</code><em class="perm-map">${esc(meta.mapsTo)}</em></span>`;
+  }
+
   // ---- Archetype blocks: only the three the spec names. Each returns "" when it does not apply. ----
   // tool_bridge: the pre-flight checklist on top of "怎么用才对".
   function preflightHtml(ir) {
@@ -1567,7 +1667,7 @@
     return `
       <div class="pf-head"><span class="tag tag-accent">前置环境检查单</span><span class="pf-hint">出发前先确认，缺一项它就跑不起来</span></div>
       ${requires.length ? `<ul class="pf-items">${requires.map((r) => `<li><span class="pf-box" aria-hidden="true"></span><span>${esc(r)}</span></li>`).join("")}</ul>` : ""}
-      ${perms.length ? `<div class="pf-perms"><span class="pf-sub">会用到的权限</span>${perms.map((p) => `<span class="tag">${esc(p)}</span>`).join("")}</div>` : ""}
+      ${perms.length ? `<div class="pf-perms"><span class="pf-sub">会用到的权限</span>${perms.map((p) => permTagHtml(p)).join("")}</div>` : ""}
       ${deps ? `<p class="pf-deps">${esc(deps)}</p>` : ""}`;
   }
 
@@ -2328,42 +2428,124 @@
   // ---- Tab 5: Disclosure & Anatomy ----
   function renderDisclosureAndAnatomy() {
     const disc = IR.disclosure || {};
-    const list = [];
-    (disc.simulated_capabilities || []).forEach((s) => {
-      list.push(`<li><strong>模拟的外部能力 · ${annotate(s.item)}：</strong>${annotate(s.note)}</li>`);
-    });
+    const sims = (disc.simulated_capabilities || []).filter((s) => s && (norm(s.item) || norm(s.note)));
+    const omits = [];
+    const seenOmit = new Set();
     (disc.omitted_interactive_demos || []).forEach((o) => {
-      list.push(`<li><strong>没有单独演示的分支 · ${annotate(o.item)}：</strong>完整说明已收录于 ${annotate(o.where_documented)}。</li>`);
+      if (!o || !norm(o.item)) return;
+      const k = norm(o.item).toLowerCase();
+      if (seenOmit.has(k)) return;
+      seenOmit.add(k);
+      omits.push(o);
     });
-    list.push(
-      `<li><strong>实际效果模块状态：</strong>${statusSentenceFor(window.PaintLiveCaseStatus, LIVE_CASE)}</li>`
-    );
-    if (disc.imported_from) {
-      list.push(
-        `<li><strong>数据来源 · ${annotate(disc.imported_from.source)}：</strong>${annotate(disc.imported_from.note || "")}</li>`
-      );
+    const statusLine = statusSentenceFor(window.PaintLiveCaseStatus, LIVE_CASE);
+    const parts = [];
+
+    // Compact summary badges
+    parts.push(`
+      <div class="disc-summary">
+        <span class="tag">${sims.length ? `模拟能力 ${sims.length} 项` : "无模拟能力"}</span>
+        <span class="tag">${omits.length ? `省略演示 ${omits.length} 项` : "无省略演示"}</span>
+        <span class="tag ${LIVE_CASE ? "tag-ok" : "tag-accent"}">${LIVE_CASE ? "已附实战包" : "默认未附实战包"}</span>
+      </div>
+    `);
+
+    if (sims.length) {
+      parts.push(`
+        <section class="disc-sec">
+          <h3 class="disc-sec-title">模拟的外部能力 <span>${sims.length}</span></h3>
+          <div class="disc-cards">
+            ${sims.map((s) => `
+              <div class="disc-row">
+                <strong class="disc-item">${annotate(s.item)}</strong>
+                <p class="disc-note">${annotate(s.note)}</p>
+              </div>
+            `).join("")}
+          </div>
+        </section>
+      `);
     }
-    document.getElementById("disclosureList").innerHTML = list.join("");
 
-    const perms = IR.meta?.permissions || [];
-    document.getElementById("permTags").innerHTML = perms.map((p) => `<span class="tag">${esc(p)}</span>`).join("");
+    if (omits.length) {
+      const renderOmitRow = (o) => `
+        <div class="disc-omit-row">
+          <span class="disc-omit-item">${annotate(o.item)}</span>
+          ${norm(o.where_documented) ? `<span class="disc-omit-where">见：${annotate(o.where_documented)}</span>` : ""}
+        </div>`;
+      const visible = omits.slice(0, 6);
+      const rest = omits.slice(6);
+      parts.push(`
+        <section class="disc-sec">
+          <h3 class="disc-sec-title">未单独演示的分支（原文已收录） <span>${omits.length}</span></h3>
+          <div class="disc-omit-list">${visible.map(renderOmitRow).join("")}</div>
+          ${rest.length ? `<details class="disc-more"><summary>展开其余 ${rest.length} 项未演示分支</summary><div class="disc-omit-list">${rest.map(renderOmitRow).join("")}</div></details>` : ""}
+        </section>
+      `);
+    }
 
+    parts.push(`
+      <details class="disc-meta">
+        <summary><span>实战状态与数据来源</span><em>${LIVE_CASE ? "已挂载实测" : "省 Token 模式"}</em></summary>
+        <div class="disc-meta-body">
+          <p><strong>实战状态：</strong>${esc(statusLine)}</p>
+          ${disc.imported_from ? `<p><strong>来源说明（${esc(disc.imported_from.source || "导入")}）：</strong>${annotate(disc.imported_from.note || "")}</p>` : ""}
+        </div>
+      </details>
+    `);
+
+    document.getElementById("disclosureList").innerHTML = parts.join("");
+
+    // Permissions mapped to external setup tier
+    const perms = [...new Set((IR.meta?.permissions || []).map(norm).filter(Boolean))];
+    const setupTier = IR.verdict?.setup?.tier || "";
+    const setupCap = pick(SETUP_CAPTION, setupTier);
+    const setupLinkEl = document.getElementById("permSetupLink");
+    if (setupLinkEl) {
+      setupLinkEl.innerHTML = setupCap
+        ? `<span class="tag tag-accent" tabindex="0" data-tip-title="外部运行门槛 · ${esc(setupCap)}" data-tip-tag="与左侧权限对应" data-tip="${esc(pick(SETUP_DESC, setupTier) || "")}">归档门槛：${esc(setupCap)}</span>`
+        : "";
+    }
+    const permHost = document.getElementById("permTags");
+    if (permHost) {
+      permHost.innerHTML = perms.length
+        ? perms.map((p) => permTagHtml(p)).join("")
+        : `<span class="tag">无特殊权限声明（仅读取本技能说明）</span>`;
+    }
+
+    // Compact file anatomy (role summary + top 10 files + collapsible rest)
     const files = IR.audit?.files || [];
     const totalTok = files.reduce((a, f) => a + (f.tokens || 0), 0) || 1;
-    document.getElementById("anatomyList").innerHTML = files
-      .map((f) => {
-        const pct = Math.min(100, Math.round(((f.tokens || 0) / totalTok) * 100));
-        return `
-          <div>
-            <div style="display:flex;justify-content:space-between;font-size:12px;gap:8px;">
-              <span class="mono">${esc(f.path)}</span>
-              <span style="color:var(--ink-3);">${esc(f.role)} · ${esc(f.tokens)} tok (${pct}%)</span>
-            </div>
-            <div class="token-bar-bg"><div class="token-bar-fill" style="width:${Math.max(4, pct)}%"></div></div>
+    const roleNames = { entry: "入口", reference: "参考文档", script: "脚本", asset: "素材", template: "模板" };
+    const roleCounts = new Map();
+    files.forEach((f) => {
+      const r = norm(f.role) || "other";
+      roleCounts.set(r, (roleCounts.get(r) || 0) + 1);
+    });
+    const sumEl = document.getElementById("anatomySummary");
+    if (sumEl) {
+      const roleStr = [...roleCounts.entries()].map(([k, v]) => `${roleNames[k] || k} ${v}`).join(" · ");
+      sumEl.innerHTML = `<span>共 <strong>${files.length}</strong> 个文件${roleStr ? `（${esc(roleStr)}）` : ""}</span><span class="mono">合计 ${fmtTok(totalTok)} tok</span>`;
+    }
+    const sortedFiles = [...files].sort((a, b) => ((a.role === "entry" ? 0 : 1) - (b.role === "entry" ? 0 : 1)) || ((b.tokens || 0) - (a.tokens || 0)));
+    const fileRow = (f) => {
+      const pct = Math.min(100, Math.round(((f.tokens || 0) / totalTok) * 100));
+      return `
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;gap:8px;">
+            <span class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(f.path)}</span>
+            <span style="color:var(--ink-3);white-space:nowrap;">${esc(roleNames[f.role] || f.role)} · ${fmtTok(f.tokens || 0)} tok (${pct}%)</span>
           </div>
-        `;
-      })
-      .join("");
+          <div class="token-bar-bg"><div class="token-bar-fill" style="width:${Math.max(3, pct)}%"></div></div>
+        </div>`;
+    };
+    const topFiles = sortedFiles.slice(0, 10);
+    const moreFiles = sortedFiles.slice(10, 50);
+    const hiddenRest = Math.max(0, sortedFiles.length - 50);
+    document.getElementById("anatomyList").innerHTML =
+      topFiles.map(fileRow).join("") +
+      (moreFiles.length
+        ? `<details class="disc-more"><summary>展开其余 ${sortedFiles.length - topFiles.length} 个文件（按阅读量排序）</summary><div class="anatomy-list">${moreFiles.map(fileRow).join("")}${hiddenRest ? `<p class="disc-note">其余 ${hiddenRest} 个低占比素材或小文件已省略渲染以保持流畅。</p>` : ""}</div></details>`
+        : "");
   }
 
   // ---- Event Wiring ----
@@ -2509,6 +2691,13 @@
     document.getElementById("glossaryBtn")?.addEventListener("click", openGlossary);
     document.getElementById("glossaryClose")?.addEventListener("click", closeDrawer);
     document.getElementById("drawerBackdrop").addEventListener("click", closeDrawer);
+    document.getElementById("glossaryTabs")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-gl-filter]");
+      if (!btn) return;
+      GLOSSARY_FILTER = btn.dataset.glFilter || "all";
+      paintGlossaryList();
+    });
+    initRichTooltips();
 
     document.body.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-copy]");
@@ -2601,6 +2790,83 @@
     document.addEventListener("toggle", schedule, true);
     schedule();
     notifyParent({ __paintReady: true, tab: state.tab });
+  }
+
+  function initRichTooltips() {
+    if (!document.body || document.getElementById("psTip")) return;
+    const tip = document.createElement("div");
+    tip.id = "psTip";
+    tip.className = "ps-tip";
+    tip.setAttribute("role", "tooltip");
+    tip.hidden = true;
+    document.body.appendChild(tip);
+
+    let activeEl = null;
+    const SEL = "[data-tip], .tag[title], .env-switch[title], .sc-pill[title]";
+
+    function hideTip() {
+      if (activeEl && activeEl.dataset.origTitle) {
+        activeEl.setAttribute("title", activeEl.dataset.origTitle);
+        delete activeEl.dataset.origTitle;
+      }
+      activeEl = null;
+      tip.hidden = true;
+      tip.classList.remove("is-show", "is-below");
+    }
+
+    function showTip(el) {
+      if (!el) return;
+      const body = el.getAttribute("data-tip") || el.getAttribute("title") || el.dataset.origTitle || "";
+      if (!body.trim()) return;
+      if (activeEl && activeEl !== el) hideTip();
+      activeEl = el;
+      if (el.hasAttribute("title")) {
+        el.dataset.origTitle = el.getAttribute("title") || "";
+        el.removeAttribute("title");
+      }
+      const title = el.getAttribute("data-tip-title") || "";
+      const tag = el.getAttribute("data-tip-tag") || "";
+      tip.innerHTML =
+        (title || tag
+          ? `<div class="ps-tip-head">${title ? `<strong>${esc(title)}</strong>` : ""}${tag ? `<span class="ps-tip-tag">${esc(tag)}</span>` : ""}</div>`
+          : "") +
+        `<div class="ps-tip-body">${esc(body).replace(/\n/g, "<br>")}</div><i class="ps-tip-arrow" aria-hidden="true"></i>`;
+      tip.hidden = false;
+      tip.classList.remove("is-below");
+      const r = el.getBoundingClientRect();
+      const tw = tip.offsetWidth;
+      const th = tip.offsetHeight;
+      const vw = window.innerWidth || 1280;
+      const gap = 10;
+      const below = r.top < th + gap + 12;
+      const top = below ? r.bottom + gap : r.top - th - gap;
+      const cx = r.left + r.width / 2;
+      const left = Math.max(12, Math.min(vw - tw - 12, cx - tw / 2));
+      const arrowX = Math.max(14, Math.min(tw - 14, cx - left));
+      tip.classList.toggle("is-below", below);
+      tip.style.left = `${Math.round(left)}px`;
+      tip.style.top = `${Math.round(Math.max(8, top))}px`;
+      tip.style.setProperty("--tip-arrow-x", `${Math.round(arrowX)}px`);
+      tip.classList.add("is-show");
+    }
+
+    document.addEventListener("pointerover", (e) => {
+      const t = e.target.closest ? e.target.closest(SEL) : null;
+      if (t) showTip(t);
+    });
+    document.addEventListener("pointerout", (e) => {
+      if (!activeEl) return;
+      if (!e.relatedTarget || !activeEl.contains(e.relatedTarget)) hideTip();
+    });
+    document.addEventListener("focusin", (e) => {
+      const t = e.target.closest ? e.target.closest(SEL) : null;
+      if (t) showTip(t);
+    });
+    document.addEventListener("focusout", (e) => {
+      if (activeEl && e.target === activeEl) hideTip();
+    });
+    window.addEventListener("scroll", hideTip, true);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideTip(); });
   }
 
   function renderCompactInlineRules() {

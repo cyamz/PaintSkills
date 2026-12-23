@@ -528,7 +528,9 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
   // Runs with or without a glossary: an empty glossary must not hide unexplained jargon.
   const prose = collectProse({ overview: ir.overview, catalog: ir.catalog, disclosure: ir.disclosure }).join("\n");
   const explained = new Set(glossary.map((g) => String(g.term || "").toLowerCase()));
-  const builtin = new Set(BUILTIN_GLOSSARY.map((g) => String(g.term || "").toLowerCase()));
+  const builtin = new Set(
+    BUILTIN_GLOSSARY.flatMap((g) => [String(g.term || "").toLowerCase(), ...(Array.isArray(g.aliases) ? g.aliases.map((a) => String(a || "").toLowerCase()) : [])]).filter(Boolean),
+  );
   for (const term of EXTRA_JARGON) {
     if (termUsedIn(prose, term) && !explained.has(term.toLowerCase()) && !builtin.has(term.toLowerCase())) {
       warn("G1", "$.glossary", `Jargon "${term}" is used but not explained in glossary`);
@@ -740,7 +742,7 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
   ];
   const explainedTerms = new Set([
     ...glossary.map((g) => String(g.term || "").toLowerCase()),
-    ...BUILTIN_GLOSSARY.map((g) => String(g.term || "").toLowerCase()),
+    ...BUILTIN_GLOSSARY.flatMap((g) => [String(g.term || "").toLowerCase(), ...(Array.isArray(g.aliases) ? g.aliases.map((a) => String(a || "").toLowerCase()) : [])]).filter(Boolean),
   ]);
   for (const { path, text } of readerProse) {
     const run = String(text).match(ENGLISH_RUN);

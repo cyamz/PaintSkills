@@ -467,13 +467,14 @@ export async function buildSkillHtml({
 
   const displayName = ir.meta?.name || ir.meta?.slug || "Skill Guide";
   const title = `${displayName} · PaintSkills 交互式说明书`;
+  const compactBundle = (s) => s.replace(/^[ \t]+/gm, "").replace(/\n{2,}/g, "\n");
   const finalHtml = shellHtml
     .replace("{{THEME}}", escapeHtml(theme))
     .replace("{{HOME_HREF}}", escapeHtml(homeHref))
     .replace("{{TITLE}}", escapeHtml(title))
-    .replace("{{CSS}}", () => [themesCss, extraCss].filter(Boolean).join("\n\n"))
+    .replace("{{CSS}}", () => compactBundle([themesCss, extraCss].filter(Boolean).join("\n\n")))
     .replace("{{DATA_JSON}}", () => safeJsonForScript(payload))
-    .replace("{{JS}}", () => [sandboxJs, animatorJs, ...moduleScripts, appJs].join("\n\n"));
+    .replace("{{JS}}", () => compactBundle([sandboxJs, animatorJs, ...moduleScripts, appJs].join("\n\n")));
 
   await mkdir(outDir, { recursive: true });
 
