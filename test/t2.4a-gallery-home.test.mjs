@@ -79,7 +79,11 @@ async function runPage(html, { narrow = false, stored = {} } = {}) {
     },
     addEventListener(type, fn) { (doc.listeners[type] ||= []).push(fn); },
   };
-  for (const id of ["ghList", "ghSearch", "ghCount", "ghApp", "ghNavToggle", "ghArchCur", "ghTopoCur", "ghArchPanel", "ghTopoPanel"]) byId[id] = el({ id });
+  for (const id of ["ghList", "ghSearch", "ghCount", "ghApp", "ghNavToggle", "ghStarSelect", "ghArchSelect", "ghTopoSelect", "ghSortSelect", "ghResetBtn"]) byId[id] = el({ id });
+  byId.ghStarSelect.value = "0";
+  byId.ghArchSelect.value = "all";
+  byId.ghTopoSelect.value = "all";
+  byId.ghSortSelect.value = "default";
   byId.ghApp.classList.add("gh-app");
   byId.ghSearch.focus = () => { byId.ghSearch.focused = true; byId.ghSearch.focusedTimes = (byId.ghSearch.focusedTimes || 0) + 1; };
   // The page's real buttons (directory, pills, views, themes) become stubs carrying their attributes.
@@ -261,10 +265,9 @@ test("page: the directory lists only categories that have skills and is left out
   const bareMarkup = markupOf(bare);
   assert.ok(!bareMarkup.includes('class="gh-side"') && !bareMarkup.includes("ghNavToggle") && bareMarkup.includes("gh-no-nav"), "no category, no directory and nothing to fold");
   assert.ok(!bareMarkup.includes("gh-featured") && !bareMarkup.includes("ghFeatTitle"), "nothing to show, no featured section");
-  assert.ok(!bareMarkup.includes("ghArchToggle"), "no archetype anywhere, no archetype filter");
-  assert.ok(bareMarkup.includes('<h2 class="gh-sec" id="ghIdxTitle"><span class="gh-sec-no" aria-hidden="true">01</span>全部技能</h2>'), "the index is section 01 then");
+  assert.ok(!bareMarkup.includes("ghArchSelect"), "no archetype anywhere, no archetype select");
   assert.ok(bareMarkup.includes("<dd>2</dd>") && bareMarkup.includes("<dd>0</dd>"), "stats: 2 skills, 0 with cases");
-  assert.ok(!bareMarkup.includes("ghTopoToggle") && !bareMarkup.includes("data-gh-topo"), "one topology is no choice: no topology filter");
+  assert.ok(!bareMarkup.includes("ghTopoSelect") && !bareMarkup.includes("data-gh-topo-select"), "one topology is no choice: no topology filter");
 
   const mixed = [
     entry({ id: "cover", name: "Cover", category: "web", archetype: "tool_bridge", heroSrc: "./cover/assets/h.png", hasLiveCase: true, caseCount: 2 }),
@@ -277,15 +280,16 @@ test("page: the directory lists only categories that have skills and is left out
   assert.ok(nav.includes('data-gh-cat="all" aria-pressed="true">全部技能<span class="gh-n">4</span>') && nav.includes('data-gh-cat="web" aria-pressed="false">网页落地页<span class="gh-n">2</span>') && nav.includes('data-gh-cat="taste" aria-pressed="false">品味与原则<span class="gh-n">1</span>'), "全部技能 + the categories that have skills, with counts");
   assert.ok(!nav.includes('data-gh-cat="brand"') && !nav.includes("品牌 Logo"), "a category without skills is not listed");
   assert.ok(html.includes('id="ghNavToggle" data-gh-nav-toggle aria-expanded="true"'), "the fold button names its state");
-  assert.ok(html.includes('<section class="gh-featured" aria-labelledby="ghFeatTitle">') && html.includes('<div class="gh-feat-grid" data-n="2">'), "two skills have something real to show");
-  assert.equal((html.match(/<a class="gh-feat" /g) || []).length, 2);
-  assert.ok(html.includes('<a class="gh-feat" href="./cover/index.html">') && html.includes('<a class="gh-feat" href="./pal/index.html">') && !html.includes('<a class="gh-feat" href="./v10/index.html">'), "featured cards open the skill's page; the v1.0 skill is not among them");
-  assert.ok(html.includes('<h2 class="gh-sec" id="ghIdxTitle"><span class="gh-sec-no" aria-hidden="true">02</span>全部技能</h2>'), "with a featured section the index is 02");
+  assert.ok(!markupOf(html).includes("gh-featured") && !markupOf(html).includes("ghFeatTitle"), "featured section is omitted by default");
+  const htmlFeat = renderGalleryHome({ entries: mixed, title: "P", themesCss: "", wire, presetsById: { pal: { kind: "theme_swatches", items: [{ name: "纸", swatches: ["#FFF"] }] } }, showFeatured: true });
+  assert.ok(htmlFeat.includes('<section class="gh-featured" aria-labelledby="ghFeatTitle">') && htmlFeat.includes('<div class="gh-feat-grid" data-n="2">'), "opt-in showFeatured renders the two qualifying skills");
+  assert.equal((htmlFeat.match(/<a class="gh-feat" /g) || []).length, 2);
+  assert.ok(htmlFeat.includes('<a class="gh-feat" href="./cover/index.html">') && htmlFeat.includes('<a class="gh-feat" href="./pal/index.html">') && !htmlFeat.includes('<a class="gh-feat" href="./v10/index.html">'), "featured cards open the skill's page; the v1.0 skill is not among them");
   assert.ok(html.includes('data-gh-has="case" aria-pressed="false">含真实实战<span class="gh-n">1</span>') && html.includes('data-gh-has="presets" aria-pressed="false">含模板图鉴<span class="gh-n">1</span>'), "reader filters carry their counts");
   assert.ok(!html.includes('data-gh-has="zero"') && !html.includes("零外部依赖"), "a reader filter that would show nothing is not offered");
   assert.ok(!bareMarkup.includes('aria-label="筛选"') && !bareMarkup.includes("data-gh-has"), "no reader filter qualifies, no filter group at all");
-  assert.ok(html.includes('data-gh-arch="tool_bridge" aria-pressed="false">工具流桥接<span class="gh-n">1</span>') && html.includes('data-gh-arch="template_pack"') && !html.includes('data-gh-arch="facilitator"'), "the archetype panel lists what is there");
-  assert.ok(html.includes('data-gh-topo="loop" aria-pressed="false">Loop 乒乓循环<span class="gh-n">1</span>'), "topologies, the old home's filter, now a secondary one");
+  assert.ok(html.includes('id="ghArchSelect"') && html.includes('<option value="tool_bridge">工具流桥接 (1)</option>') && html.includes('<option value="template_pack">多模板库 (1)</option>') && !html.includes('value="facilitator"'), "the archetype select lists what is there");
+  assert.ok(html.includes('id="ghTopoSelect"') && html.includes('<option value="loop">Loop 乒乓循环 (1)</option>'), "topologies select lists present topologies");
   assert.ok(html.includes("<dd>4</dd>") && html.includes("<dd>1</dd>") && html.includes("<dd>2</dd>"), "stats 4 / 1 / 1 / 2");
 });
 
@@ -332,30 +336,23 @@ test("page script: rows carry the deep links, chips follow the data, filters, se
   assert.equal(rows(), 1, "含真实实战 on its own");
   p.click(pill("data-gh-has", "zero"));
   assert.equal(rows(), 1, "zero dependencies: Full");
-  p.click(pill("data-gh-arch", "template_pack"));
+  p.byId.ghArchSelect.value = "template_pack";
+  p.byId.ghArchSelect.fire("change");
   assert.equal(rows(), 0);
-  assert.equal(p.byId.ghArchCur.textContent, "多模板库", "the panel's button names the filter even while the panel is closed");
-  p.click(pill("data-gh-topo", "pipeline"));
+  assert.equal(p.byId.ghArchSelect.value, "template_pack", "the archetype select holds the active filter");
+  p.byId.ghTopoSelect.value = "pipeline";
+  p.byId.ghTopoSelect.fire("change");
   p.click(pill("data-gh-has", "all"));
   assert.equal(rows(), 1, "archetype × topology: Tab");
-  assert.equal(p.byId.ghTopoCur.textContent, "Pipeline 流水线");
+  assert.equal(p.byId.ghTopoSelect.value, "pipeline");
   p.click(null, { wanted: null });
   p.click(pill("data-gh-view", "cards"));
   assert.equal(p.list.classList.contains("gh-as-cards"), true);
   assert.equal(p.list.innerHTML.split('<li class="gh-card"').length - 1, 1, "the card view shows the same selection");
   p.click(pill("data-gh-view", "list"));
-  p.click(pill("data-gh-arch", "all"));
-
-  // Panels open and close through their toggle; closing keeps the filter.
-  const toggle = p.made.find((e) => e.hasAttribute("data-gh-panel") && e.getAttribute("aria-controls") === "ghArchPanel");
-  assert.equal(toggle.getAttribute("aria-expanded"), "false");
-  p.click(toggle);
-  assert.equal(toggle.getAttribute("aria-expanded"), "true");
-  assert.equal(p.byId.ghArchPanel.hidden, false);
-  p.click(toggle);
-  assert.equal(toggle.getAttribute("aria-expanded"), "false");
-  assert.equal(p.byId.ghArchPanel.hidden, true);
-  assert.equal(rows(), 1, "closing the panel changes nothing");
+  p.byId.ghArchSelect.value = "all";
+  p.byId.ghArchSelect.fire("change");
+  assert.equal(rows(), 1, "resetting archetype leaves topology filter active");
 
   // Search is debounced and matches names, leads, labels and tags; terms are ANDed; Esc clears.
   p.search.value = "  海报 ";
@@ -363,7 +360,8 @@ test("page script: rows carry the deep links, chips follow the data, filters, se
   assert.equal(rows(), 1, "not before the debounce");
   await sleep(130);
   assert.equal(rows(), 0, "Full has the tag, but the pipeline filter still applies");
-  p.click(pill("data-gh-topo", "all"));
+  p.byId.ghTopoSelect.value = "all";
+  p.byId.ghTopoSelect.fire("change");
   assert.equal(rows(), 1, "the tag 海报 finds Full");
   // The word is not on the row (it is a tag), so the row says where it matched.
   assert.ok(rowOf("Full").includes('<p class="gh-why"><span class="gh-sr-only">匹配：</span>标签「海报」</p>'), "a hit on a hidden field names the field");
@@ -405,7 +403,8 @@ test("page script: rows carry the deep links, chips follow the data, filters, se
   p.search.value = "zzzz";
   p.search.fire("input");
   await sleep(130);
-  p.click(pill("data-gh-arch", "template_pack"));
+  p.byId.ghArchSelect.value = "template_pack";
+  p.byId.ghArchSelect.fire("change");
   assert.equal(rows(), 0, "search and archetype together");
   p.click(null);
   assert.equal(rows(), 0, "a click nowhere does nothing");
@@ -413,10 +412,10 @@ test("page script: rows carry the deep links, chips follow the data, filters, se
   p.click(clear);
   assert.equal(rows(), 4, "clear resets search, category, reader filter, archetype and topology");
   assert.equal(p.search.value, "");
-  assert.equal(pill("data-gh-arch", "template_pack").getAttribute("aria-pressed"), "false");
+  assert.equal(p.byId.ghArchSelect.value, "all");
 
   // Clicking a row's own surface opens the skill; a link inside it keeps its own target.
-  const onRow = { closest: (sel) => (sel.includes("[data-gh-href]") ? { getAttribute: () => "./full/index.html" } : null) };
+  const onRow = { closest: (sel) => (sel.includes("[data-gh-href]") ? { getAttribute: (k) => (k === "data-gh-href" ? "./full/index.html" : null) } : null) };
   p.doc.listeners.click.forEach((fn) => fn({ button: 0, target: onRow }));
   assert.equal(p.win.location.href, "./full/index.html", "the row's blank surface opens the skill");
   for (const ev of [{ ctrlKey: true }, { button: 1 }, { defaultPrevented: true }]) {
@@ -427,7 +426,7 @@ test("page script: rows carry the deep links, chips follow the data, filters, se
   p.win.getSelection = () => "selected text";
   p.doc.listeners.click.forEach((fn) => fn({ button: 0, target: onRow }));
   assert.equal(p.win.location.href, "", "selecting text is not a click on the row");
-  const onLink = { closest: (sel) => (sel === "a, button, input, label" ? {} : null) };
+  const onLink = { closest: (sel) => (sel.startsWith("a, button") ? {} : null) };
   p.doc.listeners.click.forEach((fn) => fn({ button: 0, target: onLink }));
   assert.equal(p.win.location.href, "", "a link inside the row keeps its own target");
 });
@@ -580,11 +579,14 @@ test("buildGallery with the two fixtures: a cover, presets, categories and the d
     assert.equal(byId.lean.name, "只读评审演示");
     const html = await readFile(res.indexPath, "utf-8");
     assert.ok(html.includes("<title>我的技能图鉴 Gallery — 开源 Agent Skills 可视化说明书画廊</title>") && html.includes("<strong>我的技能图鉴</strong>") && html.includes('<h1>我的技能图鉴 · Agent Skills 可视化说明书画廊</h1>'));
-    assert.equal((html.match(/<a class="gh-feat" /g) || []).length, 1, "one skill has something real to show");
-    assert.ok(html.includes('<a class="gh-feat" href="./with-hero/index.html">') && html.includes('<img src="./with-hero/assets/hero.png"'));
+    assert.ok(!markupOf(html).includes("gh-featured"), "featured strip omitted by default");
+    const htmlWithFeat = await buildGallery(join(tmp, "skills"), join(tmp, "site-feat"), { title: "我的技能图鉴", showFeatured: true });
+    const featText = await readFile(htmlWithFeat.indexPath, "utf-8");
+    assert.equal((featText.match(/<a class="gh-feat" /g) || []).length, 1, "opt-in showFeatured renders one qualifying skill");
+    assert.ok(featText.includes('<a class="gh-feat" href="./with-hero/index.html">') && featText.includes('<img src="./with-hero/assets/hero.png"'));
     assert.ok(html.includes('data-gh-has="zero" aria-pressed="false">零外部依赖<span class="gh-n">1</span>'), "the lean skill answers 零外部依赖");
     assert.ok(html.includes('data-gh-cat="critique"') && html.includes("评审重构"), "its category is in the directory");
-    assert.ok(html.includes('data-gh-arch="audit_critique"') && html.includes("评审诊断"), "and its archetype in the panel");
+    assert.ok(html.includes('id="ghArchSelect"') && html.includes('value="audit_critique"') && html.includes("评审诊断"), "and its archetype in the select");
     const p = await runPage(html);
     assert.ok(p.list.innerHTML.includes('<a class="gh-chip" href="./with-hero/index.html#tab=case">含 2 个实战</a>'), "the cover skill's case chip leads to the case tab");
     assert.ok(p.list.innerHTML.includes('<a class="gh-chip" href="./with-hero/index.html#tab=presets">2 套模板</a>'), "its presets chip to the presets tab (no standalone page at 2 items)");

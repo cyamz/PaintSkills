@@ -5,11 +5,12 @@
 // The four themes' tokens and base rules come from renderer/themes.css, read as text at build
 // time; every selector written here carries the gh- prefix and uses those tokens only.
 import { readFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+void HERE;
 
 // ---- labels (one source of truth: the page gets them as a JSON literal) ----
 export const THEME_KEY = "paintskills_theme";
@@ -39,9 +40,25 @@ export const SETUP_LABEL = { zero_dep: "零依赖", local_script: "需脚本", s
 export const TOKEN_LABEL = { light: "轻", medium: "中", heavy: "重" };
 export const RIGOR_LABEL = { principles_only: "仅原则", structured_rules: "硬规则", script_checked: "机检脚本", verified_loop: "自检闭环" };
 export const SETUP_RANK = { zero_dep: 0, local_script: 1, script_or_browser: 2, external_service: 3 };
-export const SORT_LABEL = { default: "默认", tokensAsc: "Token 轻→重", tokensDesc: "Token 重→轻", rulesDesc: "规则多→少", zeroFirst: "零依赖优先" };
+export const SORT_LABEL = {
+  default: "默认排序",
+  starsDesc: "Stars 高→低",
+  starsAsc: "Stars 低→高",
+  installsDesc: "安装量 高→低",
+  tokensAsc: "Token 轻→重",
+  tokensDesc: "Token 重→轻",
+  rulesDesc: "规则多→少",
+  zeroFirst: "零依赖优先",
+};
 // Rank of each token tier on the three-step meter.
 export const TOKEN_RANK = { light: 1, medium: 2, heavy: 3 };
+
+const STAR_THRESHOLDS = [
+  { min: 10000, label: "★ 10k+" },
+  { min: 1000, label: "★ 1k+" },
+  { min: 100, label: "★ 100+" },
+  { min: 10, label: "★ 10+" },
+];
 
 const HEX = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const str = (v) => (typeof v === "string" ? v.trim() : "");
@@ -97,7 +114,7 @@ export async function loadWireframes(rendererDir) {
   }
 }
 
-// ---- featured cards ----
+// ---- featured cards (opt-in via showFeatured: true; omitted by default) ----
 
 // The neutral picture that sits behind a cover and stays when the cover is transparent or fails.
 // One plain string with no quotes but double ones: the page script embeds it too.
@@ -114,8 +131,6 @@ function neutralFrame(cls) {
   return FRAME.replace('class="gh-frame"', `class="${cls}"`);
 }
 
-// Two palettes side by side, each a stack of its colour bands: on a card barely 240px wide a
-// third column would leave no room for the palette's name.
 function paletteBoard(items) {
   const cols = items.slice(0, 2).map((item) => {
     const hex = list(item && item.swatches).map((h) => h.trim()).filter((h) => HEX.test(h)).slice(0, 5);
@@ -134,7 +149,6 @@ function wireTiles(items, wire) {
     : "";
 }
 
-// Four commands in a 2 × 2 grid: a third row would not fit the card's 16:9 frame.
 function commandTiles(items) {
   const tiles = items.slice(0, 8).map((item) => {
     const cmd = str(item && item.command);
@@ -143,20 +157,15 @@ function commandTiles(items) {
   return tiles.length ? `<div class="gh-cmds" aria-hidden="true">${tiles.map((t) => `<span class="gh-cmd"><code>${esc(t.cmd)}</code><em>${esc(t.name)}</em></span>`).join("")}</div>` : "";
 }
 
-// An inline image, or a path under the gallery: one folder per segment, never up a level. This is the
-// builder's rule (safeHeroSrc) applied to its output, so the two ends refuse the same addresses.
 function underGallery(u) {
   if (/^data:image\//i.test(u)) return true;
   return /^\.\/[^\s:]+$/.test(u) && !u.split("/").slice(1).some((p) => !p || p === "..");
 }
 
-// A cover address is only ever what safeHeroSrc produced. It is checked again here, so that a page
-// assembled from hand-edited entries cannot turn one into an image source.
 function isCoverSrc(u) {
   return typeof u === "string" && u.length > 0 && u.length <= 2000 && !/[\u0000-\u001f\u007f"<>`]/.test(u) && underGallery(u);
 }
 
-// The visual of a featured card: "" when the skill has nothing real to show (never card.svg).
 export function featuredArt(entry, presets, wire) {
   if (isCoverSrc(entry.heroSrc)) {
     return neutralFrame("gh-frame") + `<img src="${esc(entry.heroSrc)}" alt="${esc(str(entry.name))} 实战案例封面" loading="lazy" decoding="async">`;
@@ -169,7 +178,6 @@ export function featuredArt(entry, presets, wire) {
   return "";
 }
 
-// Covers first, then catalogue order. At most `max`; fewer qualify, fewer are shown.
 export function pickFeatured(entries, presetsById, wire, max = 4) {
   return entries
     .map((entry) => ({ entry, art: featuredArt(entry, presetsById && presetsById[entry.id], wire) }))
@@ -264,6 +272,9 @@ export function topologyCounts(entries) {
 const hasCases = (e) => Boolean(e.hasLiveCase) && Number(e.caseCount) > 0;
 const hasPresets = (e) => Number(e.presetCount) > 0;
 const isZeroDep = (e) => e.verdict?.setup === "zero_dep";
+const isManualEntry = (e) => e && e.hasManual !== false;
+const hasStars = (e) => typeof e?.stars === "number" && Number.isFinite(e.stars) && e.stars > 0;
+const hasInstalls = (e) => typeof e?.installs === "number" && Number.isFinite(e.installs) && e.installs > 0;
 
 export function statsOf(entries) {
   return {
@@ -282,7 +293,6 @@ const LOGO_SVG = `<svg width="17" height="17" viewBox="0 0 18 18" fill="none" ar
             <rect x="2" y="10" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.6" />
             <circle cx="13" cy="13" r="3" fill="currentColor" />
           </svg>`;
-// The dots name the themes by their own accent colour, as the theme switcher on the detail pages does.
 const THEME_DOT = { paper: "#8A2E1F", archify: "#38BDF8", blueprint: "#64FFDA", swiss: "#EA580C" };
 const THEME_NAME = { paper: "暖纸期刊", archify: "深空夜航", blueprint: "工程蓝图", swiss: "瑞士极简" };
 
@@ -291,7 +301,6 @@ const CSS = String.raw`
 .gh-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .gh-skip { position: absolute; left: 12px; top: -48px; z-index: 60; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--ink-1); color: var(--bg-surface); font-size: 12.5px; font-weight: 600; }
 .gh-skip:focus { top: 8px; }
-/* A short gallery still ends with its footer at the foot of the window. */
 body.gh { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
 :where(.gh) a { color: inherit; text-decoration: none; }
 
@@ -313,10 +322,10 @@ body.gh { display: flex; flex-direction: column; min-height: 100vh; min-height: 
 .gh-theme.is-on { background: var(--ink-1); color: var(--bg-surface); }
 .gh-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 
-.gh-app { flex: 1 0 auto; box-sizing: border-box; max-width: 1420px; margin: 0 auto; padding: 20px 20px 44px; display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 28px; align-items: start; background-image: var(--grid-bg); background-size: var(--grid-size); }
+.gh-app { flex: 1 0 auto; box-sizing: border-box; max-width: 1420px; width: 100%; margin: 0 auto; padding: 16px 20px 44px; display: grid; grid-template-columns: 212px minmax(0, 1fr); gap: 24px; align-items: start; background-image: var(--grid-bg); background-size: var(--grid-size); }
 .gh-app.is-nav-collapsed, .gh-app.gh-no-nav { grid-template-columns: minmax(0, 1fr); }
 .gh-app.is-nav-collapsed .gh-side { display: none; }
-.gh-side { position: sticky; top: 70px; max-height: calc(100vh - 90px); overflow: auto; }
+.gh-side { position: sticky; top: 68px; max-height: calc(100vh - 86px); overflow: auto; }
 .gh-side-in { padding: 10px; border: var(--border-w) solid var(--border); border-radius: var(--radius-card); background: var(--bg-surface); box-shadow: var(--shadow-card); }
 .gh-side-head { padding: 2px 8px 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: var(--ink-2); }
 .gh-nav { display: flex; flex-direction: column; gap: 2px; }
@@ -324,32 +333,30 @@ body.gh { display: flex; flex-direction: column; min-height: 100vh; min-height: 
 .gh-nav-item:not(.is-on):hover { background: var(--bg-subtle); color: var(--ink-1); }
 .gh-nav-item.is-on { background: var(--ink-1); color: var(--bg-surface); }
 .gh-n { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; font-size: 11px; color: var(--ink-3); }
-.gh-nav-item.is-on .gh-n, .gh-pill.is-on .gh-n, .gh-btn.is-on .gh-n { color: inherit; opacity: 0.85; }
+.gh-nav-item.is-on .gh-n, .gh-pill.is-on .gh-n, .gh-btn.is-on .gh-n, .gh-domain-btn.is-on .gh-n { color: inherit; opacity: 0.85; }
 
-.gh-main { min-width: 0; display: flex; flex-direction: column; gap: 22px; }
-.gh-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 28px; align-items: end; padding: 18px 20px; border: var(--border-w) solid var(--border); border-radius: var(--radius-card); background: var(--bg-surface); box-shadow: var(--shadow-card); }
-.gh-hero h1 { font-size: 24px; line-height: 1.25; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
-.gh-hero p { max-width: 62ch; color: var(--ink-2); }
-.gh-stats { display: grid; grid-template-columns: repeat(4, minmax(72px, auto)); }
-.gh-stat { padding: 0 16px; border-left: 1px solid var(--border); }
-.gh-stat:first-child { padding-left: 0; border-left: 0; }
-.gh-stat:last-child { padding-right: 0; }
-.gh-stat dt { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; }
-.gh-stat dd { font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.gh-main { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 
-.gh-domains { display: grid; gap: 8px; padding: 12px 16px; border: var(--border-w) solid var(--border); border-radius: var(--radius-card); background: var(--bg-surface); box-shadow: var(--shadow-card); }
-.gh-domain-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.gh-domain-head { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: var(--ink-2); margin-right: 4px; }
-.gh-domain-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: var(--border-w) solid var(--border); border-radius: var(--radius-sm); background: var(--bg-subtle); color: var(--ink-2); font-size: 12.5px; font-weight: 700; white-space: nowrap; transition: border-color 0.15s, background-color 0.15s, color 0.15s; }
+/* Streamlined borderless top strip (replaces stacked hero + domain boxes) */
+.gh-top { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 4px; }
+.gh-top-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; }
+.gh-top h1 { font-size: 19px; line-height: 1.3; font-weight: 800; letter-spacing: -0.02em; }
+.gh-stats { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.gh-stat { display: inline-flex; align-items: baseline; gap: 5px; }
+.gh-stat dt { font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
+.gh-stat dd { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 14px; font-weight: 800; color: var(--ink-1); font-variant-numeric: tabular-nums; }
+
+.gh-domain-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.gh-domain-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: var(--border-w) solid var(--border); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--ink-2); font-size: 12.5px; font-weight: 700; white-space: nowrap; transition: border-color 0.15s, background-color 0.15s, color 0.15s; }
 .gh-domain-btn:not(.is-on):hover { border-color: var(--accent-border); color: var(--ink-1); }
 .gh-domain-btn.is-on { background: var(--ink-1); border-color: var(--ink-1); color: var(--bg-surface); }
-.gh-domain-btn.is-on .gh-n { color: inherit; opacity: 0.85; }
-.gh-domain-btn.is-soon { border-style: dashed; opacity: 0.88; }
-.gh-domain-desc { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.gh-domain-btn.is-soon { border-style: dashed; opacity: 0.85; }
+.gh-domain-desc { font-size: 12px; color: var(--ink-2); line-height: 1.45; }
 
 .gh-sec { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
 .gh-sec-no { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-ink); font-family: "JetBrains Mono", monospace; font-size: 11.5px; font-weight: 700; display: grid; place-items: center; }
 
+/* Optional featured strip (only rendered when showFeatured: true) */
 .gh-featured { display: grid; gap: 12px; }
 .gh-feat-grid { display: grid; gap: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .gh-feat-grid[data-n="1"] { grid-template-columns: minmax(0, 380px); }
@@ -379,31 +386,46 @@ body.gh { display: flex; flex-direction: column; min-height: 100vh; min-height: 
 .gh-cmd code { padding: 0; border: 0; background: none; font-size: 11px; color: var(--accent-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gh-cmd em { font-style: normal; font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.gh-index { display: grid; gap: 12px; }
-.gh-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+/* Unified single Filter & Sort bar right above the list */
+.gh-index { display: grid; gap: 10px; }
+.gh-controls { display: grid; gap: 8px; padding: 10px 12px; border: var(--border-w) solid var(--border); border-radius: var(--radius-card); background: var(--bg-surface); box-shadow: var(--shadow-card); }
+.gh-controls-row { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+.gh-controls-row + .gh-controls-row { padding-top: 8px; border-top: 1px solid var(--border); }
 .gh-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.gh-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: var(--border-w) solid var(--border); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--ink-1); font-size: 12.5px; font-weight: 600; white-space: nowrap; transition: border-color 0.15s, background-color 0.15s, color 0.15s; }
+.gh-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: var(--border-w) solid var(--border); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--ink-1); font-size: 12px; font-weight: 600; white-space: nowrap; transition: border-color 0.15s, background-color 0.15s, color 0.15s; }
 .gh-btn:not(.is-on):hover { border-color: var(--accent-border); }
 .gh-btn.is-on { background: var(--ink-1); border-color: var(--ink-1); color: var(--bg-surface); }
-.gh-btn b { font-weight: 700; color: var(--accent-ink); }
-.gh-btn.is-on b { color: inherit; }
 .gh-views { display: flex; overflow: hidden; border: var(--border-w) solid var(--border); border-radius: var(--radius-sm); }
 .gh-views .gh-btn { border: 0; border-radius: 0; }
 .gh-views .gh-btn + .gh-btn { border-left: 1px solid var(--border); }
-.gh-filters { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
 .gh-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.gh-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: var(--border-w) solid var(--border); border-radius: var(--radius-sm); background: var(--bg-subtle); color: var(--ink-2); font-size: 12px; font-weight: 600; white-space: nowrap; transition: border-color 0.15s, background-color 0.15s, color 0.15s; }
+.gh-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: var(--border-w) solid var(--border); border-radius: var(--radius-sm); background: var(--bg-subtle); color: var(--ink-2); font-size: 12px; font-weight: 600; white-space: nowrap; transition: border-color 0.15s, background-color 0.15s, color 0.15s; }
 .gh-pill:not(.is-on):hover { border-color: var(--border-strong); color: var(--ink-1); }
 .gh-pill.is-on { background: var(--ink-1); border-color: var(--ink-1); color: var(--bg-surface); }
-.gh-panel { padding: 10px 12px; border: var(--border-w) solid var(--border); border-radius: var(--radius-card); background: var(--bg-surface); }
-.gh-count { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.gh-count { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.gh-selects { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
+.gh-sel-wrap { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); font-weight: 600; }
+.gh-sel { height: 28px; padding: 0 24px 0 9px; border: var(--border-w) solid var(--border); border-radius: var(--radius-sm); background: var(--bg-subtle); color: var(--ink-1); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; outline: none; transition: border-color 0.15s; }
+.gh-sel:hover, .gh-sel:focus { border-color: var(--accent-border); }
+.gh-reset-btn { color: var(--accent-ink); border-color: var(--accent-border); background: var(--accent-soft); }
+
+/* Skill identity, Stars, status badges & copy button */
+.gh-star { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-subtle); color: var(--warn, var(--accent-ink)); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gh-status { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: var(--radius-sm); font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+.gh-status-manual { background: var(--accent-soft); color: var(--accent-ink); border: 1px solid var(--accent-border); }
+.gh-status-cat { background: var(--bg-subtle); color: var(--ink-3); border: 1px solid var(--border); }
+.gh-slug { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+.gh-copy-btn { display: inline-flex; align-items: center; padding: 3px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-elevated); color: var(--ink-2); font-size: 11.5px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: border-color 0.15s, color 0.15s; }
+.gh-copy-btn:hover { border-color: var(--accent-border); color: var(--accent-ink); }
+.gh-copy-btn.is-done { border-color: var(--ok, var(--accent)); color: var(--ok, var(--accent-ink)); }
 
 .gh-list { list-style: none; overflow: hidden; border: var(--border-w) solid var(--border); border-radius: var(--radius-card); background: var(--bg-surface); box-shadow: var(--shadow-card); }
-.gh-row { display: grid; grid-template-columns: minmax(0, 1fr) max-content; grid-template-areas: "head end" "text text" "metrics metrics"; gap: 4px 14px; align-items: start; padding: 12px 14px; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 92px; transition: background-color 0.12s; }
+.gh-row { display: grid; grid-template-columns: minmax(0, 1fr) max-content; grid-template-areas: "head end" "text text" "metrics metrics"; gap: 4px 14px; align-items: start; padding: 11px 14px; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 84px; transition: background-color 0.12s; }
 .gh-row:hover { background: var(--bg-subtle); }
 .gh-row + .gh-row { border-top: 1px solid var(--border); }
-.gh-row-head { grid-area: head; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
-.gh-row-name { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+.gh-row-head { grid-area: head; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; min-width: 0; }
+.gh-row-name { font-family: "JetBrains Mono", ui-monospace, system-ui, sans-serif; font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
 .gh-row:hover .gh-row-name { color: var(--accent-ink); }
 .gh-row-text { grid-area: text; min-width: 0; }
 .gh-lead { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
@@ -412,7 +434,7 @@ body.gh { display: flex; flex-direction: column; min-height: 100vh; min-height: 
 .gh-hl-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gh-why { margin-top: 2px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--ink-2); }
 .gh-row-metrics { grid-area: metrics; display: flex; flex-wrap: wrap; gap: 6px; }
-.gh-row-end { grid-area: end; display: flex; align-items: center; gap: 10px; }
+.gh-row-end { grid-area: end; display: flex; align-items: center; gap: 8px; }
 .gh-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-elevated); color: var(--ink-2); font-size: 11.5px; font-weight: 600; white-space: nowrap; transition: border-color 0.15s, color 0.15s; }
 .gh-row:hover .gh-chip { background: var(--bg-surface); }
 a.gh-chip:hover { border-color: var(--accent); color: var(--accent-ink); }
@@ -422,57 +444,55 @@ a.gh-chip:hover { border-color: var(--accent); color: var(--accent-ink); }
 .gh-topo { display: inline-grid; place-items: center; width: 18px; height: 18px; color: var(--ink-2); }
 .gh-topo svg { display: block; }
 .gh-open { font-size: 12.5px; font-weight: 600; color: var(--accent-ink); white-space: nowrap; }
+.gh-open-ext { color: var(--ink-2); }
+.gh-open-ext:hover { color: var(--accent-ink); }
 .gh-empty { display: grid; gap: 12px; justify-items: center; padding: 36px 20px; color: var(--ink-2); font-size: 13px; }
 
-.gh-list.gh-as-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.gh-list.gh-as-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .gh-card { display: grid; grid-template-rows: auto 1fr; overflow: hidden; border: var(--border-w) solid var(--border); border-radius: var(--radius-card); background: var(--bg-surface); box-shadow: var(--shadow-card); content-visibility: auto; contain-intrinsic-size: auto 190px; transition: border-color 0.15s; }
 .gh-card:hover { border-color: var(--accent-border); }
 .gh-card-art { display: block; position: relative; aspect-ratio: 21 / 9; overflow: hidden; border-bottom: 1px solid var(--border); background: var(--bg-subtle); color: var(--ink-2); }
 .gh-card-art img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 .gh-frame-card { position: absolute; left: 19%; top: 14%; width: 62%; height: 72%; pointer-events: none; }
 .gh-card-body { padding: 12px 14px 13px; display: grid; gap: 6px; align-content: start; }
-.gh-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.gh-card-name { font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; }
+.gh-card-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.gh-card-name { font-family: "JetBrains Mono", ui-monospace, system-ui, sans-serif; font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
 .gh-card:hover .gh-card-name { color: var(--accent-ink); }
 .gh-card .gh-lead { -webkit-line-clamp: 3; }
 .gh-card .gh-hl-text { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.gh-card-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.gh-card-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; align-items: center; }
 
 .gh-list.gh-as-table { overflow: auto; }
 .gh-table-wrap { list-style: none; padding: 0; margin: 0; }
 .gh-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.gh-table th, .gh-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+.gh-table th, .gh-table td { padding: 9px 11px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
 .gh-table th { position: sticky; top: 0; background: var(--bg-subtle); color: var(--ink-2); font-size: 11.5px; font-weight: 700; white-space: nowrap; border-bottom-color: var(--border-strong); }
 .gh-table tbody tr { cursor: pointer; transition: background-color 0.12s; }
 .gh-table tbody tr:hover { background: var(--bg-subtle); }
 .gh-table tbody tr:last-child td { border-bottom: 0; }
-.gh-td-name { font-weight: 700; white-space: nowrap; }
+.gh-td-name { font-family: "JetBrains Mono", ui-monospace, system-ui, sans-serif; font-weight: 700; white-space: nowrap; }
 .gh-td-name a:hover { color: var(--accent-ink); }
+.gh-td-sub { display: block; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10.5px; font-weight: 400; color: var(--ink-3); margin-top: 1px; }
 .gh-td-num { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-2); }
-.gh-td-hl { max-width: 320px; color: var(--ink-2); line-height: 1.45; }
-.gh-td-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.gh-td-hl { max-width: 300px; color: var(--ink-2); line-height: 1.45; }
+.gh-td-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 
-.gh-foot { max-width: 1420px; margin: 0 auto; padding: 14px 20px 28px; display: flex; justify-content: space-between; gap: 6px 20px; flex-wrap: wrap; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--ink-3); }
+.gh-foot { max-width: 1420px; width: 100%; margin: 0 auto; padding: 14px 20px 28px; display: flex; justify-content: space-between; gap: 6px 20px; flex-wrap: wrap; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--ink-3); }
 
 @media (min-width: 1040px) {
-  .gh-row { grid-template-columns: minmax(0, 1fr) auto max-content; grid-template-areas: "head metrics end" "text metrics end"; gap: 2px 18px; align-items: center; }
+  .gh-row { grid-template-columns: minmax(0, 1fr) auto max-content; grid-template-areas: "head metrics end" "text metrics end"; gap: 2px 16px; align-items: center; }
 }
 @media (max-width: 1180px) {
   .gh-feat-grid:not([data-n="1"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
-  .gh-app { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .gh-app { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .gh-side { position: static; max-height: none; }
-  .gh-hero { grid-template-columns: minmax(0, 1fr); align-items: start; }
 }
 @media (max-width: 720px) {
   .gh-header-in { padding: 10px 14px; }
-  .gh-app { padding: 16px 14px 36px; }
+  .gh-app { padding: 14px 14px 36px; }
   .gh-search { flex: 1 1 100%; }
-  .gh-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 0; }
-  .gh-stat:nth-child(3) { padding-left: 0; border-left: 0; }
-  /* [data-n] keeps this rule level with the column templates above and with the 1180px rule, so every
-     count turns into one scroller row: a left-over explicit track would squeeze to zero beside it. */
   .gh-feat-grid[data-n] { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: min(78%, 300px); overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; }
   .gh-feat { scroll-snap-align: start; }
   .gh-foot { padding: 14px; }
@@ -482,44 +502,70 @@ a.gh-chip:hover { border-color: var(--accent); color: var(--accent-ink); }
 }
 `;
 
-// The page script. No template literals and no backticks in here: it is kept as raw text.
+// The page script. No template literals, no backticks, and no scheme-double-slash literals inside.
 const SCRIPT = String.raw`
 (function () {
   "use strict";
   var L = LABELS;
-  var state = { q: "", domain: "all", cat: "all", has: "all", arch: "all", topo: "all", sort: "default", view: "list" };
+  var RET_KEY = "paintskills_gallery_return";
+  var state = { q: "", domain: "all", cat: "all", has: "all", arch: "all", topo: "all", starMin: 0, sort: "default", view: "list" };
   var list = document.getElementById("ghList");
   var search = document.getElementById("ghSearch");
   var count = document.getElementById("ghCount");
   var app = document.getElementById("ghApp");
   var navToggle = document.getElementById("ghNavToggle");
+  var starSel = document.getElementById("ghStarSelect");
+  var archSel = document.getElementById("ghArchSelect");
+  var topoSel = document.getElementById("ghTopoSelect");
+  var sortSel = document.getElementById("ghSortSelect");
+  var resetBtn = document.getElementById("ghResetBtn");
   var narrow = window.matchMedia ? window.matchMedia("(max-width: 900px)") : null;
   var timer = 0;
-  // The neutral picture behind a card cover; it shows while the cover loads and if it is transparent.
   var FRAME = '${FRAME}';
+  var HAS_MIX = ENTRIES.some(function (e) { return e && e.hasManual === false; }) && ENTRIES.some(function (e) { return e && e.hasManual !== false; });
+  var HAS_STARS = ENTRIES.some(function (e) { return typeof e.stars === "number" && isFinite(e.stars) && e.stars > 0; });
 
   function esc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
   function num(v) { return typeof v === "number" && isFinite(v) ? v : 0; }
-  // Only strings are text: a number or an object in a text field prints as nothing, not as junk.
   function text(v) { return typeof v === "string" ? v.trim() : ""; }
-  // Tables are keyed by data: an inherited member such as "constructor" is not a label.
   function label(table, key) { return typeof key === "string" && Object.prototype.hasOwnProperty.call(table, key) ? table[key] : ""; }
   function idOf(e) { return String(e && e.id == null ? "" : e.id); }
-  // Tag-like fields are joined for the search; whatever shape they arrive in, only strings count.
+  function isManual(e) { return !!(e && e.hasManual !== false); }
   function words(v) { return Array.isArray(v) ? v.filter(function (x) { return typeof x === "string"; }).join(" ") : ""; }
-  // The cover address is built by the builder behind the URL lock; it is checked again here
-  // rather than trusted: only an inline image or a path under the gallery may become a source, and a
-  // path climbs no level (one folder per segment), as the builder insists. A single quote passes, as
-  // on the detail pages; esc() writes it as an entity.
   function coverOf(e) {
     var u = typeof e.heroSrc === "string" ? e.heroSrc.trim() : "";
     if (!u || u.length > 2000 || /[\x00-\x1f\x7f]/.test(u) || /["\x3c\x3e\x60]/.test(u)) return "";
     if (/^data:image\//i.test(u)) return u;
     return /^\.\/[^\s:]+$/.test(u) && !u.split("/").slice(1).some(function (p) { return !p || p === ".."; }) ? u : "";
   }
+  function extUrl(u) {
+    var s = text(u);
+    if (!s || s.length > 2000 || /[\x00-\x1f\x7f"\x3c\x3e\x60\s]/.test(s)) return "";
+    return /^https?:\x2f\x2f/i.test(s) ? s : "";
+  }
   function detail(e, hash) { return "./" + encodeURIComponent(idOf(e)) + "/index.html" + (hash || ""); }
   function templates(e) { return e.hasTemplatesPage ? "./" + encodeURIComponent(idOf(e)) + "/templates.html" : detail(e, "#tab=presets"); }
   function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function fmtStars(n) {
+    if (typeof n !== "number" || !isFinite(n) || n <= 0) return "";
+    if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, "") + "k";
+    return String(Math.round(n));
+  }
+  function starBadge(e) {
+    var s = fmtStars(e && e.stars);
+    return s ? '<span class="gh-star" title="GitHub Stars: ' + esc(fmt(e.stars)) + '">★ ' + esc(s) + "</span>" : "";
+  }
+  function statusBadge(e) {
+    if (!HAS_MIX) return "";
+    return isManual(e) ? '<span class="gh-status gh-status-manual">交互说明书</span>' : '<span class="gh-status gh-status-cat">仅目录</span>';
+  }
+  function slugNote(e) {
+    var s = text(e && e.slug), nm = text(e && e.name);
+    if (!s || s === nm) return "";
+    if (s.indexOf("@") > 0) s = s.slice(0, s.indexOf("@"));
+    else if (s.indexOf("/") < 0) return "";
+    return s && s !== nm ? '<span class="gh-slug">' + esc(s) + "</span>" : "";
+  }
   function topoSvg(topo) {
     var open = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">';
     if (topo === "router") return open + '<circle cx="3.2" cy="8" r="1.7" fill="currentColor" stroke="none"/><path d="M5 8h2.6M7.6 8 12.4 3.6M7.6 8h4.8M7.6 8l4.8 4.4"/><circle cx="13.3" cy="3.2" r="1.3" fill="currentColor" stroke="none"/><circle cx="13.3" cy="8" r="1.3" fill="currentColor" stroke="none"/><circle cx="13.3" cy="12.8" r="1.3" fill="currentColor" stroke="none"/></svg>';
@@ -534,8 +580,6 @@ const SCRIPT = String.raw`
     var hl = e.verdictHighlight;
     return typeof hl === "string" && hl ? '<p class="gh-hl' + (extra || "") + '"><span class="gh-hl-mark" aria-hidden="true"></span><span class="gh-sr-only">亮点：</span><span class="gh-hl-text">' + esc(hl) + "</span></p>" : "";
   }
-  // Why a row answers the search when the typed words are not on the row: the hidden field they
-  // matched is named, so a hit never looks arbitrary.
   function whyHtml(e) {
     var shown, hits = [];
     if (!state.q) return "";
@@ -558,66 +602,132 @@ const SCRIPT = String.raw`
   }
   function chipsHtml(e) {
     var s = "", v = e.verdict || {}, tier = label(L.token, v.tokenCost), setup = label(L.setup, v.setup), rank = num(L.rank[v.tokenCost]), i;
-    if (e.hasLiveCase && num(e.caseCount) > 0) s += '<a class="gh-chip" href="' + esc(detail(e, "#tab=case")) + '">含 ' + num(e.caseCount) + " 个实战</a>";
-    if (num(e.presetCount) > 0) s += '<a class="gh-chip" href="' + esc(templates(e)) + '">' + num(e.presetCount) + " 套模板</a>";
-    if (tier) {
-      s += '<span class="gh-chip"><span class="gh-sr-only">Token 量级：</span><span class="gh-meter" aria-hidden="true">';
-      for (i = 1; i <= 3; i++) s += '<i class="' + (i <= rank ? "is-on" : "") + '"></i>';
-      s += "</span>" + esc(tier) + "</span>";
-    } else if (num(e.tokensFull) > 0) {
-      s += '<span class="gh-chip">全量 ' + fmt(num(e.tokensFull)) + " tok</span>";
+    if (isManual(e)) {
+      if (e.hasLiveCase && num(e.caseCount) > 0) s += '<a class="gh-chip" href="' + esc(detail(e, "#tab=case")) + '">含 ' + num(e.caseCount) + " 个实战</a>";
+      if (num(e.presetCount) > 0) s += '<a class="gh-chip" href="' + esc(templates(e)) + '">' + num(e.presetCount) + " 套模板</a>";
+      if (tier) {
+        s += '<span class="gh-chip"><span class="gh-sr-only">Token 量级：</span><span class="gh-meter" aria-hidden="true">';
+        for (i = 1; i <= 3; i++) s += '<i class="' + (i <= rank ? "is-on" : "") + '"></i>';
+        s += "</span>" + esc(tier) + "</span>";
+      } else if (num(e.tokensFull) > 0) {
+        s += '<span class="gh-chip">全量 ' + fmt(num(e.tokensFull)) + " tok</span>";
+      }
+      if (setup) s += '<span class="gh-chip">' + esc(setup) + "</span>";
+    } else {
+      if (text(e.installsText)) s += '<span class="gh-chip">' + esc(text(e.installsText)) + " 安装</span>";
+      var catLbl = label(L.cat, e.category);
+      if (catLbl && state.cat === "all") s += '<span class="gh-chip">' + esc(catLbl) + "</span>";
+      if (Array.isArray(e.tags)) {
+        for (i = 0; i < Math.min(2, e.tags.length); i++) {
+          if (typeof e.tags[i] === "string" && e.tags[i].trim()) s += '<span class="gh-chip">' + esc(e.tags[i].trim()) + "</span>";
+        }
+      }
     }
-    if (setup) s += '<span class="gh-chip">' + esc(setup) + "</span>";
     return s;
   }
+  function copyBtnHtml(e) {
+    var cmd = text(e && e.install);
+    return cmd ? '<button type="button" class="gh-copy-btn" data-gh-copy="' + esc(cmd) + '" title="' + esc(cmd) + '">复制安装</button>' : "";
+  }
   function rowHtml(e) {
-    var d = detail(e), topo = topoSvg(e.topology), lead = leadOf(e);
-    return '<li class="gh-row" data-gh-href="' + esc(d) + '">' +
-      '<div class="gh-row-head"><a class="gh-row-name" href="' + esc(d) + '">' + esc(text(e.name)) + "</a>" + badge(e) + "</div>" +
-      '<div class="gh-row-text">' + (lead ? '<p class="gh-lead">' + esc(lead) + "</p>" : "") + hlHtml(e) + whyHtml(e) + "</div>" +
+    var manual = isManual(e), lead = leadOf(e);
+    if (manual) {
+      var d = detail(e), topo = topoSvg(e.topology);
+      return '<li class="gh-row" data-gh-href="' + esc(d) + '">' +
+        '<div class="gh-row-head"><a class="gh-row-name" href="' + esc(d) + '">' + esc(text(e.name)) + "</a>" + badge(e) + statusBadge(e) + starBadge(e) + slugNote(e) + "</div>" +
+        '<div class="gh-row-text">' + (lead ? '<p class="gh-lead">' + esc(lead) + "</p>" : "") + hlHtml(e) + whyHtml(e) + "</div>" +
+        '<div class="gh-row-metrics">' + chipsHtml(e) + "</div>" +
+        '<div class="gh-row-end">' + (topo ? '<span class="gh-topo" role="img" aria-label="拓扑：' + esc(label(L.topo, e.topology)) + '">' + topo + "</span>" : "") +
+        '<a class="gh-open" href="' + esc(d) + '">打开说明书<span aria-hidden="true"> ›</span></a></div></li>';
+    }
+    var out = extUrl(e.gh) || extUrl(e.url);
+    var outLabel = extUrl(e.gh) ? "GitHub ↗" : "详情 ↗";
+    var nameHtml = out
+      ? '<a class="gh-row-name" href="' + esc(out) + '" target="_blank" rel="noopener noreferrer">' + esc(text(e.name)) + "</a>"
+      : '<span class="gh-row-name">' + esc(text(e.name)) + "</span>";
+    return '<li class="gh-row gh-row-cat"' + (out ? ' data-gh-ext="' + esc(out) + '"' : "") + ">" +
+      '<div class="gh-row-head">' + nameHtml + statusBadge(e) + starBadge(e) + slugNote(e) + "</div>" +
+      '<div class="gh-row-text">' + (lead ? '<p class="gh-lead">' + esc(lead) + "</p>" : "") + whyHtml(e) + "</div>" +
       '<div class="gh-row-metrics">' + chipsHtml(e) + "</div>" +
-      '<div class="gh-row-end">' + (topo ? '<span class="gh-topo" role="img" aria-label="拓扑：' + esc(label(L.topo, e.topology)) + '">' + topo + "</span>" : "") +
-      '<a class="gh-open" href="' + esc(d) + '">打开说明书<span aria-hidden="true"> ›</span></a></div></li>';
+      '<div class="gh-row-end">' + copyBtnHtml(e) + (out ? '<a class="gh-open gh-open-ext" href="' + esc(out) + '" target="_blank" rel="noopener noreferrer">' + outLabel + "</a>" : "") + "</div></li>";
   }
   function cardHtml(e) {
-    var d = detail(e), lead = leadOf(e), cover = coverOf(e);
-    return '<li class="gh-card" data-gh-href="' + esc(d) + '">' +
-      (cover ? '<a class="gh-card-art" href="' + esc(d) + '" tabindex="-1" aria-hidden="true">' + FRAME.replace("gh-frame", "gh-frame gh-frame-card") + '<img src="' + esc(cover) + '" alt="" loading="lazy" decoding="async"></a>' : "") +
-      '<div class="gh-card-body"><div class="gh-card-head"><a class="gh-card-name" href="' + esc(d) + '">' + esc(text(e.name)) + "</a>" + badge(e) + "</div>" +
-      (lead ? '<p class="gh-lead">' + esc(lead) + "</p>" : "") + hlHtml(e) + whyHtml(e) +
-      '<div class="gh-card-chips">' + chipsHtml(e) + "</div></div></li>";
+    var manual = isManual(e), lead = leadOf(e);
+    if (manual) {
+      var d = detail(e), cover = coverOf(e);
+      return '<li class="gh-card" data-gh-href="' + esc(d) + '">' +
+        (cover ? '<a class="gh-card-art" href="' + esc(d) + '" tabindex="-1" aria-hidden="true">' + FRAME.replace("gh-frame", "gh-frame gh-frame-card") + '<img src="' + esc(cover) + '" alt="" loading="lazy" decoding="async"></a>' : "") +
+        '<div class="gh-card-body"><div class="gh-card-head"><a class="gh-card-name" href="' + esc(d) + '">' + esc(text(e.name)) + "</a>" + badge(e) + statusBadge(e) + starBadge(e) + "</div>" +
+        (lead ? '<p class="gh-lead">' + esc(lead) + "</p>" : "") + hlHtml(e) + whyHtml(e) +
+        '<div class="gh-card-chips">' + chipsHtml(e) + "</div></div></li>";
+    }
+    var out = extUrl(e.gh) || extUrl(e.url);
+    var nameHtml = out
+      ? '<a class="gh-card-name" href="' + esc(out) + '" target="_blank" rel="noopener noreferrer">' + esc(text(e.name)) + "</a>"
+      : '<span class="gh-card-name">' + esc(text(e.name)) + "</span>";
+    return '<li class="gh-card gh-card-cat"' + (out ? ' data-gh-ext="' + esc(out) + '"' : "") + ">" +
+      '<div class="gh-card-body"><div class="gh-card-head">' + nameHtml + statusBadge(e) + starBadge(e) + "</div>" +
+      (lead ? '<p class="gh-lead">' + esc(lead) + "</p>" : "") + whyHtml(e) +
+      '<div class="gh-card-chips">' + chipsHtml(e) + copyBtnHtml(e) + "</div></div></li>";
   }
   function tableHtml(items) {
     var rows = items.map(function (e) {
-      var d = detail(e), v = e.verdict || {}, tier = label(L.token, v.tokenCost), setup = label(L.setup, v.setup), rigor = label(L.rigor, v.rigor);
-      var tokTxt = num(e.tokensFull) > 0 ? fmt(num(e.tokensFull)) + (tier ? " (" + tier + ")" : "") : (tier || "—");
+      var manual = isManual(e);
+      var d = manual ? detail(e) : (extUrl(e.gh) || extUrl(e.url));
+      var v = e.verdict || {}, tier = label(L.token, v.tokenCost), setup = label(L.setup, v.setup), rigor = label(L.rigor, v.rigor);
+      var tokTxt = manual ? (num(e.tokensFull) > 0 ? fmt(num(e.tokensFull)) + (tier ? " (" + tier + ")" : "") : (tier || "—")) : (text(e.installsText) ? text(e.installsText) + " 安装" : "—");
       var extras = "";
-      if (e.hasLiveCase && num(e.caseCount) > 0) extras += '<a class="gh-chip" href="' + esc(detail(e, "#tab=case")) + '">' + num(e.caseCount) + " 实战</a>";
-      if (num(e.presetCount) > 0) extras += '<a class="gh-chip" href="' + esc(templates(e)) + '">' + num(e.presetCount) + " 模板</a>";
+      if (manual) {
+        if (e.hasLiveCase && num(e.caseCount) > 0) extras += '<a class="gh-chip" href="' + esc(detail(e, "#tab=case")) + '">' + num(e.caseCount) + " 实战</a>";
+        if (num(e.presetCount) > 0) extras += '<a class="gh-chip" href="' + esc(templates(e)) + '">' + num(e.presetCount) + " 模板</a>";
+      } else {
+        extras += copyBtnHtml(e);
+      }
       var domLbl = label(L.domain || {}, e.domain), catLbl = label(L.cat, e.category);
       var fieldTxt = domLbl && catLbl ? domLbl + " · " + catLbl : (domLbl || catLbl || "—");
-      return '<tr data-gh-href="' + esc(d) + '">' +
-        '<td class="gh-td-name"><a href="' + esc(d) + '">' + esc(text(e.name)) + "</a></td>" +
-        "<td>" + (badge(e) || "—") + "</td>" +
+      var starTxt = fmtStars(e.stars);
+      var repoTxt = text(e.slug).indexOf("@") > 0 ? text(e.slug).slice(0, text(e.slug).indexOf("@")) : "";
+      var nameCell = manual
+        ? '<a href="' + esc(d) + '">' + esc(text(e.name)) + "</a>"
+        : (d ? '<a href="' + esc(d) + '" target="_blank" rel="noopener noreferrer">' + esc(text(e.name)) + " ↗</a>" : esc(text(e.name)));
+      return "<tr" + (manual ? ' data-gh-href="' + esc(d) + '"' : (d ? ' data-gh-ext="' + esc(d) + '"' : "")) + ">" +
+        '<td class="gh-td-name">' + nameCell + (repoTxt ? '<span class="gh-td-sub">' + esc(repoTxt) + "</span>" : "") + "</td>" +
+        (HAS_STARS ? '<td class="gh-td-num">' + (starTxt ? '<span class="gh-star">★ ' + esc(starTxt) + "</span>" : "—") + "</td>" : "") +
+        "<td>" + (manual ? (badge(e) || statusBadge(e) || "—") : statusBadge(e)) + "</td>" +
         '<td style="white-space:nowrap">' + esc(fieldTxt) + "</td>" +
         '<td class="gh-td-num">' + esc(tokTxt) + "</td>" +
-        '<td class="gh-td-num">' + esc(String(num(e.rules))) + (rigor ? " · " + esc(rigor) : "") + "</td>" +
+        '<td class="gh-td-num">' + (manual ? esc(String(num(e.rules))) + (rigor ? " · " + esc(rigor) : "") : "—") + "</td>" +
         '<td style="white-space:nowrap">' + esc(setup || "—") + "</td>" +
         '<td><div class="gh-td-chips">' + (extras || "—") + "</div></td>" +
         '<td class="gh-td-hl">' + esc(text(e.verdictHighlight) || leadOf(e)) + "</td></tr>";
     }).join("");
-    return '<li class="gh-table-wrap"><table class="gh-table"><thead><tr><th>技能</th><th>原型</th><th>领域</th><th>全量 Token</th><th>规则 · 严谨度</th><th>门槛</th><th>实战 / 模板</th><th>一句话亮点</th></tr></thead><tbody>' + rows + "</tbody></table></li>";
+    return '<li class="gh-table-wrap"><table class="gh-table"><thead><tr><th>技能</th>' +
+      (HAS_STARS ? "<th>Stars</th>" : "") +
+      "<th>原型 / 状态</th><th>领域</th><th>" + (HAS_MIX ? "Token / 安装量" : "全量 Token") + "</th><th>规则 · 严谨度</th><th>门槛</th><th>实战 / 操作</th><th>一句话亮点</th></tr></thead><tbody>" + rows + "</tbody></table></li>";
   }
   function sortItems(items) {
     if (state.sort === "default") return items;
     return items.slice().sort(function (a, b) {
-      if (state.sort === "tokensAsc") return num(a.tokensFull) - num(b.tokensFull);
+      if (state.sort === "starsDesc") return num(b.stars) - num(a.stars) || num(b.installs) - num(a.installs);
+      if (state.sort === "starsAsc") {
+        var sa = num(a.stars) > 0 ? num(a.stars) : 1e15;
+        var sb = num(b.stars) > 0 ? num(b.stars) : 1e15;
+        return sa - sb || num(a.installs) - num(b.installs);
+      }
+      if (state.sort === "installsDesc") return num(b.installs) - num(a.installs) || num(b.stars) - num(a.stars);
+      if (state.sort === "tokensAsc") {
+        var ta = num(a.tokensFull) > 0 ? num(a.tokensFull) : 1e15;
+        var tb = num(b.tokensFull) > 0 ? num(b.tokensFull) : 1e15;
+        return ta - tb;
+      }
       if (state.sort === "tokensDesc") return num(b.tokensFull) - num(a.tokensFull);
       if (state.sort === "rulesDesc") return num(b.rules) - num(a.rules);
       if (state.sort === "zeroFirst") {
         var ra = a.verdict && Object.prototype.hasOwnProperty.call(L.setupRank, a.verdict.setup) ? L.setupRank[a.verdict.setup] : 9;
         var rb = b.verdict && Object.prototype.hasOwnProperty.call(L.setupRank, b.verdict.setup) ? L.setupRank[b.verdict.setup] : 9;
-        return ra - rb || num(a.tokensFull) - num(b.tokensFull);
+        var za = num(a.tokensFull) > 0 ? num(a.tokensFull) : 1e15;
+        var zb = num(b.tokensFull) > 0 ? num(b.tokensFull) : 1e15;
+        return ra - rb || za - zb;
       }
       return 0;
     });
@@ -634,9 +744,6 @@ const SCRIPT = String.raw`
     }
     return '<li class="gh-empty"><p>' + esc(msg) + '</p><button type="button" class="gh-btn" data-gh-clear>清除筛选</button></li>';
   }
-  // One lowercase string per skill, built once: name, descriptions, the highlight shown on its row,
-  // archetype and its label, domain, category and its label, topology and its label, tags, case tags and
-  // rule highlights.
   var haystacks = ENTRIES.map(function (e) {
     return [text(e.name), text(e.slug), text(e.lead), text(e.summary), text(e.tagline), text(e.verdictHighlight), e.archetype, label(L.arch, e.archetype),
       e.domain, label(L.domain || {}, e.domain), e.category, label(L.cat, e.category),
@@ -646,19 +753,86 @@ const SCRIPT = String.raw`
     var i, h, terms;
     if (state.domain !== "all" && text(e.domain) !== state.domain) return false;
     if (state.cat !== "all" && e.category !== state.cat) return false;
+    if (state.has === "manual" && !isManual(e)) return false;
+    if (state.has === "catalog" && isManual(e)) return false;
     if (state.has === "case" && !(e.hasLiveCase && num(e.caseCount) > 0)) return false;
     if (state.has === "presets" && !(num(e.presetCount) > 0)) return false;
     if (state.has === "zero" && !(e.verdict && e.verdict.setup === "zero_dep")) return false;
+    if (state.starMin > 0 && num(e.stars) < state.starMin) return false;
     if (state.arch !== "all" && e.archetype !== state.arch) return false;
     if (state.topo !== "all" && e.topology !== state.topo) return false;
     if (state.q) {
-      // Space-separated terms all have to match somewhere.
       h = haystacks[index];
       terms = state.q.split(/\s+/);
       for (i = 0; i < terms.length; i++) if (terms[i] && h.indexOf(terms[i]) < 0) return false;
     }
     return true;
   }
+
+  // ---- state persistence in URL #hash + sessionStorage + window.name ----
+  function serializeHash() {
+    var parts = [];
+    if (state.domain !== "all") parts.push("domain=" + encodeURIComponent(state.domain));
+    if (state.cat !== "all") parts.push("cat=" + encodeURIComponent(state.cat));
+    if (state.has !== "all") parts.push("has=" + encodeURIComponent(state.has));
+    if (state.starMin > 0) parts.push("starMin=" + String(state.starMin));
+    if (state.arch !== "all") parts.push("arch=" + encodeURIComponent(state.arch));
+    if (state.topo !== "all") parts.push("topo=" + encodeURIComponent(state.topo));
+    if (state.sort !== "default") parts.push("sort=" + encodeURIComponent(state.sort));
+    if (state.view !== "list") parts.push("view=" + encodeURIComponent(state.view));
+    if (state.q) parts.push("q=" + encodeURIComponent(state.q));
+    return parts.length ? "#" + parts.join("&") : "";
+  }
+  function readSavedReturn() {
+    var raw = "";
+    try { if (typeof sessionStorage !== "undefined") raw = sessionStorage.getItem(RET_KEY) || ""; } catch (e) {}
+    try {
+      if (!raw && typeof window.name === "string" && window.name.indexOf(RET_KEY + ":") === 0) {
+        raw = window.name.slice(RET_KEY.length + 1);
+      }
+    } catch (e) {}
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (e) { return null; }
+  }
+  function saveReturn(scrollY) {
+    var hash = serializeHash();
+    var payload = JSON.stringify({ hash: hash, scrollY: typeof scrollY === "number" && isFinite(scrollY) ? Math.max(0, Math.round(scrollY)) : 0 });
+    try { if (typeof sessionStorage !== "undefined") sessionStorage.setItem(RET_KEY, payload); } catch (e) {}
+    try { window.name = RET_KEY + ":" + payload; } catch (e) {}
+    try {
+      var loc = window.location || {};
+      if (window.history && typeof window.history.replaceState === "function" && typeof loc.pathname === "string") {
+        var next = hash || (loc.pathname + (loc.search || ""));
+        if ((loc.hash || "") !== hash) window.history.replaceState(null, "", next);
+      }
+    } catch (e) {}
+  }
+  function applyHashToState(rawHash) {
+    var h = text(rawHash);
+    if (h.charAt(0) === "#") h = h.slice(1);
+    if (!h) return false;
+    var applied = false;
+    h.split("&").forEach(function (pair) {
+      var eq = pair.indexOf("=");
+      if (eq <= 0) return;
+      var k = pair.slice(0, eq), v = "";
+      try { v = decodeURIComponent(pair.slice(eq + 1)); } catch (e) { return; }
+      if (k === "domain" && v) { state.domain = v; applied = true; }
+      else if (k === "cat" && v) { state.cat = v; applied = true; }
+      else if (k === "has" && v) { state.has = v; applied = true; }
+      else if (k === "arch" && v) { state.arch = v; applied = true; }
+      else if (k === "topo" && v) { state.topo = v; applied = true; }
+      else if (k === "starMin") { var n = Number(v); if (isFinite(n) && n >= 0) { state.starMin = n; applied = true; } }
+      else if (k === "sort" && Object.prototype.hasOwnProperty.call(L.sort, v)) { state.sort = v; applied = true; }
+      else if (k === "view" && (v === "list" || v === "cards" || v === "table")) { state.view = v; applied = true; }
+      else if (k === "q") { state.q = v.trim().toLowerCase(); if (search) search.value = v; applied = true; }
+    });
+    return applied;
+  }
+  function isDirty() {
+    return Boolean(state.q || state.domain !== "all" || state.cat !== "all" || state.has !== "all" || state.arch !== "all" || state.topo !== "all" || state.starMin > 0 || state.sort !== "default");
+  }
+
   function render() {
     var items = sortItems(ENTRIES.filter(matches)), cards = state.view === "cards", table = state.view === "table";
     list.classList.toggle("gh-as-cards", cards);
@@ -677,10 +851,12 @@ const SCRIPT = String.raw`
     press("[data-gh-domain]", "data-gh-domain", state.domain);
     press("[data-gh-cat]", "data-gh-cat", state.cat);
     press("[data-gh-has]", "data-gh-has", state.has);
-    press("[data-gh-arch]", "data-gh-arch", state.arch);
-    press("[data-gh-topo]", "data-gh-topo", state.topo);
-    press("[data-gh-sort]", "data-gh-sort", state.sort);
     press("[data-gh-view]", "data-gh-view", state.view);
+    if (starSel) starSel.value = String(state.starMin);
+    if (archSel) archSel.value = state.arch;
+    if (topoSel) topoSel.value = state.topo;
+    if (sortSel) sortSel.value = state.sort;
+    if (resetBtn) resetBtn.hidden = !isDirty();
     var descEl = document.getElementById("ghDomainDesc");
     if (descEl) {
       var descTxt = state.domain === "all" ? "" : label(L.domainDesc || {}, state.domain);
@@ -700,25 +876,19 @@ const SCRIPT = String.raw`
         if (span) span.textContent = String(n);
       });
     }
-    var cur = document.getElementById("ghArchCur");
-    if (cur) cur.textContent = state.arch === "all" ? "全部" : label(L.arch, state.arch);
-    cur = document.getElementById("ghTopoCur");
-    if (cur) cur.textContent = state.topo === "all" ? "全部" : label(L.topo, state.topo);
-    cur = document.getElementById("ghSortCur");
-    if (cur) cur.textContent = label(L.sort, state.sort) || "默认";
+  }
+  function commitState() {
+    syncAll();
+    render();
+    saveReturn(0);
   }
   function clearAll() {
     state.q = "";
     state.domain = state.cat = state.has = state.arch = state.topo = "all";
+    state.starMin = 0;
     state.sort = "default";
     search.value = "";
-    syncAll();
-    render();
-  }
-  function setPanel(toggle, open) {
-    var panel = document.getElementById(toggle.getAttribute("aria-controls") || "");
-    toggle.setAttribute("aria-expanded", open ? "true" : "false");
-    if (panel) panel.hidden = !open;
+    commitState();
   }
   function setNav(open) {
     app.classList.toggle("is-nav-collapsed", !open);
@@ -729,7 +899,31 @@ const SCRIPT = String.raw`
   }
   function onQuery() {
     state.q = search.value.trim().toLowerCase();
-    render();
+    commitState();
+  }
+  function copyText(cmd, btn) {
+    var done = function () {
+      if (!btn) return;
+      var old = btn.textContent;
+      btn.textContent = "已复制";
+      btn.classList.add("is-done");
+      setTimeout(function () { btn.textContent = old; btn.classList.remove("is-done"); }, 1400);
+    };
+    if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(cmd).then(done, done);
+    } else {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = cmd;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch (e) {}
+      done();
+    }
   }
 
   // ---- theme: one key for the gallery, the detail pages and the standalone gallery ----
@@ -749,9 +943,26 @@ const SCRIPT = String.raw`
   });
   window.addEventListener("storage", function (ev) { if (ev.key === L.themeKey || ev.key === null) applyTheme(readTheme(), false); });
 
-  // ---- filters, views, panels: one delegated handler ----
+  // ---- select dropdowns ----
+  if (starSel) starSel.addEventListener("change", function () { state.starMin = Number(starSel.value) || 0; commitState(); });
+  if (archSel) archSel.addEventListener("change", function () { state.arch = archSel.value || "all"; commitState(); });
+  if (topoSel) topoSel.addEventListener("change", function () { state.topo = topoSel.value || "all"; commitState(); });
+  if (sortSel) sortSel.addEventListener("change", function () { state.sort = sortSel.value || "default"; commitState(); });
+
+  // ---- filters, views, copy, row navigation ----
   document.addEventListener("click", function (ev) {
-    var t = ev.target.closest ? ev.target.closest("[data-gh-domain],[data-gh-cat],[data-gh-has],[data-gh-arch],[data-gh-topo],[data-gh-sort],[data-gh-view],[data-gh-clear],[data-gh-panel],[data-gh-nav-toggle]") : null;
+    var cp = ev.target.closest ? ev.target.closest("[data-gh-copy]") : null;
+    if (cp) {
+      ev.preventDefault();
+      copyText(cp.getAttribute("data-gh-copy") || "", cp);
+      return;
+    }
+    var detailLink = ev.target.closest ? ev.target.closest('a[href*="/index.html"]') : null;
+    if (detailLink) {
+      saveReturn(typeof window.scrollY === "number" ? window.scrollY : 0);
+      return;
+    }
+    var t = ev.target.closest ? ev.target.closest("[data-gh-domain],[data-gh-cat],[data-gh-has],[data-gh-view],[data-gh-clear],[data-gh-nav-toggle]") : null;
     if (!t) { rowNavigate(ev); return; }
     if (t.hasAttribute("data-gh-domain")) {
       state.domain = t.getAttribute("data-gh-domain");
@@ -760,26 +971,27 @@ const SCRIPT = String.raw`
       state.cat = t.getAttribute("data-gh-cat");
       if (narrow && narrow.matches) setNav(false);
     } else if (t.hasAttribute("data-gh-has")) state.has = t.getAttribute("data-gh-has");
-    else if (t.hasAttribute("data-gh-arch")) state.arch = t.getAttribute("data-gh-arch");
-    else if (t.hasAttribute("data-gh-topo")) state.topo = t.getAttribute("data-gh-topo");
-    else if (t.hasAttribute("data-gh-sort")) state.sort = t.getAttribute("data-gh-sort");
     else if (t.hasAttribute("data-gh-view")) state.view = t.getAttribute("data-gh-view");
     else if (t.hasAttribute("data-gh-clear")) { clearAll(); return; }
-    else if (t.hasAttribute("data-gh-panel")) { setPanel(t, t.getAttribute("aria-expanded") !== "true"); return; }
     else if (t.hasAttribute("data-gh-nav-toggle")) { setNav(app.classList.contains("is-nav-collapsed")); return; }
-    syncAll();
-    render();
+    commitState();
   });
-  // A click on the row's own surface opens the skill; links and buttons inside it keep their own targets.
   function rowNavigate(ev) {
-    var row;
+    var row, href, ext;
     if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
-    if (ev.target.closest("a, button, input, label")) return;
+    if (ev.target.closest("a, button, input, label, select")) return;
     if (String(window.getSelection && window.getSelection()) !== "") return;
-    row = ev.target.closest("[data-gh-href]");
-    if (row) window.location.href = row.getAttribute("data-gh-href");
+    row = ev.target.closest("[data-gh-href],[data-gh-ext]");
+    if (!row) return;
+    href = row.getAttribute("data-gh-href");
+    if (href) {
+      saveReturn(typeof window.scrollY === "number" ? window.scrollY : 0);
+      window.location.href = href;
+      return;
+    }
+    ext = row.getAttribute("data-gh-ext");
+    if (ext && typeof window.open === "function") window.open(ext, "_blank", "noopener,noreferrer");
   }
-  // The directory is a column on wide screens and starts folded on narrow ones.
   setNav(!(narrow && narrow.matches));
   if (narrow && narrow.addEventListener) narrow.addEventListener("change", function (e) { setNav(!e.matches); });
 
@@ -792,6 +1004,13 @@ const SCRIPT = String.raw`
     var el = ev.target, typing = el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
     if (ev.key === "/" && !typing && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { ev.preventDefault(); search.focus(); search.select(); }
   });
+  window.addEventListener("hashchange", function () {
+    state.q = ""; state.domain = state.cat = state.has = state.arch = state.topo = "all"; state.starMin = 0; state.sort = "default"; state.view = "list";
+    if (search) search.value = "";
+    applyHashToState(window.location && window.location.hash);
+    syncAll();
+    render();
+  });
 
   // ---- a picture that cannot load leaves no broken-image icon ----
   document.addEventListener("error", function (ev) {
@@ -802,8 +1021,14 @@ const SCRIPT = String.raw`
   }, true);
 
   applyTheme(readTheme(), false);
+  var initHash = window.location && typeof window.location.hash === "string" ? window.location.hash : "";
+  var savedRet = readSavedReturn();
+  if (initHash) applyHashToState(initHash);
   syncAll();
   render();
+  if (savedRet && typeof savedRet.scrollY === "number" && savedRet.scrollY > 0 && savedRet.hash === serializeHash() && typeof window.scrollTo === "function") {
+    setTimeout(function () { try { window.scrollTo(0, savedRet.scrollY); } catch (e) {} }, 0);
+  }
 })();
 `;
 
@@ -816,8 +1041,10 @@ const SCRIPT = String.raw`
  * @param {string} args.themesCss         text of renderer/themes.css, inlined as it is
  * @param {(id: string) => string} [args.wire]  the presets module's wireframeSvg, or null
  * @param {Object<string, object>} [args.presetsById]  each skill's `presets` block by folder name
+ * @param {object[]} [args.domains]       top-level domain tabs (e.g. design, video)
+ * @param {boolean} [args.showFeatured=false] opt-in featured card strip (disabled by default)
  */
-export function renderGalleryHome({ entries, title, themesCss, wire = null, presetsById = Object.create(null), domains = [] }) {
+export function renderGalleryHome({ entries, title, themesCss, wire = null, presetsById = Object.create(null), domains = [], showFeatured = false }) {
   const safeEntries = JSON.stringify(entries).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
   const t = esc(title);
   const domList = (Array.isArray(domains) && domains.length > 0) || entries.some((e) => str(e?.domain))
@@ -833,24 +1060,25 @@ export function renderGalleryHome({ entries, title, themesCss, wire = null, pres
   const archs = archetypeCounts(entries);
   const topos = topologyCounts(entries);
   const stats = statsOf(entries);
-  const featured = pickFeatured(entries, presetsById, wire);
+  const manualCount = entries.filter(isManualEntry).length;
+  const catalogCount = entries.length - manualCount;
+  const hasMix = manualCount > 0 && catalogCount > 0;
+  const anyStars = entries.some(hasStars);
+  const anyInstalls = entries.some(hasInstalls);
+  const starChoices = anyStars ? STAR_THRESHOLDS.filter((x) => entries.some((e) => hasStars(e) && e.stars >= x.min)) : [];
+  const featured = showFeatured ? pickFeatured(entries, presetsById, wire) : [];
   const hasNav = cats.length > 0;
-  const indexNo = featured.length ? "02" : "01";
 
-  // `cls` is the button class: pills in the filter bar, items in the directory.
   const pills = (attr, items, allLabel, cls = "gh-pill") =>
     [{ id: "all", label: allLabel, count: entries.length }, ...items]
       .map((c) => `<button type="button" class="${cls}" ${attr}="${esc(c.id)}" aria-pressed="${c.id === "all"}">${esc(c.label)}<span class="gh-n">${c.count}</span></button>`)
       .join("");
 
-  const domainsHtml = domList.length ? `<section class="gh-domains" aria-label="一级领域切换">
-        <div class="gh-domain-bar" role="group" aria-label="按大领域筛选">
-          <span class="gh-domain-head">技能领域</span>
+  const domainsHtml = domList.length ? `<div class="gh-domain-bar" role="group" aria-label="按大领域筛选">
           <button type="button" class="gh-domain-btn is-on" data-gh-domain="all" aria-pressed="true">全部领域<span class="gh-n">${entries.length}</span></button>
           ${domList.map((d) => `<button type="button" class="gh-domain-btn${d.count === 0 ? " is-soon" : ""}" data-gh-domain="${esc(d.id)}" aria-pressed="false">${esc(d.label)}<span class="gh-n">${d.count > 0 ? d.count : "即将接入"}</span></button>`).join("")}
         </div>
-        <p class="gh-domain-desc" id="ghDomainDesc" hidden></p>
-      </section>` : "";
+        <p class="gh-domain-desc" id="ghDomainDesc" hidden></p>` : "";
 
   const navHtml = hasNav ? `<aside class="gh-side" id="ghNav" aria-label="${domList.length ? "细分分类" : "领域分类"}">
       <div class="gh-side-in">
@@ -858,27 +1086,37 @@ export function renderGalleryHome({ entries, title, themesCss, wire = null, pres
         <nav class="gh-nav" aria-label="按分类筛选">${pills("data-gh-cat", cats, "全部技能", "gh-nav-item")}</nav>
       </div>
     </aside>` : "";
-  const archHtml = archs.length ? `<button type="button" class="gh-btn" id="ghArchToggle" data-gh-panel aria-expanded="false" aria-controls="ghArchPanel">原型<b id="ghArchCur">全部</b></button>
-        <div class="gh-panel" id="ghArchPanel" hidden><div class="gh-pills" role="group" aria-label="按能力原型筛选">${pills("data-gh-arch", archs, "全部原型")}</div></div>` : "";
-  // The topology filter only earns its toggle when there is a choice to make (one topology, or none, is no choice).
-  const topoHtml = topos.length > 1 ? `<button type="button" class="gh-btn" id="ghTopoToggle" data-gh-panel aria-expanded="false" aria-controls="ghTopoPanel">拓扑<b id="ghTopoCur">全部</b></button>
-        <div class="gh-panel" id="ghTopoPanel" hidden><div class="gh-pills" role="group" aria-label="按拓扑筛选">${pills("data-gh-topo", topos, "全部拓扑")}</div></div>` : "";
-  const sortHtml = entries.length > 1 ? `<button type="button" class="gh-btn" id="ghSortToggle" data-gh-panel aria-expanded="false" aria-controls="ghSortPanel">排序<b id="ghSortCur">默认</b></button>
-        <div class="gh-panel" id="ghSortPanel" hidden><div class="gh-pills" role="group" aria-label="排序方式">${Object.entries(SORT_LABEL).map(([k, lbl]) => `<button type="button" class="gh-pill" data-gh-sort="${k}" aria-pressed="${k === "default"}">${esc(lbl)}</button>`).join("")}</div></div>` : "";
-  // A reader filter that would show nothing is not offered, like an empty category in the directory.
+
+  // Reader quick-filter pills: only offered when they narrow non-empty subsets.
   const readers = [
+    ...(hasMix ? [
+      { id: "manual", label: "已出说明书", count: manualCount },
+      { id: "catalog", label: "仅目录", count: catalogCount },
+    ] : []),
     { id: "case", label: "含真实实战", count: stats.cases },
     { id: "presets", label: "含模板图鉴", count: stats.presets },
     { id: "zero", label: "零外部依赖", count: entries.filter(isZeroDep).length },
   ].filter((c) => c.count > 0);
   const readerHtml = readers.length ? `<div class="gh-pills" role="group" aria-label="筛选">${pills("data-gh-has", readers, "全部")}</div>` : "";
 
+  // Visible Filter & Sort dropdowns
+  const starSelHtml = starChoices.length ? `<label class="gh-sel-wrap"><span>Stars</span><select class="gh-sel" id="ghStarSelect" data-gh-star-select aria-label="按 Star 数筛选"><option value="0">全部 Stars</option>${starChoices.map((s) => `<option value="${s.min}">${esc(s.label)}</option>`).join("")}</select></label>` : "";
+  const archSelHtml = archs.length ? `<label class="gh-sel-wrap"><span>原型</span><select class="gh-sel" id="ghArchSelect" data-gh-arch-select aria-label="按能力原型筛选"><option value="all">全部原型</option>${archs.map((a) => `<option value="${esc(a.id)}">${esc(a.label)} (${a.count})</option>`).join("")}</select></label>` : "";
+  const topoSelHtml = topos.length > 1 ? `<label class="gh-sel-wrap"><span>拓扑</span><select class="gh-sel" id="ghTopoSelect" data-gh-topo-select aria-label="按拓扑筛选"><option value="all">全部拓扑</option>${topos.map((tp) => `<option value="${esc(tp.id)}">${esc(tp.label)} (${tp.count})</option>`).join("")}</select></label>` : "";
+  const sortKeys = Object.keys(SORT_LABEL).filter((k) => {
+    if ((k === "starsDesc" || k === "starsAsc") && !anyStars) return false;
+    if (k === "installsDesc" && !anyInstalls) return false;
+    return true;
+  });
+  const sortSelHtml = entries.length > 1 ? `<label class="gh-sel-wrap"><span>排序</span><select class="gh-sel" id="ghSortSelect" data-gh-sort-select aria-label="排序方式">${sortKeys.map((k) => `<option value="${esc(k)}">${esc(SORT_LABEL[k])}</option>`).join("")}</select></label>` : "";
+  const hasFilterRow2 = Boolean(starSelHtml || archSelHtml || topoSelHtml || sortSelHtml);
+
   const themeButtons = THEMES.map((id) => `<button type="button" class="gh-theme" data-gh-theme="${id}" aria-pressed="${id === "paper"}"><span class="gh-dot" style="background:${THEME_DOT[id]}"></span>${THEME_NAME[id]}</button>`).join("");
   const featuredHtml = featured.length ? `<section class="gh-featured" aria-labelledby="ghFeatTitle">
         <h2 class="gh-sec" id="ghFeatTitle"><span class="gh-sec-no" aria-hidden="true">01</span>精选推荐</h2>
         <div class="gh-feat-grid" data-n="${featured.length}">${featured.map(({ entry, art }) => featuredCardHtml(entry, art)).join("")}</div>
       </section>` : "";
-  const stat = (label, value) => `<div class="gh-stat"><dt>${label}</dt><dd>${value}</dd></div>`;
+  const stat = (lbl, value) => `<div class="gh-stat"><dt>${lbl}</dt><dd>${value}</dd></div>`;
 
   return `<!DOCTYPE html>
 <html lang="zh-CN" data-theme="paper">
@@ -904,7 +1142,7 @@ ${CSS}
       <label class="gh-search">
         <span class="gh-sr-only">搜索技能</span>
         <svg class="gh-search-ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.4"/><path d="m10.4 10.4 3.2 3.2"/></svg>
-        <input id="ghSearch" type="search" placeholder="搜索名称、摘要、原型、标签…" autocomplete="off" spellcheck="false">
+        <input id="ghSearch" type="search" placeholder="搜索技能原名、仓库、摘要、标签…" autocomplete="off" spellcheck="false">
         <kbd class="gh-kbd" aria-hidden="true">/</kbd>
       </label>
       <div class="gh-themes" role="group" aria-label="视觉风格切换">${themeButtons}</div>
@@ -914,36 +1152,35 @@ ${CSS}
   <div class="gh-app${hasNav ? "" : " gh-no-nav"}" id="ghApp">
     ${navHtml}
     <main class="gh-main" id="ghMain" tabindex="-1">
-      <section class="gh-hero" aria-label="概览">
-        <div>
+      <section class="gh-top" aria-label="概览">
+        <div class="gh-top-row">
           <h1>${t} · Agent Skills 可视化说明书画廊</h1>
-          <p>每个 Skill 一页可视化说明书：一眼看懂它能干什么、效果怎样、优不优秀。双击即开，离线可读。</p>
+          <dl class="gh-stats">
+            ${stat("收录技能", stats.total)}${hasMix ? stat("交互说明书", manualCount) : ""}${stat("含真实实战", stats.cases)}${stat("含模板图鉴", stats.presets)}${stat("覆盖分类", stats.fields)}
+          </dl>
         </div>
-        <dl class="gh-stats">
-          ${stat("收录技能", stats.total)}${stat("含真实实战", stats.cases)}${stat("含模板图鉴", stats.presets)}${stat("覆盖分类", stats.fields)}
-        </dl>
+        ${domainsHtml}
       </section>
-      ${domainsHtml}
       ${featuredHtml}
-      <section class="gh-index" aria-labelledby="ghIdxTitle">
-        <div class="gh-toolbar">
-          <h2 class="gh-sec" id="ghIdxTitle"><span class="gh-sec-no" aria-hidden="true">${indexNo}</span>全部技能</h2>
-          <div class="gh-tools">
-            ${hasNav ? '<button type="button" class="gh-btn" id="ghNavToggle" data-gh-nav-toggle aria-expanded="true" aria-controls="ghNav">收起目录</button>' : ""}
-            <div class="gh-views" role="group" aria-label="视图">
-              <button type="button" class="gh-btn" data-gh-view="list" aria-pressed="true">紧凑列表</button>
-              <button type="button" class="gh-btn" data-gh-view="cards" aria-pressed="false">摘要卡片</button>
-              <button type="button" class="gh-btn" data-gh-view="table" aria-pressed="false">对比速查表</button>
+      <section class="gh-index" aria-label="全部技能">
+        <div class="gh-controls">
+          <div class="gh-controls-row">
+            ${readerHtml || '<span class="gh-count" style="font-weight:700;color:var(--ink-1);">全部技能</span>'}
+            <div class="gh-tools">
+              <span class="gh-count" id="ghCount" aria-live="polite">显示 ${entries.length} / ${entries.length} 个技能</span>
+              ${hasNav ? '<button type="button" class="gh-btn" id="ghNavToggle" data-gh-nav-toggle aria-expanded="true" aria-controls="ghNav">收起目录</button>' : ""}
+              <div class="gh-views" role="group" aria-label="视图">
+                <button type="button" class="gh-btn" data-gh-view="list" aria-pressed="true">紧凑列表</button>
+                <button type="button" class="gh-btn" data-gh-view="cards" aria-pressed="false">摘要卡片</button>
+                <button type="button" class="gh-btn" data-gh-view="table" aria-pressed="false">对比速查表</button>
+              </div>
             </div>
           </div>
+          ${hasFilterRow2 ? `<div class="gh-controls-row">
+            <div class="gh-selects">${starSelHtml}${archSelHtml}${topoSelHtml}</div>
+            <div class="gh-tools">${sortSelHtml}<button type="button" class="gh-btn gh-reset-btn" id="ghResetBtn" data-gh-clear hidden>重置筛选</button></div>
+          </div>` : ""}
         </div>
-        <div class="gh-filters">
-          ${readerHtml}
-          ${archHtml}
-          ${topoHtml}
-          ${sortHtml}
-        </div>
-        <p class="gh-count" id="ghCount" aria-live="polite">显示 ${entries.length} / ${entries.length} 个技能</p>
         <ul class="gh-list" id="ghList"></ul>
       </section>
     </main>

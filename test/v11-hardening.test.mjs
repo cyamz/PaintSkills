@@ -262,25 +262,29 @@ test("native #embed protocol: shell bootstrap, CSS chrome suppression, router ha
   assert.equal(written, "#embed&tab=rules");
 });
 
-// 7. Gallery home: table view & multi-sort controls
-test("gallery-home: table view renders comparison table and sort controls reorder entries and reset on clearAll", async () => {
+// 7. Gallery home: table view, Stars badges, visible Filter & Sort selects, catalog-only entries, and return-state persistence
+test("gallery-home: table view, Stars filter/sort, catalog-only entries, and hash return-state", async () => {
   const wire = await loadWireframes(RENDERER_DIR);
   const base = {
-    slug: "s", tagline: "", topology: "router", hasLiveCase: false, nodes: 4,
+    slug: "owner/repo@s", tagline: "", topology: "router", hasLiveCase: false, nodes: 4,
     archetype: "taste_filter", category: "taste", tags: [], summary: "摘要",
-    verdict: { rigor: "strict_rules", tokenCost: "medium", setup: "zero_dep" },
+    verdict: { rigor: "structured_rules", tokenCost: "medium", setup: "zero_dep" },
     verdictHighlight: "亮点", caseCount: 0, presetCount: 0, hasTemplatesPage: false,
     templatesHref: null, heroThumb: null, heroSrc: null, lead: "导语", caseTags: [], ruleHighlights: [],
   };
   const entries = [
-    { ...base, id: "heavy-few", name: "重低规", tokensEntry: 2000, tokensFull: 30000, rules: 5, verdict: { rigor: "guideline", tokenCost: "heavy", setup: "external_service" } },
-    { ...base, id: "light-many", name: "轻多规", tokensEntry: 1000, tokensFull: 4000, rules: 40, verdict: { rigor: "verified_loop", tokenCost: "light", setup: "zero_dep" } },
-    { ...base, id: "mid-script", name: "中脚本", tokensEntry: 1500, tokensFull: 12000, rules: 18, verdict: { rigor: "strict_rules", tokenCost: "medium", setup: "script_or_browser" } },
+    { ...base, id: "heavy-few", name: "heavy-few", stars: 150, installs: 200, tokensEntry: 2000, tokensFull: 30000, rules: 5, verdict: { rigor: "principles_only", tokenCost: "heavy", setup: "external_service" } },
+    { ...base, id: "light-many", name: "light-many", stars: 12400, installs: 9000, tokensEntry: 1000, tokensFull: 4000, rules: 40, verdict: { rigor: "verified_loop", tokenCost: "light", setup: "zero_dep" } },
+    { ...base, id: "mid-script", name: "mid-script", stars: 1800, installs: 3500, tokensEntry: 1500, tokensFull: 12000, rules: 18, verdict: { rigor: "structured_rules", tokenCost: "medium", setup: "script_or_browser" } },
+    { ...base, id: "cat-only", name: "catalog-skill", hasManual: false, stars: 5200, installs: 4100, installsText: "4.1K", tokensEntry: 0, tokensFull: 0, rules: 0, archetype: null, topology: "", verdict: { rigor: null, tokenCost: null, setup: null }, verdictHighlight: null, gh: "https://github.com/acme/cat", install: "npx skills add acme/cat@catalog-skill" },
   ];
-  assert.ok(SORT_LABEL.tokensAsc && SORT_LABEL.zeroFirst);
+  assert.ok(SORT_LABEL.starsDesc && SORT_LABEL.starsAsc && SORT_LABEL.tokensAsc && SORT_LABEL.zeroFirst);
   const html = renderGalleryHome({ entries, title: "Test", themesCss: THEMES_CSS, wire });
   assert.ok(html.includes('data-gh-view="table"'), "table view toggle button rendered");
-  assert.ok(html.includes('data-gh-sort="tokensAsc"') && html.includes('data-gh-sort="zeroFirst"'), "sort pills rendered");
+  assert.ok(html.includes('id="ghSortSelect"') && html.includes('value="starsDesc"') && html.includes('value="tokensAsc"'), "sort select rendered");
+  assert.ok(html.includes('id="ghStarSelect"') && html.includes('value="1000"'), "star threshold select rendered");
+  assert.ok(html.includes('data-gh-has="manual"') && html.includes('data-gh-has="catalog"'), "manual/catalog quick pills rendered when mixed");
+  assert.ok(!html.slice(html.indexOf("<body"), html.lastIndexOf("<script>")).includes("gh-featured"), "no featured strip by default");
 
   const at = html.lastIndexOf("<script>");
   const script = html.slice(at + "<script>".length, html.indexOf("</script>", at));
@@ -299,13 +303,18 @@ test("gallery-home: table view renders comparison table and sort controls reorde
       getAttribute(k) { return k in e.attrs ? e.attrs[k] : null; },
       hasAttribute(k) { return k in e.attrs; },
       addEventListener(type, fn) { (e.listeners[type] ||= []).push(fn); },
+      fire(type, ev = {}) { for (const fn of e.listeners[type] || []) fn({ preventDefault() {}, ...ev }); },
       focus() {}, blur() {}, select() {},
     };
     made.push(e);
     return e;
   };
   const byId = Object.create(null);
-  for (const id of ["ghList", "ghSearch", "ghCount", "ghApp", "ghNavToggle", "ghArchCur", "ghTopoCur", "ghSortCur", "ghArchPanel", "ghTopoPanel", "ghSortPanel"]) byId[id] = el({ id });
+  for (const id of ["ghList", "ghSearch", "ghCount", "ghApp", "ghNavToggle", "ghStarSelect", "ghArchSelect", "ghTopoSelect", "ghSortSelect", "ghResetBtn"]) byId[id] = el({ id });
+  byId.ghStarSelect.value = "0";
+  byId.ghArchSelect.value = "all";
+  byId.ghTopoSelect.value = "all";
+  byId.ghSortSelect.value = "default";
   for (const m of html.matchAll(/<button\b([^>]*)>/g)) {
     const attrs = {};
     for (const a of m[1].trim().split(/\s+/)) {
@@ -325,32 +334,90 @@ test("gallery-home: table view renders comparison table and sort controls reorde
     addEventListener(type, fn) { (doc.listeners[type] ||= []).push(fn); },
   };
   const store = Object.create(null);
-  const win = { location: { href: "" }, listeners: {}, addEventListener() {}, getSelection: () => "", matchMedia: () => ({ matches: false, addEventListener() {} }) };
+  const sess = Object.create(null);
+  let replacedUrl = "";
+  const win = {
+    location: { href: "", pathname: "/PaintSkills-Atlas/", search: "", hash: "" },
+    history: { replaceState: (_s, _t, u) => { replacedUrl = u; win.location.hash = u.startsWith("#") ? u : ""; } },
+    listeners: {},
+    addEventListener() {},
+    getSelection: () => "",
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+  };
   const localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
-  vm.runInNewContext(`(function (window, document, localStorage) {\n${script}\n})`, { window: win, document: doc, localStorage, setTimeout, clearTimeout, console })(win, doc, localStorage);
+  const sessionStorage = { getItem: (k) => (k in sess ? sess[k] : null), setItem: (k, v) => { sess[k] = String(v); } };
+  vm.runInNewContext(`(function (window, document, localStorage, sessionStorage) {\n${script}\n})`, { window: win, document: doc, localStorage, sessionStorage, setTimeout, clearTimeout, console })(win, doc, localStorage, sessionStorage);
 
   const clickAttr = (attr, val) => {
     const btn = made.find((e) => e.getAttribute(attr) === val);
     assert.ok(btn, `button ${attr}=${val} exists`);
     for (const fn of [...doc.listeners.click]) fn({ button: 0, defaultPrevented: false, target: { closest: (sel) => (sel.includes(`[${attr}]`) ? btn : null) } });
   };
-  const orderOfTable = () => [...byId.ghList.innerHTML.matchAll(/data-gh-href="\.\/([^/]+)\/index\.html"/g)].map((m) => m[1]);
+  const orderOfTable = () => [...byId.ghList.innerHTML.matchAll(/<td class="gh-td-name"><a [^>]*>([^<]+)<\/a>/g)].map((m) => m[1].replace(/ ↗$/, ""));
 
+  // Verify default list shows Star badges and catalog-only copy-install button
+  assert.ok(byId.ghList.innerHTML.includes("★ 12.4k"), "list shows formatted Star count");
+  assert.ok(byId.ghList.innerHTML.includes('data-gh-copy="npx skills add acme/cat@catalog-skill"'), "catalog-only row offers copy-install");
+  assert.ok(byId.ghList.innerHTML.includes("仅目录") && byId.ghList.innerHTML.includes("交互说明书"), "mixed gallery distinguishes manual vs catalog");
+
+  // Switch to table view and test sort orders
   clickAttr("data-gh-view", "table");
   assert.ok(byId.ghList.innerHTML.includes('<table class="gh-table">'), "table markup rendered");
-  assert.deepEqual(orderOfTable(), ["heavy-few", "light-many", "mid-script"]);
+  assert.deepEqual(orderOfTable(), ["heavy-few", "light-many", "mid-script", "catalog-skill"]);
 
-  clickAttr("data-gh-sort", "tokensAsc");
+  byId.ghSortSelect.value = "starsDesc";
+  byId.ghSortSelect.fire("change");
+  assert.deepEqual(orderOfTable(), ["light-many", "catalog-skill", "mid-script", "heavy-few"]);
+  assert.ok(replacedUrl.includes("sort=starsDesc") && replacedUrl.includes("view=table"), "filter/sort/view persisted to URL hash");
+  assert.ok(JSON.parse(sess.paintskills_gallery_return).hash.includes("sort=starsDesc"), "return state saved to sessionStorage");
+
+  byId.ghSortSelect.value = "starsAsc";
+  byId.ghSortSelect.fire("change");
+  assert.deepEqual(orderOfTable(), ["heavy-few", "mid-script", "catalog-skill", "light-many"]);
+
+  // Star threshold filter
+  byId.ghStarSelect.value = "1000";
+  byId.ghStarSelect.fire("change");
+  assert.deepEqual(orderOfTable(), ["mid-script", "catalog-skill", "light-many"]);
+
+  // Filter to manual only & sort by tokensAsc/tokensDesc/rulesDesc/zeroFirst
+  clickAttr("data-gh-has", "manual");
+  byId.ghStarSelect.value = "0";
+  byId.ghStarSelect.fire("change");
+  byId.ghSortSelect.value = "tokensAsc";
+  byId.ghSortSelect.fire("change");
   assert.deepEqual(orderOfTable(), ["light-many", "mid-script", "heavy-few"]);
 
-  clickAttr("data-gh-sort", "tokensDesc");
+  byId.ghSortSelect.value = "tokensDesc";
+  byId.ghSortSelect.fire("change");
   assert.deepEqual(orderOfTable(), ["heavy-few", "mid-script", "light-many"]);
 
-  clickAttr("data-gh-sort", "rulesDesc");
+  byId.ghSortSelect.value = "rulesDesc";
+  byId.ghSortSelect.fire("change");
   assert.deepEqual(orderOfTable(), ["light-many", "mid-script", "heavy-few"]);
 
-  clickAttr("data-gh-sort", "zeroFirst");
+  byId.ghSortSelect.value = "zeroFirst";
+  byId.ghSortSelect.fire("change");
   assert.deepEqual(orderOfTable(), ["light-many", "mid-script", "heavy-few"]);
+});
+
+// 8. Detail page shell & app.js: overview hierarchy (L3 before L1, L2 hidden) & top-left homeBtn
+test("detail shell & app.js: overview puts core grid above verdict strip, hides heroCard, and puts homeBtn in top-left brand", async () => {
+  const shell = await readFile(join(RENDERER_DIR, "shell.html"), "utf-8");
+  const appJs = await readFile(join(RENDERER_DIR, "app.js"), "utf-8");
+
+  const brandBlock = shell.slice(shell.indexOf('<div class="brand">'), shell.indexOf('<div class="header-actions">'));
+  const actionsBlock = shell.slice(shell.indexOf('<div class="header-actions">'), shell.indexOf('</header>'));
+  assert.ok(brandBlock.includes('id="homeBtn"') && brandBlock.includes('class="brand-logo"'), "top-left brand logo wraps #homeBtn");
+  assert.ok(!actionsBlock.includes('id="homeBtn"') && !actionsBlock.includes("home-btn"), "no duplicate right-side home button");
+
+  const ovStart = shell.indexOf('id="tab-overview"');
+  const tabOverview = shell.slice(ovStart, shell.indexOf("</section>", ovStart));
+  const idxGrid = tabOverview.indexOf('class="overview-grid"');
+  const idxVerdict = tabOverview.indexOf('id="verdictStrip"');
+  const idxBoundary = tabOverview.indexOf('id="boundaryBar"');
+  assert.ok(idxGrid > 0 && idxVerdict > idxGrid && idxBoundary > idxGrid, "Layer 3 overview-grid precedes Layer 1 boundary/verdict");
+  assert.ok(appJs.includes("paintskills_gallery_return") && appJs.includes("window.history.back"), "app.js preserves gallery return state on #homeBtn");
 });
 
 // 8. Gallery home: top-level domain grouping & upcoming empty domain notice

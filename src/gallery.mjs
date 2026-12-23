@@ -49,6 +49,90 @@ function collectRuleHighlights(ir) {
   return highlights;
 }
 
+function repoKeyFromGh(gh) {
+  if (typeof gh !== "string") return "";
+  const m = gh.trim().match(/github\.com\/([^/?#]+\/[^/?#]+)/i);
+  if (!m) return "";
+  return m[1].replace(/\.git$/i, "").toLowerCase();
+}
+
+function buildStarLookup(starsByRepo) {
+  const map = new Map();
+  if (!starsByRepo || typeof starsByRepo !== "object") return map;
+  const source = starsByRepo.repos && typeof starsByRepo.repos === "object" ? starsByRepo.repos : starsByRepo;
+  for (const [k, v] of Object.entries(source)) {
+    if (typeof v === "number" && Number.isFinite(v) && v >= 0) {
+      map.set(k.trim().toLowerCase(), Math.round(v));
+    }
+  }
+  return map;
+}
+
+function lookupStars(gh, starMap) {
+  if (!starMap || !starMap.size) return null;
+  const key = repoKeyFromGh(gh);
+  return key && starMap.has(key) ? starMap.get(key) : null;
+}
+
+function normalizeCatalogEntry(item, defaultDomain, starMap) {
+  const id = typeof item?.id === "string" ? item.id.trim() : "";
+  const name = (typeof item?.name === "string" && item.name.trim()) ? item.name.trim() : id;
+  const slug = (typeof item?.slug === "string" && item.slug.trim()) ? item.slug.trim() : id;
+  const gh = typeof item?.gh === "string" && item.gh.trim() ? item.gh.trim() : null;
+  const stars = typeof item?.stars === "number" && Number.isFinite(item.stars)
+    ? Math.round(item.stars)
+    : lookupStars(gh, starMap);
+  const dom = (typeof item?.domain === "string" && item.domain.trim()) ? item.domain.trim() : (defaultDomain || null);
+  return {
+    id,
+    name,
+    slug,
+    tagline: typeof item?.tagline === "string" ? item.tagline : (typeof item?.summary === "string" ? item.summary : ""),
+    topology: typeof item?.topology === "string" && item.topology.trim() ? item.topology.trim() : "",
+    hasLiveCase: false,
+    nodes: 0,
+    rules: 0,
+    tokensEntry: 0,
+    tokensFull: 0,
+    archetype: typeof item?.archetype === "string" && item.archetype.trim() ? item.archetype.trim() : null,
+    secondaryArchetypes: [],
+    domain: dom,
+    category: typeof item?.category === "string" && item.category.trim() ? item.category.trim() : null,
+    tier: typeof item?.tier === "string" && item.tier.trim() ? item.tier.trim() : null,
+    installs: typeof item?.installs === "number" && Number.isFinite(item.installs) ? item.installs : null,
+    installsText: typeof item?.installsText === "string" && item.installsText.trim() ? item.installsText.trim() : null,
+    stars,
+    gh,
+    url: typeof item?.url === "string" && item.url.trim() ? item.url.trim() : null,
+    install: typeof item?.install === "string" && item.install.trim() ? item.install.trim() : null,
+    hasManual: false,
+    tags: Array.isArray(item?.tags) ? item.tags.filter((x) => typeof x === "string" && x.trim()) : [],
+    summary: typeof item?.summary === "string" && item.summary.trim() ? item.summary.trim() : null,
+    snapshotDate: typeof item?.snapshotDate === "string" ? item.snapshotDate : null,
+    verdict: { rigor: null, tokenCost: null, setup: null },
+    verdictHighlight: null,
+    verdictCaveat: null,
+    readOnly: false,
+    setupRequires: [],
+    caseCount: 0,
+    presetCount: 0,
+    presetKind: null,
+    presetTabLabel: null,
+    hasTemplatesPage: false,
+    templatesHref: null,
+    detailHref: null,
+    cardHref: null,
+    heroThumb: null,
+    heroSummary: null,
+    heroMetric: null,
+    heroCaseId: null,
+    caseTags: [],
+    ruleHighlights: [],
+    lead: typeof item?.lead === "string" && item.lead.trim() ? item.lead.trim() : null,
+    heroSrc: null,
+  };
+}
+
 /**
  * Validates + compiles every example into the static gallery and writes gallery-index.json
  * next to the home page. The nine v1.0 entry fields keep their exact names and values;
@@ -63,13 +147,34 @@ function collectRuleHighlights(ir) {
  *   buildSkillHtml. Any other option property is forwarded to every buildSkillHtml call.
  * @param {string} [options.rendererDir] renderer directory: its themes.css is inlined into the
  *   home page, and its presets.js supplies the layout thumbnails on featured cards.
+ * @param {object[]} [options.catalogEntries] optional lightweight catalog-only skills (hasManual: false)
+ *   merged after compiled manuals (deduplicated by id/design_id/slug).
+ * @param {object} [options.starsByRepo] optional map of { "owner/repo": stars } (or { repos: { ... } })
+ *   used to populate GitHub Stars on both compiled manuals and catalog entries.
+ * @param {boolean} [options.showFeatured=false] whether to render the legacy featured strip above the list.
+ * @param {boolean} [options.sortByStars=false] when true, sort compiled manuals and catalog entries
+ *   by GitHub Stars descending (manuals first, then catalog entries).
  */
 export async function buildGallery(examplesDir, outDir, options = {}) {
   const siteTitle = typeof options.title === "string" && options.title.trim() ? options.title : "PaintSkills";
   const assetsMode = options.assetsMode === undefined ? "external" : options.assetsMode;
   const domains = Array.isArray(options.domains) ? options.domains : [];
   const defaultDomain = typeof options.defaultDomain === "string" && options.defaultDomain.trim() ? options.defaultDomain.trim() : "";
-  const { title: _optTitle, assetsMode: _optAssetsMode, domains: _optDomains, defaultDomain: _optDefaultDomain, ...buildPassthrough } = options;
+  const catalogEntries = Array.isArray(options.catalogEntries) ? options.catalogEntries : [];
+  const starMap = buildStarLookup(options.starsByRepo);
+  const showFeatured = options.showFeatured === true;
+  const sortByStars = options.sortByStars === true;
+  const {
+    title: _optTitle,
+    assetsMode: _optAssetsMode,
+    domains: _optDomains,
+    defaultDomain: _optDefaultDomain,
+    catalogEntries: _optCatalog,
+    starsByRepo: _optStars,
+    showFeatured: _optShowFeatured,
+    sortByStars: _optSortByStars,
+    ...buildPassthrough
+  } = options;
   const rendererDir = resolve(typeof options.rendererDir === "string" ? options.rendererDir : DEFAULT_RENDERER_DIR);
 
   const absExamples = resolve(examplesDir);
@@ -79,7 +184,8 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
   const dirents = await readdir(absExamples, { withFileTypes: true });
   const folders = dirents.filter((d) => d.isDirectory()).map((d) => d.name).sort();
 
-  const entries = [];
+  const manualEntries = [];
+  const seenManualKeys = new Set();
   const presetsById = Object.create(null);
   for (const dirName of folders) {
     const dirPath = join(absExamples, dirName);
@@ -97,10 +203,17 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
       throw new Error(`Example "${dirName}" failed validation:\n${msg}`);
     }
 
+    const meta = ir.meta || {};
+    const resolvedStars = typeof meta.stars === "number" && Number.isFinite(meta.stars)
+      ? Math.round(meta.stars)
+      : lookupStars(meta.gh, starMap);
+    const shouldInjectStars = resolvedStars !== null && meta.stars !== resolvedStars;
+
     const itemOutDir = join(absOut, dirName);
     const result = await buildSkillHtml({
       ...buildPassthrough,
       irPath,
+      irObject: shouldInjectStars ? { ...ir, meta: { ...meta, stars: resolvedStars } } : null,
       snippetsPath,
       casePath,
       outPath: join(itemOutDir, "index.html"),
@@ -113,11 +226,15 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
     // 相对详情页的 ./assets/… （data: URI 原样）；内联模式就是解析出的原对象。
     const builtLiveCase = result.payloadLiveCase ?? liveCase;
     const summary = summarizeSkill(ir, liveCase);
-    const meta = ir.meta || {};
     const verdict = ir.verdict || null;
     const hero = builtLiveCase?.hero_preview || null;
 
-    entries.push({
+    seenManualKeys.add(dirName.toLowerCase());
+    if (typeof meta.id === "string" && meta.id.trim()) seenManualKeys.add(meta.id.trim().toLowerCase());
+    if (typeof meta.design_id === "string" && meta.design_id.trim()) seenManualKeys.add(meta.design_id.trim().toLowerCase());
+    if (typeof meta.slug === "string" && meta.slug.trim()) seenManualKeys.add(meta.slug.trim().toLowerCase());
+
+    manualEntries.push({
       // ---- 既有字段：名字与取值一个都不能变（gallery-index.json 的契约，T2.4c 的测试逐字段钉着）----
       id: dirName,
       name: ir.meta?.name || dirName,
@@ -137,6 +254,11 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
       tier: meta.tier ?? null,
       installs: meta.installs ?? null,
       installsText: meta.installs_text ?? null,
+      stars: resolvedStars,
+      gh: typeof meta.gh === "string" && meta.gh.trim() ? meta.gh.trim() : null,
+      url: typeof meta.url === "string" && meta.url.trim() ? meta.url.trim() : null,
+      install: typeof meta.install === "string" && meta.install.trim() ? meta.install.trim() : null,
+      hasManual: true,
       tags: Array.isArray(meta.tags) ? meta.tags : [],
       summary: meta.summary ?? null,
       snapshotDate: meta.snapshot_date ?? null,
@@ -173,12 +295,39 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
     presetsById[dirName] = ir.presets && Array.isArray(ir.presets.items) ? ir.presets : null;
   }
 
+  const extraEntries = [];
+  for (const rawItem of catalogEntries) {
+    const norm = normalizeCatalogEntry(rawItem, defaultDomain, starMap);
+    if (!norm.id) continue;
+    const idKey = norm.id.toLowerCase();
+    const slugKey = norm.slug.toLowerCase();
+    if (seenManualKeys.has(idKey) || seenManualKeys.has(slugKey)) continue;
+    seenManualKeys.add(idKey);
+    extraEntries.push(norm);
+  }
+
+  if (sortByStars) {
+    const cmpStars = (a, b) => (b.stars ?? -1) - (a.stars ?? -1) || (b.installs ?? -1) - (a.installs ?? -1) || a.name.localeCompare(b.name);
+    manualEntries.sort(cmpStars);
+    extraEntries.sort(cmpStars);
+  }
+  const entries = [...manualEntries, ...extraEntries];
+
   const [themesCss, wire] = await Promise.all([readThemesCss(rendererDir), loadWireframes(rendererDir)]);
-  const html = renderGalleryHome({ entries, title: siteTitle, themesCss, wire, presetsById, domains });
+  const html = renderGalleryHome({ entries, title: siteTitle, themesCss, wire, presetsById, domains, showFeatured });
 
   const indexPath = join(absOut, "index.html");
   await writeFile(indexPath, html, "utf-8");
   await writeFile(join(absOut, "gallery-index.json"), JSON.stringify(entries, null, 2), "utf-8");
 
-  return { outDir: absOut, indexPath, count: entries.length, entries, title: siteTitle, assetsMode };
+  return {
+    outDir: absOut,
+    indexPath,
+    count: entries.length,
+    manualCount: manualEntries.length,
+    catalogCount: extraEntries.length,
+    entries,
+    title: siteTitle,
+    assetsMode,
+  };
 }

@@ -11,22 +11,23 @@
   <header class="app-header">
     <div class="header-top">
       <div class="brand">
-        <div class="brand-logo" aria-hidden="true">
-          <svg width="17" height="17" viewBox="0 0 18 18" fill="none">
-            <rect x="2" y="2" width="6" height="6" rx="1.2" fill="currentColor" />
-            <rect x="10" y="2" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.6" />
-            <rect x="2" y="10" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.6" />
-            <circle cx="13" cy="13" r="3" fill="currentColor" />
-          </svg>
-        </div>
-        <span class="brand-name">PaintSkills</span>
+        <a class="brand-home home-btn" id="homeBtn" href="{{HOME_HREF}}" title="返回画廊首页（保留原筛选与排序）" aria-label="返回画廊首页">
+          <span class="brand-logo" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 18 18" fill="none">
+              <rect x="2" y="2" width="6" height="6" rx="1.2" fill="currentColor" />
+              <rect x="10" y="2" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.6" />
+              <rect x="2" y="10" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.6" />
+              <circle cx="13" cy="13" r="3" fill="currentColor" />
+            </svg>
+          </span>
+          <span class="brand-name" id="homeLabel">PaintSkills</span>
+        </a>
         <span class="skill-badge" id="hdrSkillBadge"></span>
         <span class="header-tagline" id="hdrTagline"></span>
       </div>
 
       <div class="header-actions">
         <button class="btn" id="glossaryBtn" hidden aria-haspopup="dialog">术语表 <span class="tag" id="glossaryCount">0</span></button>
-        <a class="btn home-btn" id="homeBtn" href="{{HOME_HREF}}">← 返回首页</a>
 
         <div class="theme-switcher" role="group" aria-label="视觉风格切换">
           <button class="theme-btn" data-theme-set="paper"><span class="theme-dot" style="background:#8A2E1F"></span>暖纸期刊</button>
@@ -116,9 +117,6 @@
 
     <!-- TAB ①: Panoramic Overview -->
     <section class="tab-panel active" id="tab-overview" role="tabpanel" aria-labelledby="tabbtn-overview">
-      <div class="vd-strip" id="verdictStrip" hidden></div>
-      <div class="bb-bar" id="boundaryBar" hidden></div>
-      <div id="heroCard" hidden></div>
       <div class="source-strip" id="sourceStrip"></div>
       <div class="overview-grid">
         <article class="card ov-card">
@@ -165,7 +163,10 @@
           <blockquote class="quote" id="ovQuotes" hidden></blockquote>
         </article>
       </div>
+      <div class="bb-bar" id="boundaryBar" hidden></div>
+      <div class="vd-strip" id="verdictStrip" hidden></div>
       <div class="rel-strip" id="relatedStrip" hidden></div>
+      <div id="heroCard" hidden></div>
     </section>
 
     <!-- TAB 3: Complete Rulebook -->

@@ -180,6 +180,13 @@ code {
   flex-wrap: wrap;
 }
 .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.brand-home {
+  display: inline-flex; align-items: center; gap: 9px; text-decoration: none; color: var(--ink-1);
+  padding: 3px 9px 3px 3px; margin-left: -3px; border-radius: var(--radius-sm);
+  transition: background-color 0.15s, color 0.15s; white-space: nowrap;
+}
+.brand-home:hover { background: var(--bg-subtle); color: var(--accent-ink); }
+.brand-home:hover .brand-logo { opacity: 0.9; }
 .brand-logo {
   width: 30px; height: 30px; border-radius: var(--radius-sm);
   background: var(--accent); color: var(--bg-canvas);
@@ -612,7 +619,7 @@ code {
 :where(button, a, input, [tabindex]):focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 
 .vd-strip {
-  display: grid; gap: 12px; margin-bottom: 14px; padding: 14px 16px;
+  display: grid; gap: 12px; margin-top: 16px; margin-bottom: 14px; padding: 14px 16px;
   background: var(--bg-surface); border: var(--border-w) solid var(--border);
   border-radius: var(--radius-card); box-shadow: var(--shadow-card);
 }

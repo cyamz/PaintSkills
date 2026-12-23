@@ -480,17 +480,61 @@
   }
 
   function hydrateHeader() {
-    document.getElementById("hdrSkillBadge").textContent = IR.meta?.slug || IR.meta?.name || "Skill";
+    document.getElementById("hdrSkillBadge").textContent = IR.meta?.name || IR.meta?.slug || "Skill";
     document.getElementById("hdrTagline").textContent = IR.meta?.tagline || "";
     setTheme(document.documentElement.getAttribute("data-theme") || "paper", false);
     document.querySelectorAll("[data-theme-set]").forEach((btn) => {
       btn.addEventListener("click", () => setTheme(btn.dataset.themeSet));
     });
 
-    // build-batch knows which group page sent the reader here (T2.4b); a lone build has no label.
+    // Top-left logo/brand is the return-to-gallery control; preserve the gallery's active
+    // filter, domain, search, sort, and scroll position when returning.
     const home = document.getElementById("homeBtn");
+    const homeLabelEl = document.getElementById("homeLabel");
     const homeLabel = norm(DATA.buildMeta?.homeLabel);
-    if (home && homeLabel) home.textContent = homeLabel;
+    if (home && homeLabel) {
+      if (homeLabelEl) homeLabelEl.textContent = homeLabel;
+      else home.textContent = homeLabel;
+      home.title = homeLabel;
+      home.setAttribute("aria-label", homeLabel);
+    }
+    if (home && !IS_EMBED) {
+      const rawHref = home.getAttribute("href") || "";
+      let savedHash = "";
+      try {
+        let raw = "";
+        if (typeof sessionStorage !== "undefined") raw = sessionStorage.getItem("paintskills_gallery_return") || "";
+        if (!raw && typeof window !== "undefined" && typeof window.name === "string" && window.name.startsWith("paintskills_gallery_return:")) {
+          raw = window.name.slice("paintskills_gallery_return:".length);
+        }
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.hash === "string" && parsed.hash.startsWith("#") && parsed.hash.length > 1) {
+            savedHash = parsed.hash;
+          }
+        }
+      } catch { /* ignore */ }
+      if (savedHash && rawHref && !rawHref.includes("#")) {
+        home.setAttribute("href", rawHref + savedHash);
+      }
+      home.addEventListener("click", (ev) => {
+        if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+        // Prefer history.back() when we arrived directly from the gallery page so both
+        // http(s) and file:// restore the gallery's exact hash, filters, sort, and scroll.
+        try {
+          if (document.referrer && window.history.length > 1) {
+            const refUrl = new URL(document.referrer);
+            const targetUrl = new URL(rawHref, window.location.href);
+            const refPath = refUrl.pathname.replace(/\/index\.html$/i, "/");
+            const tgtPath = targetUrl.pathname.replace(/\/index\.html$/i, "/");
+            if (refUrl.origin === targetUrl.origin && refPath === tgtPath) {
+              ev.preventDefault();
+              window.history.back();
+            }
+          }
+        } catch { /* fall through to href (which already carries savedHash when available) */ }
+      });
+    }
 
     const tabCaseCount = document.getElementById("tabCaseCount");
     if (tabCaseCount) {
@@ -944,6 +988,10 @@
     if (gh) links.push(`<a class="source-link" href="${esc(gh)}" target="_blank" rel="noopener noreferrer">GitHub 仓库 ↗</a>`);
     links.push(`<a class="source-link" data-open-real-source href="#">看源文件原文 ↗</a>`);
     const badges = [];
+    if (typeof m.stars === "number" && m.stars > 0) {
+      const st = m.stars >= 1000 ? `${(m.stars / 1000).toFixed(m.stars >= 10000 ? 1 : 1).replace(/\.0$/, "")}k` : String(m.stars);
+      badges.push(`<span class="tag tag-accent">★ ${esc(st)} Stars</span>`);
+    }
     if (norm(m.tier)) badges.push(`<span class="tag tag-accent">${esc(norm(m.tier))}</span>`);
     if (norm(m.installs_text)) badges.push(`<span class="tag">${esc(norm(m.installs_text))} 次安装</span>`);
     strList(m.tags).forEach((t) => badges.push(`<span class="tag">${esc(t)}</span>`));
@@ -1350,10 +1398,9 @@
     quoteEl.hidden = !quotes.length;
     quoteEl.innerHTML = quotes.map((qt) => `<p>${annotate(qt)}</p>`).join("");
 
-    // v1.1 blocks. Each one hides itself when its data is missing, so a v1.0 IR keeps today's page.
+    // v1.1 blocks. Hero preview card stays hidden on Tab 1 (real cases live in Tab 4).
     renderVerdictStrip();
     renderBoundaryBar();
-    renderHeroCard();
     renderSourceStrip();
     renderPreflight();
     renderSuiteNav();
