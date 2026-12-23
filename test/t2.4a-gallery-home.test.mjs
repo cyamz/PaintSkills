@@ -311,13 +311,13 @@ test("page script: rows carry the deep links, chips follow the data, filters, se
   assert.equal(p.count.textContent, "显示 4 / 4 个技能");
 
   const first = rowOf("Full");
-  assert.ok(first.includes('<a class="gh-row-name" href="./full/index.html">Full</a><span class="gh-badge">工具流桥接</span>'), "name links to the page; the archetype badge is labelled");
+  assert.match(first, /<a class="gh-row-name" href="\.\/full\/index\.html">Full<\/a><span class="gh-badge"[^>]*>工具流桥接<\/span>/, "name links to the page; the archetype badge is labelled");
   assert.ok(first.includes('<a class="gh-chip" href="./full/index.html#tab=case">含 2 个实战</a>'), "the case chip is the detail page's case tab");
   assert.ok(first.includes('<a class="gh-chip" href="./full/templates.html">3 套模板</a>'), "with a standalone gallery the presets chip goes there");
   assert.ok(rowOf("Tab").includes('<a class="gh-chip" href="./tab/index.html#tab=presets">2 套模板</a>'), "without one it is the presets tab");
   assert.ok(!rowOf("Empty").includes("个实战"), "a live case with zero cases gets no case chip (it would lead to an empty tab)");
   assert.ok(first.includes('<span class="gh-meter" aria-hidden="true"><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i></span>重</span>'), "the token tier is a three-step meter plus its word");
-  assert.ok(first.includes('<span class="gh-chip">零依赖</span>') && rowOf("Empty").includes("全量 11,850 tok") && rowOf("Empty").includes("需外部服务") && rowOf("Tab").includes("需脚本") && rowOf("V10").includes("全量 2,766 tok"), "dependency words; a skill without a tier shows its plain token count");
+  assert.ok(/<span class="gh-chip[^"]*"[^>]*>零依赖<\/span>/.test(first) && rowOf("Empty").includes("全量 11,850 tok") && rowOf("Empty").includes("需外部服务") && rowOf("Tab").includes("需脚本") && rowOf("V10").includes("全量 2,766 tok"), "dependency words; a skill without a tier shows its plain token count");
   assert.ok(first.includes('<p class="gh-lead">先读说明。</p>') && first.includes('<span class="gh-hl-text">改完自动核对。</span>'), "lead, then the highlight");
   assert.ok(rowOf("Tab").includes('<p class="gh-lead">只有摘要。</p>') && rowOf("V10").includes('<p class="gh-lead">只剩口号。</p>'), "lead → summary → tagline");
   assert.ok(first.includes('aria-label="拓扑：Router 路由分流"'), "the topology glyph is named");

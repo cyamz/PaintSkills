@@ -511,3 +511,59 @@ test("gallery-home: domain tabs group skills, scope categories, and show upcomin
   clickDom("all");
   assert.ok(byId.ghList.innerHTML.includes("设计甲") && byId.ghList.innerHTML.includes("视频乙"));
 });
+
+// 9. UX clarity: Tab 4 sub-tabs, labelled topology pills, setup tooltips, and manual vs catalog contrast
+test("UX clarity: case-stage splits result/context/process sub-tabs and gallery clarifies badges/topo/setup/catalog", async () => {
+  const stageSrc = await readFile(join(RENDERER_DIR, "case-stage.js"), "utf-8");
+  for (const needle of ['data-cs-act="subtab"', 'data-cs-panel="result"', 'data-cs-panel="context"', 'data-cs-panel="process"', "最终结果", "案例与需求", "依据与过程"]) {
+    assert.ok(stageSrc.includes(needle), `case-stage.js contains ${needle}`);
+  }
+
+  const wire = await loadWireframes(RENDERER_DIR);
+  const html = renderGalleryHome({
+    entries: [
+      {
+        id: "m1", name: "alpha-skill", slug: "org/repo@alpha-skill", tagline: "导语", topology: "pipeline",
+        hasLiveCase: true, caseCount: 1, presetCount: 0, nodes: 4, rules: 10, tokensEntry: 500, tokensFull: 2000,
+        archetype: "taste_filter", category: "taste", tags: [], summary: "摘要", hasManual: true,
+        verdict: { rigor: "structured_rules", tokenCost: "medium", setup: "script_or_browser" },
+        setupRequires: ["Chrome 无头渲染"], verdictHighlight: "亮点",
+        hasTemplatesPage: false, templatesHref: null, heroThumb: null, heroSrc: null, lead: "主句", caseTags: [], ruleHighlights: [],
+      },
+      {
+        id: "c1", name: "beta-cat", slug: "org/repo@beta-cat", tagline: "目录摘要", topology: "",
+        hasLiveCase: false, caseCount: 0, presetCount: 0, nodes: 0, rules: 0, tokensEntry: 0, tokensFull: 0,
+        archetype: null, category: "taste", tags: [], summary: "目录摘要", hasManual: false,
+        gh: "https://github.com/org/repo", install: "npx skills add org/repo@beta-cat",
+        verdict: { rigor: null, tokenCost: null, setup: null }, setupRequires: [], verdictHighlight: null,
+        hasTemplatesPage: false, templatesHref: null, heroThumb: null, heroSrc: null, lead: null, caseTags: [], ruleHighlights: [],
+      },
+    ],
+    title: "Atlas",
+    themesCss: THEMES_CSS,
+    wire,
+  });
+  assert.ok(html.includes('class="gh-legend"') && html.includes("能力原型") && html.includes("运行门槛"), "gallery includes collapsible legend");
+  const at = html.lastIndexOf("<script>");
+  const script = html.slice(at + "<script>".length, html.indexOf("</script>", at));
+  const byId = Object.create(null);
+  const mkEl = (id) => {
+    const classes = new Set();
+    return {
+      id, innerHTML: "", textContent: "", value: "", hidden: false,
+      classList: { toggle(c, on) { on ? classes.add(c) : classes.delete(c); }, contains: (c) => classes.has(c) },
+      setAttribute() {}, getAttribute: () => null, hasAttribute: () => false, addEventListener() {},
+    };
+  };
+  for (const id of ["ghList", "ghSearch", "ghCount", "ghApp"]) byId[id] = mkEl(id);
+  const doc = { documentElement: mkEl("html"), getElementById: (id) => byId[id] || null, querySelectorAll: () => [], addEventListener() {} };
+  const win = { location: { href: "" }, addEventListener() {}, getSelection: () => "", matchMedia: () => ({ matches: false, addEventListener() {} }) };
+  const ls = { getItem: () => null, setItem() {} };
+  vm.runInNewContext(`(function(window,document,localStorage){\n${script}\n})`, { window: win, document: doc, localStorage: ls, setTimeout, clearTimeout, console })(win, doc, ls);
+  const out = byId.ghList.innerHTML;
+  assert.ok(out.includes("流水线</span></span>"), "pipeline topology shows readable Chinese label instead of bare empty boxes");
+  assert.ok(out.includes("Chrome 无头渲染"), "setup chip tooltip explains concrete setupRequires");
+  assert.ok(out.includes("仅目录 · 无详情页") && out.includes("去 GitHub ↗"), "catalog-only row is visually distinguished and never says 打开说明书");
+  const catRow = out.slice(out.indexOf("gh-row-cat"));
+  assert.ok(!catRow.includes("打开说明书"), "catalog-only row never shows 打开说明书");
+});

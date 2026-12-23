@@ -144,6 +144,7 @@
 
 /* ---------- stage ---------- */
 .cs-stage { display: flex; flex-direction: column; gap: 16px; }
+.cs-case { display: flex; flex-direction: column; gap: 14px; }
 .cs-stage-head { display: flex; flex-direction: column; gap: 6px; }
 .cs-stage-title { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
 .cs-stage-title h3 { font-size: 15px; font-weight: 650; line-height: 1.4; color: var(--ink-1); min-width: 0; }
@@ -152,6 +153,46 @@
   font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; color: var(--ink-2);
 }
 .cs-kind::before { content: ""; width: 10px; height: 2px; background: var(--accent); }
+.cs-subtabs {
+  display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+  padding-bottom: 10px; border-bottom: var(--border-w) solid var(--border);
+}
+.cs-subtab {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px;
+  border: var(--border-w) solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-subtle); color: var(--ink-2);
+  font-size: 13px; font-weight: 650; white-space: nowrap;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.cs-subtab:hover { border-color: var(--accent-border); color: var(--ink-1); }
+.cs-subtab.is-on { background: var(--ink-1); border-color: var(--ink-1); color: var(--bg-surface); }
+.cs-subtab-badge {
+  display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 999px;
+  background: var(--bg-surface); color: var(--ink-2); font-size: 11px; font-weight: 700;
+}
+.cs-subtab.is-on .cs-subtab-badge { background: var(--accent); color: var(--cs-on-status); }
+.cs-subpanel { display: flex; flex-direction: column; gap: 14px; }
+.cs-ctx-stack { display: flex; flex-direction: column; gap: 16px; }
+.cs-ctx-card {
+  display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; min-width: 0;
+  border: var(--border-w) solid var(--border); border-radius: var(--radius-card); background: var(--bg-surface);
+}
+.cs-ctx-card.cs-ctx-wide { grid-column: 1 / -1; }
+.cs-ctx-card h4 { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--ink-1); }
+.cs-ctx-card h4 span { font-weight: 600; color: var(--ink-2); }
+.cs-proc-box {
+  display: flex; flex-direction: column; overflow: hidden;
+  border: var(--border-w) solid var(--border-strong); border-radius: var(--radius-card); background: var(--bg-surface);
+}
+.cs-proc-head {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px;
+  border-bottom: 1px solid var(--border); background: var(--bg-subtle);
+}
+.cs-proc-head strong { font-size: 13px; color: var(--ink-1); }
+.cs-proc-head strong span { font-weight: 600; color: var(--ink-2); margin-left: 4px; }
+.cs-proc-head .cs-btn { margin-left: auto; }
+.cs-proc-body { position: relative; height: min(72vh, 680px); background: var(--bg-canvas); }
+.cs-proc-body .cs-frame { height: 100%; }
 .cs-brief-row { display: flex; align-items: flex-start; gap: 12px; }
 .cs-brief {
   flex: 1 1 auto; min-width: 0; font-size: 13.5px; line-height: 1.6; color: var(--ink-1); white-space: pre-line;

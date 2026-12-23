@@ -92,6 +92,15 @@
     taste_filter: "审美滤镜", template_pack: "多模板库", skill_suite: "套件总纲", media_gen: "图像视频生成",
     audit_critique: "评审诊断", tool_bridge: "工具流桥接", facilitator: "访谈引导",
   };
+  const ARCHETYPE_DESC = {
+    taste_filter: "按明确红线与审美标准约束输出，挡掉廉价或模板化写法。",
+    template_pack: "内置多套现成主题、版式或配方，选定方向后直接套用。",
+    skill_suite: "一个总入口拆成多个按阶段分工的子技能，按任务路由调用。",
+    media_gen: "把需求转成具体视觉或音视频产物（海报、图标、幻灯片、短片等）。",
+    audit_critique: "先诊后改或只审不改，按固定维度逐条挑错并给最小修正。",
+    tool_bridge: "把 AI 接到本地脚本、CLI、浏览器或外部 API 工具流里干活。",
+    facilitator: "先通过多轮追问理清模糊需求，再沉淀成可执行规格。",
+  };
   const CATEGORY = {
     taste: "品味与原则", web: "网页落地页", mobile: "移动端", systems: "界面系统", typecolor: "字体色彩",
     brand: "品牌 Logo", print: "海报图文", image: "图像空间", motion: "动效演示", critique: "评审重构",
@@ -105,6 +114,12 @@
   const TOKEN_TIERS = ["light", "medium", "heavy"];
   const TOKEN_CAPTION = { light: "轻", medium: "中", heavy: "重" };
   const SETUP_CAPTION = { zero_dep: "零依赖", local_script: "需本地脚本", script_or_browser: "需浏览器或媒体引擎", external_service: "需外部服务" };
+  const SETUP_DESC = {
+    zero_dep: "纯提示词技能：不需要装脚本、浏览器或外部接口，安装后 AI 直接按规则执行。",
+    local_script: "自带本地脚本：执行时会调用本地运行环境（如 Node.js / Python）跑校验或生成脚本。",
+    script_or_browser: "需浏览器或本地引擎：会调用本机浏览器（如 Chrome/Edge 无头截图校验）或本地文档/媒体引擎。",
+    external_service: "需外部工具或接口：依赖外部 API、MCP 服务器或特定宿主能力。",
+  };
   const HEX = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 
   function text(v) { return typeof v === "string" ? v : v == null ? "" : String(v); }
@@ -1366,7 +1381,7 @@
       if (norm(m.tier)) tags.push(norm(m.tier));
       if (norm(m.installs_text)) tags.push(`${norm(m.installs_text)} 次安装`);
       strList(m.secondary_archetypes).forEach((s) => { const a = pick(ARCHETYPE, s); if (a) tags.push(`兼 ${a}`); });
-      cells.push({ id: "archetype", label: "能力原型", value: arch, tags });
+      cells.push({ id: "archetype", label: "能力原型", value: arch, tags, note: pick(ARCHETYPE_DESC, m.archetype) || "" });
     }
     const rigor = v.rigor || {};
     if (RIGOR_TIERS.includes(rigor.tier) && norm(rigor.label)) {
@@ -1388,6 +1403,7 @@
     if (setupCaption && norm(setup.label)) {
       cells.push({
         id: "setup", label: "开箱门槛", tier: setup.tier, caption: setupCaption, value: norm(setup.label),
+        note: pick(SETUP_DESC, setup.tier) || "",
         requires: [...new Set(strList(setup.requires).map(norm).filter(Boolean))].slice(0, 6),
         readOnly: v.read_only === true,
         modifies: v.read_only !== true && m.archetype === "audit_critique",
@@ -1417,7 +1433,7 @@
     const html = cells.map((c) => {
       let body = "";
       if (c.id === "archetype") {
-        body = c.tags.length ? `<div class="vd-tags">${c.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : "";
+        body = `${c.tags.length ? `<div class="vd-tags">${c.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}${c.note ? `<p class="vd-note">${esc(c.note)}</p>` : ""}`;
       } else if (c.id === "rigor") {
         // The tier tag repeats the icon's meaning; it is dropped when the label already says it.
         body = `${c.caption !== c.value ? `<span class="tag vd-tier">${esc(c.caption)}</span>` : ""}${c.note ? `<p class="vd-note">${esc(c.note)}</p>` : ""}`;
@@ -1427,6 +1443,7 @@
           <p class="vd-note">${esc(c.note)}</p>`;
       } else if (c.id === "setup") {
         body = `<div class="vd-tags">${c.caption !== c.value ? `<span class="tag vd-tier">${esc(c.caption)}</span>` : ""}${c.readOnly ? `<span class="tag vd-ro">${shieldIcon()}只读安全</span>` : ""}${c.modifies ? `<span class="tag vd-write">${warnIcon()}会修改代码</span>` : ""}</div>
+          ${c.note ? `<p class="vd-note">${esc(c.note)}</p>` : ""}
           ${c.requires.length ? `<div class="vd-req">${c.requires.map((r) => `<span class="vd-chip">${esc(r)}</span>`).join("")}</div>` : ""}`;
       }
       return `<div class="vd-cell vd-${c.id}"><span class="vd-kicker">${esc(c.label)}</span><strong class="vd-value">${c.id === "rigor" ? rigorIcon(c.tier) : ""}${esc(c.value)}</strong>${body}</div>`;

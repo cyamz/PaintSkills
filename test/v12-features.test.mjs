@@ -111,6 +111,8 @@ test("M3/M4/M5: violation scenario validation, What-If token_delta, and compact 
     const redlineRule = ir.catalog.flatMap((g) => g.items).find((it) => it.level === "redline");
     assert.ok(redlineRule, "base IR has a redline rule");
     const firstNode = ir.flow.nodes[0].id;
+    const baseViolations = ir.flow.scenarios.filter((s) => s.outcome === "violation").length;
+    assert.ok(baseViolations >= 1, "shipped paintskills self-IR carries at least one real violation scenario");
     ir.flow.scenarios.push({
       id: "s_vio_test",
       title: "跳过扫描直接手写行号",
@@ -135,7 +137,7 @@ test("M3/M4/M5: violation scenario validation, What-If token_delta, and compact 
 
     const check = validateSkillIr(ir);
     assert.equal(check.ok, true, `v1.2 IR must validate with 0 errors: ${JSON.stringify(check.errors)}`);
-    assert.equal(check.stats.violationScenarios, 1);
+    assert.equal(check.stats.violationScenarios, baseViolations + 1);
 
     // Invalid mutated_rule_id must fail G5
     const bad = structuredClone(ir);

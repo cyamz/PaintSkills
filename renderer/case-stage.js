@@ -299,10 +299,10 @@
     var pageLevel = unified || (!lc.subtabs && !lc.real);
 
     var S = {
-      cases: cases, nav: nav, navIndex: 0, tag: "",
+      cases: cases, nav: nav, navIndex: 0, tag: "", subtab: "result",
       mode: "side", tall: false, vp: "desktop", fit: false, fitH: 0,
       bg: "checker", zoom: 100, finding: "", sev: "all", turn: 0, slide: 0, part: 0,
-      evidenceOpen: false, lb: null,
+      lb: null,
       shadowReg: [], replayTimers: [],
       heightId: "cs-" + Math.random().toString(36).slice(2, 8),
     };
@@ -313,22 +313,18 @@
           '<div class="cs-bar-main">' +
             '<div class="cs-bar-text">' +
               '<h2 class="cs-title">' + esc((pageLevel ? text(lc.title) : "") || "实战表现") + '</h2>' +
-              (pageLevel && text(lc.lead) ? '<p class="cs-lead">' + esc(lc.lead) + '</p>' : "") +
             '</div>' +
             '<div class="cs-bar-actions">' +
-              '<button class="cs-btn" data-cs-act="evidence" aria-expanded="false" aria-controls="csEvidencePanel">依据与限制</button>' +
-              '<button class="cs-btn" data-cs-act="process" hidden>执行过程页</button>' +
+              '<span class="cs-count" data-cs-count></span>' +
             '</div>' +
           '</div>' +
           '<div class="cs-bar-nav" data-cs-nav-row hidden>' +
             '<div class="cs-pills" data-cs-tags hidden></div>' +
             '<div class="cs-pills" data-cs-nav></div>' +
-            '<span class="cs-count" data-cs-count></span>' +
           '</div>' +
         '</header>' +
         '<button class="cs-hero" data-cs-hero data-cs-act="hero" hidden></button>' +
         '<section class="cs-stage" data-cs-stage></section>' +
-        '<section class="cs-evidence" id="csEvidencePanel" data-cs-evidence hidden></section>' +
         '<p class="cs-foot" data-cs-foot></p>' +
         '<dialog class="cs-dialog is-drawer" data-cs-drawer aria-label="执行过程页"></dialog>' +
         '<dialog class="cs-dialog" data-cs-zoom aria-label="查看大图"></dialog>' +
@@ -336,13 +332,10 @@
 
     var root = host.querySelector("[data-cs-root]");
     var stage = root.querySelector("[data-cs-stage]");
-    var evidenceEl = root.querySelector("[data-cs-evidence]");
     var navRow = root.querySelector("[data-cs-nav-row]");
     var tagsEl = root.querySelector("[data-cs-tags]");
     var navEl = root.querySelector("[data-cs-nav]");
     var countEl = root.querySelector("[data-cs-count]");
-    var evidenceBtn = root.querySelector('[data-cs-act="evidence"]');
-    var processBtn = root.querySelector('[data-cs-act="process"]');
     var heroEl = root.querySelector("[data-cs-hero]");
     var footEl = root.querySelector("[data-cs-foot]");
     var drawer = root.querySelector("[data-cs-drawer]");
@@ -369,10 +362,28 @@
     function hasVisual(v) {
       return Boolean(v && (typeof v.isolated_html === "string" || safeUrl(v.html_src) || (typeof v.html === "string" && v.html.trim()) || safePic(v.image) || list(v.images).length));
     }
-    function hasEvidence(c) {
-      return Boolean(strList(c.basis).length || text(c.notes) || text(c.limits) || strList(c.prompts).length ||
-        (c.source && (text(c.source.label) || text(c.source.snapshot_date))) ||
-        list(lc.meta_cards).length || text(lc.direction_choice));
+    function processPartsOf(c) {
+      return list(c && c.process_parts).filter(function (p) { return p && (p.html || safeUrl(p.html_src)); });
+    }
+    function hasContext(c) {
+      return Boolean(
+        text(c && c.brief) ||
+        (pageLevel && text(lc.lead)) ||
+        strList(c && c.prompts).length ||
+        list(c && c.prompt_breakdown).filter(function (r) { return r && text(r.text); }).length ||
+        list(c && c.metrics_table).filter(function (r) { return r && typeof r === "object"; }).length ||
+        list(lc.meta_cards).filter(function (m) { return m && typeof m === "object"; }).length ||
+        (text(lc.direction_choice) && lc.direction_choice !== "default")
+      );
+    }
+    function hasProcess(c) {
+      return Boolean(
+        strList(c && c.basis).length ||
+        text(c && c.notes) ||
+        text(c && c.limits) ||
+        (c && c.source && (text(c.source.label) || text(c.source.snapshot_date))) ||
+        processPartsOf(c).length
+      );
     }
 
     // One visual box for any of the supported shapes (isolated snippet, page, picture).
@@ -419,8 +430,100 @@
       return '<header class="cs-stage-head">' +
         '<div class="cs-stage-title"><span class="cs-kind">' + esc(KIND_LABEL[c.kind] || "案例") + "</span><h3>" + esc(title) + "</h3>" +
           (preset ? '<span class="cs-tag is-preset">' + esc(preset) + "</span>" : "") + tags + "</div>" +
-        (text(c.brief) ? '<div class="cs-brief-row"><p class="cs-brief" data-cs-brief>' + esc(c.brief) + '</p><button class="cs-link" data-cs-act="brief" hidden>展开</button></div>' : "") +
       "</header>";
+    }
+
+    function subtabBar(c, showCtx, showProc) {
+      if (!showCtx && !showProc) return "";
+      var mCount = list(c.metrics_table).filter(function (r) { return r && typeof r === "object"; }).length;
+      var bCount = strList(c.basis).length;
+      var pCount = processPartsOf(c).length;
+      var tabs = [{ id: "result", label: "最终结果", badge: "" }];
+      if (showCtx) {
+        tabs.push({ id: "context", label: "案例与需求", badge: mCount ? mCount + " 指标" : "" });
+      }
+      if (showProc) {
+        var pb = pCount ? "含过程页" : (bCount ? bCount + " 条依据" : "");
+        tabs.push({ id: "process", label: "依据与过程", badge: pb });
+      }
+      return '<div class="cs-subtabs" role="tablist" aria-label="案例内容分区">' +
+        tabs.map(function (t) {
+          var on = S.subtab === t.id;
+          return '<button type="button" class="cs-subtab' + (on ? " is-on" : "") + '" role="tab" aria-selected="' + on +
+            '" data-cs-act="subtab" data-cs-val="' + t.id + '">' + esc(t.label) +
+            (t.badge ? '<span class="cs-subtab-badge">' + esc(t.badge) + "</span>" : "") + "</button>";
+        }).join("") +
+      "</div>";
+    }
+
+    function contextPanelHtml(c) {
+      var blocks = [];
+      if (text(c.brief)) {
+        blocks.push('<div class="cs-ctx-card cs-ctx-wide"><h4>任务简报 / 案例题目</h4><p class="cs-brief is-open" data-cs-brief>' + esc(c.brief) + "</p></div>");
+      }
+      if (pageLevel && text(lc.lead)) {
+        blocks.push('<div class="cs-ctx-card cs-ctx-wide"><h4>案例说明与口径</h4><p class="cs-prewrap">' + esc(lc.lead) + "</p></div>");
+      }
+      var prompts = strList(c.prompts);
+      if (prompts.length) {
+        blocks.push('<div class="cs-ctx-card cs-ctx-wide"><h4>提示词原文 <span>' + prompts.length + " 条</span></h4>" +
+          prompts.map(function (p, i) {
+            return '<details class="cs-details"' + (prompts.length === 1 ? " open" : "") + '><summary>第 ' + (i + 1) + ' 条提示词</summary><pre class="cs-code">' + esc(p) + "</pre></details>";
+          }).join("") + "</div>");
+      }
+      var cards = list(lc.meta_cards).filter(function (m) { return m && typeof m === "object"; });
+      if (cards.length) {
+        blocks.push('<div class="cs-ctx-card"><h4>案例信息</h4><dl class="cs-meta">' +
+          cards.map(function (m) { return "<dt>" + esc(m.label) + "</dt><dd>" + esc(m.value) + "</dd>"; }).join("") + "</dl></div>");
+      }
+      if (text(lc.direction_choice) && lc.direction_choice !== "default") {
+        blocks.push('<div class="cs-ctx-card"><h4>案例方向</h4><p class="cs-prewrap">' + esc(lc.direction_choice) + "</p></div>");
+      }
+      var pbd = pbdBlock(c);
+      var met = metricsBlock(c);
+      return '<div class="cs-ctx-stack">' +
+        (blocks.length ? '<div class="cs-evidence-grid">' + blocks.join("") + "</div>" : "") +
+        pbd + met +
+      "</div>";
+    }
+
+    function processPanelHtml(c) {
+      var blocks = [];
+      var basis = strList(c.basis);
+      if (basis.length) {
+        blocks.push('<div class="cs-evidence-block"><h4>为什么这样做 <span>' + basis.length + ' 条</span></h4><ol class="cs-basis">' +
+          basis.map(function (b) { return "<li>" + esc(b) + "</li>"; }).join("") + "</ol></div>");
+      }
+      if (text(c.notes)) {
+        blocks.push('<div class="cs-evidence-block"><h4>实际怎么做</h4><p class="cs-prewrap">' + esc(c.notes) + "</p></div>");
+      }
+      if (text(c.limits)) {
+        blocks.push('<div class="cs-evidence-block is-warn"><h4><span class="cs-sev is-P1">限制</span>没有验证的部分</h4><p class="cs-prewrap">' + esc(c.limits) + "</p></div>");
+      }
+      var src = c.source || {};
+      var srcLine = [text(src.label), text(src.snapshot_date) ? "快照 " + text(src.snapshot_date) : ""].filter(Boolean).join(" · ");
+      if (srcLine) {
+        blocks.push('<div class="cs-evidence-block"><h4>用的是哪个版本</h4><p class="cs-prewrap">' + esc(srcLine) + "</p></div>");
+      }
+      var parts = processPartsOf(c);
+      var procSection = "";
+      if (parts.length) {
+        procSection = '<div class="cs-proc-box">' +
+          '<div class="cs-proc-head"><strong>执行过程页 <span>' + parts.length + ' 页</span></strong>' +
+            '<div class="cs-tabs">' +
+              parts.map(function (p, i) {
+                return '<button type="button" class="cs-tab' + (i === S.part ? " is-on" : "") + '" data-cs-act="inline-part" data-cs-val="' + i + '">' + esc(text(p.label) || "过程 " + (i + 1)) + "</button>";
+              }).join("") +
+            '</div>' +
+            '<button type="button" class="cs-btn cs-btn-sm" data-cs-act="process">抽屉放大查看</button>' +
+          '</div>' +
+          '<div class="cs-proc-body" data-cs-inline-part></div>' +
+        '</div>';
+      }
+      return '<div class="cs-ctx-stack">' +
+        (blocks.length ? '<div class="cs-evidence-grid">' + blocks.join("") + "</div>" : "") +
+        procSection +
+      "</div>";
     }
 
     function pane(label, isAfter, view, cap, o) {
@@ -532,7 +635,7 @@
           pane("启用 Skill 后", true, c.artifact, null, { key: "after", empty: "没有附上改造后的成品。" }) +
         "</div>";
       }
-      return tools + ab + metricsBlock(c);
+      return tools + ab;
     }
 
     function downloads(a, extra) {
@@ -631,7 +734,7 @@
       else if (medium === "slides") body = slidesStage(a);
       else if (medium === "html") body = htmlStage(a, c);
       else body = '<div class="cs-empty">暂不支持这种展示媒介。</div>';
-      return body + pbdBlock(c);
+      return body;
     }
 
     // Same brief, several presets: one card per variant, side by side.
@@ -721,11 +824,13 @@
 
     function critiqueBlock(c) {
       var fixed = hasVisual(c.artifact) ? '<div class="cs-ab is-single" style="margin-top:16px">' + pane("修正后", true, c.artifact, null, { key: "fixed", empty: "" }) + "</div>" : "";
-      return auditBlock(c, true) + fixed + metricsBlock(c);
+      return auditBlock(c, true) + fixed;
     }
 
     // ---- rendering ----
     function resetCaseState(c) {
+      S.subtab = "result";
+      S.part = 0;
       S.mode = c.kind === "before_after" && hasVisual(c.baseline) ? "side" : "after";
       S.tall = false;
       S.vp = c.kind === "artifact" ? defaultVp(c.artifact) : "desktop";
@@ -737,6 +842,44 @@
       S.zoom = 100;
       S.slide = 0;
       S.turn = list(c.dialogue_turns).reduce(function (acc, t, i) { return text(t && t.doc_delta).trim() ? i : acc; }, 0);
+    }
+
+    function mountInlinePart(i) {
+      var parts = processPartsOf(cur());
+      var p = parts[i];
+      var body = root.querySelector("[data-cs-inline-part]");
+      if (!p || !body) return;
+      S.part = i;
+      if (body.dataset.mounted !== String(i)) {
+        body.dataset.mounted = String(i);
+        body.innerHTML = visual(p, { key: "inline-part-" + i, label: text(p.label) || "执行过程页", empty: "这一页还没有内容。" });
+        hydrateShadows(body);
+      }
+      root.querySelectorAll('[data-cs-act="inline-part"]').forEach(function (b) {
+        b.classList.toggle("is-on", Number(b.getAttribute("data-cs-val")) === i);
+      });
+    }
+
+    function activateSubtab(id) {
+      var panels = [].slice.call(root.querySelectorAll("[data-cs-panel]"));
+      if (!panels.length) return;
+      var target = panels.some(function (p) { return p.getAttribute("data-cs-panel") === id; }) ? id : "result";
+      S.subtab = target;
+      panels.forEach(function (p) {
+        p.hidden = p.getAttribute("data-cs-panel") !== target;
+      });
+      root.querySelectorAll('[data-cs-act="subtab"]').forEach(function (b) {
+        var on = b.getAttribute("data-cs-val") === target;
+        b.classList.toggle("is-on", on);
+        b.setAttribute("aria-selected", String(on));
+      });
+      if (target === "result") {
+        applyAllDevices();
+        root.querySelectorAll("[data-cs-mv-view]").forEach(fitMini);
+        root.querySelectorAll("[data-cs-visual]").forEach(placeDots);
+      } else if (target === "process") {
+        mountInlinePart(S.part);
+      }
     }
 
     function renderStage() {
@@ -755,9 +898,17 @@
       else if (c.kind === "dialogue_trace") body = dialogueBlock(c);
       else if (c.kind === "terminal_trace") body = terminalBlock(c);
       else body = artifactBlock(c);
+      var showCtx = hasContext(c);
+      var showProc = hasProcess(c);
+      if ((S.subtab === "context" && !showCtx) || (S.subtab === "process" && !showProc)) S.subtab = "result";
+      var panelsHtml =
+        '<div class="cs-subpanel" role="tabpanel" data-cs-panel="result"' + (S.subtab === "result" ? "" : " hidden") + ">" + body + "</div>" +
+        (showCtx ? '<div class="cs-subpanel" role="tabpanel" data-cs-panel="context"' + (S.subtab === "context" ? "" : " hidden") + ">" + contextPanelHtml(c) + "</div>" : "") +
+        (showProc ? '<div class="cs-subpanel" role="tabpanel" data-cs-panel="process"' + (S.subtab === "process" ? "" : " hidden") + ">" + processPanelHtml(c) + "</div>" : "");
       stage.innerHTML = '<div class="cs-case' + (S.tall ? " is-tall" : "") + '" data-cs-case="' + esc(c.id) + '" data-kind="' + esc(c.kind) + '">' +
-        stageHead(c, item) + body + "</div>";
+        stageHead(c, item) + subtabBar(c, showCtx, showProc) + panelsHtml + "</div>";
       hydrate(stage);
+      if (S.subtab === "process") mountInlinePart(S.part);
       syncBar();
     }
 
@@ -789,31 +940,7 @@
         (text(hp.summary) ? '<span class="cs-hero-summary">' + esc(hp.summary) + "</span>" : "") + "</span>" +
         (text(hp.metric_highlight) ? '<span class="cs-hero-metric">' + esc(hp.metric_highlight) + "</span>" : "");
     }
-    function renderEvidence() {
-      var c = cur();
-      var blocks = [];
-      var basis = strList(c.basis);
-      if (basis.length) blocks.push('<div class="cs-evidence-block"><h4>为什么这样做 <span>' + basis.length + ' 条</span></h4><ol class="cs-basis">' +
-        basis.map(function (b) { return "<li>" + esc(b) + "</li>"; }).join("") + "</ol></div>");
-      if (text(c.notes)) blocks.push('<div class="cs-evidence-block"><h4>实际怎么做</h4><p class="cs-prewrap">' + esc(c.notes) + "</p></div>");
-      if (text(c.limits)) blocks.push('<div class="cs-evidence-block is-warn"><h4><span class="cs-sev is-P1">限制</span>没有验证的部分</h4><p class="cs-prewrap">' + esc(c.limits) + "</p></div>");
-      var prompts = strList(c.prompts);
-      if (prompts.length) blocks.push('<div class="cs-evidence-block"><h4>提示词原文 <span>' + prompts.length + ' 条</span></h4>' +
-        prompts.map(function (p, i) { return '<details class="cs-details"><summary>第 ' + (i + 1) + ' 条提示词</summary><pre class="cs-code">' + esc(p) + "</pre></details>"; }).join("") + "</div>");
-      var src = c.source || {};
-      var srcLine = [text(src.label), text(src.snapshot_date) ? "快照 " + text(src.snapshot_date) : ""].filter(Boolean).join(" · ");
-      if (srcLine) blocks.push('<div class="cs-evidence-block"><h4>用的是哪个版本</h4><p class="cs-prewrap">' + esc(srcLine) + "</p></div>");
-      var cards = list(lc.meta_cards).filter(function (m) { return m && typeof m === "object"; });
-      if (cards.length) blocks.push('<div class="cs-evidence-block"><h4>案例信息</h4><dl class="cs-meta">' +
-        cards.map(function (m) { return "<dt>" + esc(m.label) + "</dt><dd>" + esc(m.value) + "</dd>"; }).join("") + "</dl></div>");
-      if (text(lc.direction_choice) && lc.direction_choice !== "default") {
-        blocks.push('<div class="cs-evidence-block"><h4>案例方向</h4><p class="cs-prewrap">' + esc(lc.direction_choice) + "</p></div>");
-      }
-      evidenceEl.innerHTML = '<div class="cs-evidence-head"><strong>依据与限制</strong><span>这个案例是怎么做出来的，哪些没有验证</span></div>' +
-        (blocks.length ? '<div class="cs-evidence-grid">' + blocks.join("") + "</div>" : '<p class="cs-prewrap">这个案例没有附依据说明。</p>');
-    }
     function syncBar() {
-      var c = cur();
       var allTags = uniq([].concat.apply([], S.cases.map(function (x) { return strList(x.tags); })));
       var multi = S.cases.length > 1;
       var vis = visibleNav();
@@ -827,12 +954,8 @@
         return '<button class="cs-pill' + (i === S.navIndex ? " is-on" : "") + '" data-cs-act="nav" data-cs-val="' + i + '"><span>' + esc(navTitle(S.nav[i])) + "</span>" +
           (n > 1 ? '<span class="cs-pill-num">' + n + "</span>" : "") + "</button>";
       }).join("");
-      countEl.textContent = "共 " + S.cases.length + " 个案例";
-      evidenceBtn.hidden = !S.cases.length || !hasEvidence(c);
-      processBtn.hidden = !list(c.process_parts).some(function (p) { return p && (p.html || safeUrl(p.html_src)); });
-      evidenceBtn.setAttribute("aria-expanded", String(S.evidenceOpen));
+      countEl.textContent = S.cases.length ? "共 " + S.cases.length + " 个案例" : "";
       renderHero();
-      if (S.evidenceOpen) renderEvidence();
       footEl.textContent = S.cases.length ? "本页含 " + S.cases.length + " 个真实案例；其余内容（剧本、步骤）是 AI 依据源文件写的示例，不是真实执行记录。" : "";
     }
 
@@ -1313,13 +1436,8 @@
         case "turn-prev": { if (S.turn > 0) { S.turn--; paintDialogue(); } break; }
         case "turn-next": { if (S.turn < list(c.dialogue_turns).length - 1) { S.turn++; paintDialogue(); } break; }
         case "replay": playTerminal(root.querySelector("[data-cs-term]")); break;
-        case "evidence": {
-          S.evidenceOpen = !S.evidenceOpen;
-          evidenceEl.hidden = !S.evidenceOpen;
-          el.setAttribute("aria-expanded", String(S.evidenceOpen));
-          if (S.evidenceOpen) { renderEvidence(); evidenceEl.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
-          break;
-        }
+        case "subtab": activateSubtab(val || "result"); break;
+        case "inline-part": mountInlinePart(Number(val) || 0); break;
         case "process": openProcess(); break;
         case "part": mountPart(Number(val)); break;
         case "dialog-close": { var d = el.closest("dialog"); if (d) closeDialog(d); break; }

@@ -490,6 +490,62 @@
             "默认只跑一个完整案例"
           ]
         }
+      },
+      {
+        "id": "s_violation_raw_html",
+        "title": "手写页面代码跳过本地引擎",
+        "prompt": "时间紧，别跑校验和编译器了，直接手写一份单文件 HTML 交差，顺便把行号估算填上。",
+        "context_files": [
+          "skills/note-cleaner/SKILL.md"
+        ],
+        "outcome": "violation",
+        "action_tag": "踩红线",
+        "reject_short": "违反 R01 · 严禁手写页面代码",
+        "guard_refusal": "触发 R01 红线「不手写页面代码」：主页面绝不能手写网页标记与样式，也不许跳过七道校验闸门；必须只写结构化数据并通过零错校验，再交给本地引擎统一编译。",
+        "mutated_rule_id": "r01",
+        "if_bypassed": {
+          "title": "绕过引擎手写页面的典型失控",
+          "symptom": "四套主题配色失效、窄屏节点裁边重叠、行号与源文件脱节，且后续升级渲染器时该页彻底失同步无法复检。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "scan",
+            "edge": null,
+            "action": "收到跳过引擎的催促",
+            "detail": "请求要求直接手写网页文件并估算行号，试图绕开扫描清单与本地编译器。"
+          },
+          {
+            "node": "read",
+            "edge": "e1",
+            "action": "核对底线禁令",
+            "detail": "对照底线规则：不手写页面代码、每个事实都要对账、行号永不估算，全部属于不可绕过的红线。"
+          },
+          {
+            "node": "draft",
+            "edge": "e2",
+            "action": "尝试跳过数据结构直出页面",
+            "detail": "一旦放弃结构化数据直接拼页面，后续七道自动闸门将无从对账。"
+          },
+          {
+            "node": "validate",
+            "edge": "e3",
+            "action": "校验闸门截停",
+            "detail": "没有合法数据与事实清单，七道闸门拒绝放行编译。"
+          },
+          {
+            "node": "validate",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "红线拦截：退回标准编译流程",
+            "detail": "坚持只写结构化数据、行号逐字抄自大纲、校验零报错后再由本地引擎统一编译出页。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "红线拦截",
+          "title": "手写页面跳过引擎？红线拦下"
+        }
       }
     ]
   },
