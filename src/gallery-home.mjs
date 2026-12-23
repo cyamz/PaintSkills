@@ -16,17 +16,20 @@ void HERE;
 export const THEME_KEY = "paintskills_theme";
 export const THEMES = ["paper", "archify", "blueprint", "swiss"];
 export const ARCHETYPE_LABEL = {
-  taste_filter: "审美滤镜", template_pack: "多模板库", skill_suite: "套件总纲", media_gen: "图像视频生成",
+  taste_filter: "规范与审美滤镜", template_pack: "多模板库", skill_suite: "套件总纲", media_gen: "图像视频生成",
   audit_critique: "评审诊断", tool_bridge: "工具流桥接", facilitator: "访谈引导",
+  workflow_sop: "标准流水线", reference_kb: "知识速查库",
 };
 export const ARCHETYPE_DESC = {
-  taste_filter: "用明确的红线与审美标准约束输出，挡掉廉价或模板化写法",
+  taste_filter: "用明确的红线与标准约束输出（代码规范、写作风格、安全底线、设计审美），挡掉廉价或错误写法",
   template_pack: "内置多套现成主题、版式或配方，选定方向后直接套用",
   skill_suite: "一个总入口拆成多个按阶段分工的子技能，按任务路由调用",
   media_gen: "把需求转成具体视觉或音视频产物（海报、图标、幻灯片、短片等）",
   audit_critique: "先诊后改或只审不改，按固定维度逐条挑错并给最小修正",
   tool_bridge: "把 AI 接到本地脚本、CLI、浏览器或外部 API 工具流里干活",
   facilitator: "先通过多轮追问理清模糊需求，再沉淀成可执行规格",
+  workflow_sop: "按固定阶段门禁与状态顺序推进任务，前一步验过才进下一步，必要时回滚返工",
+  reference_kb: "按版本、API 或模式组织的领域参考手册，用于按需检索写法与高频避坑",
 };
 export const DOMAIN_LABEL = {
   design: "设计审美", video: "视频剪辑", tools: "工具与开发", other: "其他",
@@ -1380,13 +1383,13 @@ ${CSS}
             <summary>ⓘ 标签、门槛与状态说明（悬停任意标签也可看解释）</summary>
             <div class="gh-legend-grid">
               <div class="gh-legend-col">
-                <h4>能力原型（PaintSkills 归纳的 7 类功能角色）</h4>
+                <h4>能力原型（PaintSkills 归纳的 9 类机制角色）</h4>
                 <ul>
-                  <li><strong>审美滤镜</strong>：用红线与标准挡掉模板味</li>
-                  <li><strong>多模板库</strong>：内置多套主题/版式直接选用</li>
-                  <li><strong>套件总纲</strong>：拆成多阶段子技能按需路由</li>
-                  <li><strong>工具流桥接</strong>：驱动本地脚本、CLI 或浏览器</li>
-                  <li><strong>评审诊断 / 图像视频生成 / 访谈引导</strong>：分别偏查错、出图出片、先追问再成稿</li>
+                  <li><strong>规范与审美滤镜</strong>：用红线与标准挡掉模板味或错误代码</li>
+                  <li><strong>多模板库 / 套件总纲</strong>：内置多套主题版式，或拆成多阶段子技能路由</li>
+                  <li><strong>标准流水线 / 知识速查库</strong>：按阶段门禁与回滚推进，或按版本/API 速查避坑</li>
+                  <li><strong>工具流桥接 / 评审诊断</strong>：驱动本地脚本、CLI/MCP，或按维度查错给最小修正</li>
+                  <li><strong>图像视频生成 / 访谈引导</strong>：产出视觉音视频成品，或先多轮追问再沉淀规格</li>
                 </ul>
               </div>
               <div class="gh-legend-col">

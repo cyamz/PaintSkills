@@ -36,9 +36,11 @@ coverage and how to decide values.
      when to use / not for, how to use, deliverables) and renders the
      five-dimension `verdict` strip below them. `hero_preview` (in
      `live-case.json`) feeds gallery cards and Tab 4 navigation.
-   - For `tool_bridge`, the pre-flight environment checklist (runtimes, keys,
-     MCP, permissions) is drawn from `verdict.setup.requires`, `meta.permissions`
-     and `overview.deps`. Fill those three; there is no separate checklist field.
+   - The pre-flight environment checklist (runtimes, keys, MCP, permissions)
+     renders automatically for any Skill declaring `verdict.setup.requires`,
+     non-`zero_dep` setup tier, or permissions beyond `read_fs`. Fill
+     `verdict.setup.requires`, `meta.permissions`, and `overview.deps`; there is
+     no separate checklist field.
 2. **Tab 2 (`flow`) — IPO Interactive Canvas**:
    - Every scenario MUST have a distinct, concrete user `prompt`, realistic
      `context_files`, step-by-step `steps` (`{ node, edge, action, detail }` —
@@ -114,7 +116,8 @@ Shapes and enums for every field in this section: `ir-fields.md`.
 
 ### 5.1 Archetype and category
 - `meta.archetype` — exactly one of `taste_filter` | `template_pack` |
-  `skill_suite` | `media_gen` | `audit_critique` | `tool_bridge` | `facilitator`.
+  `skill_suite` | `media_gen` | `audit_critique` | `tool_bridge` |
+  `facilitator` | `workflow_sop` | `reference_kb`.
   Decide it with `archetype-playbook.md` before anything else.
 - `meta.secondary_archetypes` — up to 3 partly-matching archetypes, no
   duplicates.

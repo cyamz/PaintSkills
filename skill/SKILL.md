@@ -6,7 +6,7 @@ description: >-
   SVG card. The AI reads the Skill and explains in everyday words what it is
   for, how to use it, how it works, and what it produces; local scripts only
   scan, validate, and render. The page opens with plain-language overview cards
-  and a fact-backed five-dimension quality verdict, adapts to one of seven
+  and a fact-backed five-dimension quality verdict, adapts to one of nine
   capability archetypes, shows the Skill's own themes / templates / sub-commands
   as a visual catalogue (a standalone templates.html when there are more than
   12), and presents optional live cases split into clean deliverable, brief, and
@@ -81,13 +81,14 @@ verified?".
    SVG node inside the canvas with zero overlap, every scenario producing its
    own output card, and no untranslated wall of text or blank block.
 10. **Archetype Before Diagram.** Decide the Skill's primary capability
-    archetype (`meta.archetype`, exactly one of seven) BEFORE writing any JSON,
-    then follow that archetype's card in `references/archetype-playbook.md`.
-    Never treat a template library, a tool bridge, or an interview Skill as if
-    it were a plain rulebook: the archetype decides what the first screen
-    stresses, which rules get which `level`, and which stage a live case uses.
-    `scan-manifest.json` → `recommended_archetype` is a hint; the target
-    Skill's own words decide.
+    archetype (`meta.archetype`, exactly one of nine mechanism-based archetypes)
+    BEFORE writing any JSON, then follow that archetype's card in
+    `references/archetype-playbook.md`. Domain and industry belong in
+    `meta.domain`, `meta.category`, and `meta.tags`, never as custom archetypes.
+    Overview blocks (pre-flight checklist, sub-skill navigator, read/write
+    boundary) activate automatically from data (`setup.requires`, `permissions`,
+    `presets.kind`, `read_only`). `scan-manifest.json` → `recommended_archetype`
+    is a hint; the target Skill's own words decide.
 11. **Honest Verdict, Zero Hype.** `verdict` is required. Every tier must be
     backed by a fact: `rigor.tier` by the script and self-check facts in
     `scan-manifest.json` and by your rule levels, `token_cost.tier` by

@@ -514,9 +514,11 @@
         "media_gen",
         "audit_critique",
         "tool_bridge",
-        "facilitator"
+        "facilitator",
+        "workflow_sop",
+        "reference_kb"
       ],
-      "description": "The Skill's primary capability archetype (7 values). Decides what the page emphasises: taste_filter 审美滤镜 / template_pack 多模板库 / skill_suite 套件总纲 / media_gen 图像视频生成 / audit_critique 评审诊断 / tool_bridge 工具流桥接 / facilitator 访谈引导."
+      "description": "The Skill's primary capability archetype (9 mechanism-based values): taste_filter 规范与审美滤镜 / template_pack 多模板库 / skill_suite 套件总纲 / media_gen 图像视频生成 / audit_critique 评审诊断 / tool_bridge 工具流桥接 / facilitator 访谈引导 / workflow_sop 标准流水线 / reference_kb 知识速查库."
     },
     "category": {
       "enum": [

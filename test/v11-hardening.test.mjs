@@ -589,3 +589,16 @@ test("glossary dedup/grouping, Tab 5 compaction + permission mapping, and 4-them
     assert.ok(appJs.includes(needle), `app.js includes ${needle}`);
   }
 });
+
+// 11. 9 mechanism-based archetypes (workflow_sop, reference_kb) + data-driven overview blocks
+test("9 mechanism-based archetypes validate, render in gallery, and decouple overview blocks", async () => {
+  const { ENUMS } = await import("../src/validator.mjs");
+  const { ARCHETYPE_LABEL, ARCHETYPE_DESC } = await import("../src/gallery-home.mjs");
+  for (const k of ["workflow_sop", "reference_kb"]) {
+    assert.ok(ENUMS.archetype.has(k), `ENUMS.archetype includes ${k}`);
+    assert.ok(ARCHETYPE_LABEL[k] && ARCHETYPE_DESC[k], `gallery-home defines label & desc for ${k}`);
+  }
+  assert.equal(ENUMS.archetype.size, 9);
+  assert.equal(Object.keys(ARCHETYPE_LABEL).length, 9);
+  assert.equal(ARCHETYPE_LABEL.taste_filter, "规范与审美滤镜");
+});

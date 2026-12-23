@@ -143,17 +143,20 @@
   // Short ids as they appear in the address bar (#tab=case); the panels are `tab-<id>`.
   const TAB_IDS = ["overview", "flow", "rules", "presets", "case", "disclosure"];
   const ARCHETYPE = {
-    taste_filter: "审美滤镜", template_pack: "多模板库", skill_suite: "套件总纲", media_gen: "图像视频生成",
+    taste_filter: "规范与审美滤镜", template_pack: "多模板库", skill_suite: "套件总纲", media_gen: "图像视频生成",
     audit_critique: "评审诊断", tool_bridge: "工具流桥接", facilitator: "访谈引导",
+    workflow_sop: "标准流水线", reference_kb: "知识速查库",
   };
   const ARCHETYPE_DESC = {
-    taste_filter: "按明确红线与审美标准约束输出，挡掉廉价或模板化写法。",
+    taste_filter: "按明确红线与标准约束输出（代码规范、写作风格、安全底线、设计审美），挡掉廉价或错误写法。",
     template_pack: "内置多套现成主题、版式或配方，选定方向后直接套用。",
     skill_suite: "一个总入口拆成多个按阶段分工的子技能，按任务路由调用。",
     media_gen: "把需求转成具体视觉或音视频产物（海报、图标、幻灯片、短片等）。",
     audit_critique: "先诊后改或只审不改，按固定维度逐条挑错并给最小修正。",
     tool_bridge: "把 AI 接到本地脚本、CLI、浏览器或外部 API 工具流里干活。",
     facilitator: "先通过多轮追问理清模糊需求，再沉淀成可执行规格。",
+    workflow_sop: "按固定阶段门禁与状态顺序推进任务，前一步验过才进下一步，必要时回滚返工。",
+    reference_kb: "按版本、API 或模式组织的领域参考手册，用于按需检索写法与高频避坑。",
   };
   const CATEGORY = {
     taste: "品味与原则", web: "网页落地页", mobile: "移动端", systems: "界面系统", typecolor: "字体色彩",
@@ -1499,7 +1502,7 @@
         note: pick(SETUP_DESC, setup.tier) || "",
         requires: [...new Set(strList(setup.requires).map(norm).filter(Boolean))].slice(0, 6),
         readOnly: v.read_only === true,
-        modifies: v.read_only !== true && m.archetype === "audit_critique",
+        modifies: v.read_only === false && (m.archetype === "audit_critique" || m.archetype === "workflow_sop" || strList(m.permissions).includes("write_fs")),
       });
     }
     return { cells, highlight: norm(v.highlight), caveat: norm(v.caveat) };
@@ -1657,13 +1660,16 @@
     return `<span class="perm-pill" tabindex="0" data-tip-title="底层权限 · ${esc(key)}" data-tip-tag="${esc(meta.mapsTo)}" data-tip="${esc(meta.desc)}"><strong>${esc(meta.label)}</strong><code class="perm-code">${esc(key)}</code><em class="perm-map">${esc(meta.mapsTo)}</em></span>`;
   }
 
-  // ---- Archetype blocks: only the three the spec names. Each returns "" when it does not apply. ----
-  // tool_bridge: the pre-flight checklist on top of "怎么用才对".
+  // ---- Feature-driven overview blocks: unlocked by data, not locked to a single archetype. ----
+  // Pre-flight checklist: shown whenever a Skill declares setup prerequisites or active external/script permissions.
   function preflightHtml(ir) {
     const requires = [...new Set(strList(ir.verdict?.setup?.requires).map(norm).filter(Boolean))];
     const perms = [...new Set(strList(ir.meta?.permissions).map(norm).filter(Boolean))];
     const deps = norm(ir.overview?.deps);
-    if (ir.meta?.archetype !== "tool_bridge" || (!requires.length && !perms.length && !deps)) return "";
+    const hasActivePerms = perms.some((p) => p !== "read_fs");
+    const setupNonZero = Boolean(ir.verdict?.setup?.tier && ir.verdict.setup.tier !== "zero_dep");
+    const needsPreflight = requires.length > 0 || hasActivePerms || setupNonZero || ir.meta?.archetype === "tool_bridge";
+    if (!needsPreflight || (!requires.length && !perms.length && !deps)) return "";
     return `
       <div class="pf-head"><span class="tag tag-accent">前置环境检查单</span><span class="pf-hint">出发前先确认，缺一项它就跑不起来</span></div>
       ${requires.length ? `<ul class="pf-items">${requires.map((r) => `<li><span class="pf-box" aria-hidden="true"></span><span>${esc(r)}</span></li>`).join("")}</ul>` : ""}
@@ -1678,11 +1684,12 @@
     host.innerHTML = html;
   }
 
-  // skill_suite: the sub-skill stages in use order, right under "它是干嘛的".
+  // Sub-skill stage navigator: shown for skill_suite or any Skill shipping a subskill_matrix preset catalogue.
   function suiteNavHtml(ir) {
     const p = ir.presets;
     const items = Array.isArray(p?.items) ? p.items.filter(Boolean) : [];
-    if (ir.meta?.archetype !== "skill_suite" || !items.length) return "";
+    const isSubskillMatrix = p?.kind === "subskill_matrix" || ir.meta?.archetype === "skill_suite";
+    if (!isSubskillMatrix || !items.length) return "";
     const declared = strList(p.filter_groups).map(norm).filter(Boolean);
     const counts = new Map();
     items.forEach((it) => {
@@ -1712,19 +1719,32 @@
 
   const OTHER = "其他";
 
-  // audit_critique: the read / write boundary on top, plus the review dimensions.
+  // Read/write boundary & quick-jump dimension strip: shown for audit_critique, workflow_sop, reference_kb,
+  // or any Skill that declares write_fs while read_only is explicitly false.
   function boundaryHtml(ir) {
-    if (ir.meta?.archetype !== "audit_critique") return "";
+    const arch = ir.meta?.archetype;
+    const perms = strList(ir.meta?.permissions);
+    const writesLocal = ir.verdict?.read_only === false && perms.includes("write_fs");
+    if (arch !== "audit_critique" && arch !== "workflow_sop" && arch !== "reference_kb" && !writesLocal) return "";
     const ro = ir.verdict?.read_only === true;
     const groups = (Array.isArray(ir.catalog) ? ir.catalog : []).filter((g) => g && Array.isArray(g.items) && g.items.length && norm(g.group_title));
+    const badgeText = ro ? (arch === "reference_kb" ? "纯参考文档" : "只读安全") : "会修改代码";
+    const bodyText = ro
+      ? (arch === "reference_kb"
+        ? "这个 Skill 只提供只读的 API、写法与避坑速查，不改动你的任何文件。"
+        : "这个 Skill 只读你的文件：给出评审意见和诊断，不改动任何代码。")
+      : (arch === "workflow_sop"
+        ? "这个 Skill 按阶段推进时会直接改写本地文件：请确认前置条件并用版本管理留好回滚点。"
+        : "这个 Skill 会直接改写你的文件：先看它的规则清单，并用版本管理留好退路。");
+    const kicker = arch === "workflow_sop" ? "阶段门禁" : arch === "reference_kb" ? "速查主题" : "检查维度";
     return `
       <div class="bb-main ${ro ? "is-ro" : "is-write"}">
-        <span class="bb-badge">${ro ? `${shieldIcon()}只读安全` : `${warnIcon()}会修改代码`}</span>
-        <p>${ro ? "这个 Skill 只读你的文件：给出评审意见和诊断，不改动任何代码。" : "这个 Skill 会直接改写你的文件：先看它的规则清单，并用版本管理留好退路。"}</p>
+        <span class="bb-badge">${ro ? `${shieldIcon()}${badgeText}` : `${warnIcon()}${badgeText}`}</span>
+        <p>${bodyText}</p>
       </div>
       ${groups.length ? `
         <div class="bb-dims">
-          <span class="bb-kicker">检查维度</span>
+          <span class="bb-kicker">${kicker}</span>
           ${groups.map((g) => `<button class="bb-dim" type="button" data-rule-group="${esc(g.group_id)}" title="在规则清单里只看这一组">${esc(g.short_title || g.group_title)} <span class="mono">${g.items.length}</span></button>`).join("")}
         </div>` : ""}`;
   }

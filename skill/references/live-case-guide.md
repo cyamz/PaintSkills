@@ -113,6 +113,8 @@ put numbered red dots on the picture; each marker points at a `findings[].id`.
 | `audit_critique` | `critique_report` | the reviewed object in `baseline` with `markers`, the P0–P3 list in `findings[]`; no `artifact` needed |
 | `tool_bridge` | `terminal_trace` | `terminal_trace[]` with real commands, exit codes, outputs, and the `files[]` each step produced; no `artifact` needed |
 | `facilitator` | `dialogue_trace` | `dialogue_turns[]` (3–6); the `doc_delta` lines add up to the finished brief. Add `artifact` with `medium: "html"` only when that brief exists as a real page |
+| `workflow_sop` | `terminal_trace` | `terminal_trace[]` across ordered phases/gates (or `artifact` when the pipeline produces a standalone deliverable) |
+| `reference_kb` | `artifact` | minimal runnable `artifact` demonstrating the documented API/patterns (or `critique_report` diagnosing common pitfalls) |
 
 For `multi_variant`, each variant is its OWN case: the same `brief` copied
 verbatim, `kind: "multi_variant"`, a different `preset_used` and `tags`. The page

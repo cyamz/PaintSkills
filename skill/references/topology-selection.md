@@ -26,7 +26,7 @@ strict anti-slop rulebook):
   document every single law completely inside Tab 3 (`catalog`).
 
 ## Archetypes vs Topologies
-The seven capability archetypes (`meta.archetype`) and the four topologies
+The nine capability archetypes (`meta.archetype`) and the four topologies
 (`flow.topology`) answer two different questions. Decide them independently:
 
 | | `meta.archetype` | `flow.topology` |

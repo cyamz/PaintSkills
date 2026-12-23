@@ -83,7 +83,7 @@ export const ENUMS = {
   severity: new Set(["rule", "route", "check", "gate"]),
   liveCaseStatus: new Set(["disabled_to_save_tokens", "optional_attached"]),
   // v1.1
-  archetype: new Set(["taste_filter", "template_pack", "skill_suite", "media_gen", "audit_critique", "tool_bridge", "facilitator"]),
+  archetype: new Set(["taste_filter", "template_pack", "skill_suite", "media_gen", "audit_critique", "tool_bridge", "facilitator", "workflow_sop", "reference_kb"]),
   category: new Set([
     "taste", "web", "mobile", "systems", "typecolor", "brand", "print", "image", "motion", "critique", "tools",
     "coding", "data", "workflow", "writing", "automation", "other",
@@ -322,7 +322,7 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
 
   // ---- G1: v1.0 upgrade hints (warnings only — a v1.0 file must keep passing) ----
   if (ir.schema_version === "1.0") {
-    if (!ir.meta?.archetype) warn("G1", "$.meta.archetype", `v1.0 IR: upgrade to schema_version "1.1" and declare meta.archetype (one of the 7 capability archetypes).`);
+    if (!ir.meta?.archetype) warn("G1", "$.meta.archetype", `v1.0 IR: upgrade to schema_version "1.1" and declare meta.archetype (one of the 9 capability archetypes).`);
     if (!ir.verdict) warn("G1", "$.verdict", `v1.0 IR: upgrade to schema_version "1.1" and add the verdict five-dimension quality strip (rigor/token_cost/setup/highlight/caveat/read_only).`);
     if (!ir.presets) warn("G1", "$.presets", `v1.0 IR: upgrade to schema_version "1.1" and add a presets catalogue (required for template_pack / skill_suite).`);
   }
@@ -330,7 +330,7 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
   // ---- G1: v1.1 strong checks (meta.archetype + verdict required per schema allOf) ----
   if (isV11) {
     if (!ENUMS.archetype.has(ir.meta?.archetype)) {
-      fail("G1", "$.meta.archetype", `schema_version "1.1" requires a valid meta.archetype (one of taste_filter/template_pack/skill_suite/media_gen/audit_critique/tool_bridge/facilitator), got ${JSON.stringify(ir.meta?.archetype)}`);
+      fail("G1", "$.meta.archetype", `schema_version "1.1" requires a valid meta.archetype (one of ${[...ENUMS.archetype].join("/")}), got ${JSON.stringify(ir.meta?.archetype)}`);
     }
     const v = ir.verdict;
     if (!v || typeof v !== "object") {

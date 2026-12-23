@@ -21,7 +21,7 @@ async function pathExists(p) {
   }
 }
 
-const ARCHETYPE_KEYS = ["taste_filter", "template_pack", "skill_suite", "media_gen", "audit_critique", "tool_bridge", "facilitator"];
+const ARCHETYPE_KEYS = ["taste_filter", "template_pack", "skill_suite", "media_gen", "audit_critique", "tool_bridge", "facilitator", "workflow_sop", "reference_kb"];
 const VERDICT_KEYS = [
   "preset_candidates", "redline_hits", "has_scripts", "script_count",
   "has_browser_check", "has_network", "has_mcp",
@@ -172,6 +172,40 @@ test("archetype: interview-style copy -> facilitator", async () => {
   const res = await scanSkillDir(join(SAMPLES, "facilitator"));
   assert.equal(res.manifest.recommended_archetype, "facilitator");
   assert.ok(res.manifest.archetype_scores.facilitator >= 3);
+});
+
+test("archetype: phased gates & rollback runbook -> workflow_sop", async () => {
+  const tmp = await mkdtemp(join(tmpdir(), "ps-arch-sop-"));
+  try {
+    await writeFile(join(tmp, "SKILL.md"), [
+      "# Release Runbook",
+      "## Phase 1 — Preflight Gate",
+      "Follow this runbook step 1 then step 2 then step 3.",
+      "## Phase 2 — Rollback Checkpoint",
+      "Verify before proceeding; trigger rollback at checkpoint if any gate fails.",
+    ].join("\n"), "utf-8");
+    const res = await scanSkillDir(tmp);
+    assert.equal(res.manifest.recommended_archetype, "workflow_sop");
+    assert.ok(res.manifest.archetype_scores.workflow_sop >= 4);
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test("archetype: multi-reference API cookbook -> reference_kb", async () => {
+  const tmp = await mkdtemp(join(tmpdir(), "ps-arch-kb-"));
+  try {
+    await mkdir(join(tmp, "references"), { recursive: true });
+    await writeFile(join(tmp, "SKILL.md"), "# Shader API Reference\nQuick reference, cheat sheet, syntax reference, parameters, and common pitfalls.\n", "utf-8");
+    await writeFile(join(tmp, "references", "api.md"), "# API Reference\nParameters and cookbook examples.\n", "utf-8");
+    await writeFile(join(tmp, "references", "gotchas.md"), "# Gotchas\nTroubleshooting common pitfalls.\n", "utf-8");
+    await writeFile(join(tmp, "references", "migration.md"), "# Migration Guide\nSyntax reference for parameters.\n", "utf-8");
+    const res = await scanSkillDir(tmp);
+    assert.equal(res.manifest.recommended_archetype, "reference_kb");
+    assert.ok(res.manifest.archetype_scores.reference_kb >= 6);
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
 });
 
 test("verdict_signals: token tiers at exact 2499/2500/8000/8001 boundaries", async () => {

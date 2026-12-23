@@ -43,7 +43,7 @@ is not `yes` may be omitted, but if it is written it must have the shape given.
 | :--- | :--- | :--- | :--- |
 | `id` | string | yes | File name (`<id>.html`) and the id the gallery uses. |
 | `name` | string | yes | Canonical original Skill name (e.g. `brand-guidelines`) for page title, gallery list, footer, and README card; put the Chinese summary in `tagline`. Keep short so the README card title does not truncate. |
-| `archetype` | one of the 7 archetypes | yes | First verdict cell (能力原型). Decide it in `archetype-playbook.md`. |
+| `archetype` | one of the 9 archetypes | yes | First verdict cell (能力原型). Decide it in `archetype-playbook.md`. |
 | `secondary_archetypes` | array of archetype names, max 3, no repeat of the primary | no | "兼 …" tags beside the archetype. |
 | `domain` | string | no | Top-level gallery domain (e.g. `design`, `video`, `tools`); groups subcategories in multi-domain galleries. |
 | `category` | one of the 17 categories | no | Gallery classification. |
@@ -124,9 +124,10 @@ There is no `steps`, `preflight`, `what_it_is` or `deliverables` directly under
 `overview`: write `how_it_works`, `verdict.setup.requires`, `what_it_does` and
 `quality_and_output.deliverables` instead.
 
-**The `tool_bridge` pre-flight checklist is not a field you write.** The page
-builds it from `verdict.setup.requires[]`, `meta.permissions[]` and
-`overview.deps`; fill those three and the checklist appears at the top of the "怎么用才对" section of Tab 1.
+**The pre-flight checklist is data-driven, not a separate field.** The page
+builds it automatically from `verdict.setup.requires[]`, `meta.permissions[]`,
+and `overview.deps` whenever prerequisites or active permissions beyond `read_fs`
+exist, placing it at the top of the "怎么用才对" section of Tab 1.
 
 ## 4. `flow` — Tab 2 "怎么运转"
 
@@ -364,8 +365,8 @@ too.
 | Enum | Values |
 | :--- | :--- |
 | `theme_default` | `archify` / `paper` / `blueprint` / `swiss` |
-| `meta.archetype` | `taste_filter` / `template_pack` / `skill_suite` / `media_gen` / `audit_critique` / `tool_bridge` / `facilitator` |
-| `meta.secondary_archetypes[]` | `taste_filter` / `template_pack` / `skill_suite` / `media_gen` / `audit_critique` / `tool_bridge` / `facilitator` |
+| `meta.archetype` | `taste_filter` / `template_pack` / `skill_suite` / `media_gen` / `audit_critique` / `tool_bridge` / `facilitator` / `workflow_sop` / `reference_kb` |
+| `meta.secondary_archetypes[]` | `taste_filter` / `template_pack` / `skill_suite` / `media_gen` / `audit_critique` / `tool_bridge` / `facilitator` / `workflow_sop` / `reference_kb` |
 | `meta.category` | `taste` / `web` / `mobile` / `systems` / `typecolor` / `brand` / `print` / `image` / `motion` / `critique` / `tools` / `coding` / `data` / `workflow` / `writing` / `automation` / `other` |
 | `meta.profile` | `compact` / `standard` / `suite` |
 | `verdict.rigor.tier` | `principles_only` / `structured_rules` / `script_checked` / `verified_loop` |

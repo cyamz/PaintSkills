@@ -331,13 +331,16 @@ test("heroHtml: the hero case, or the first presets, or nothing; pictures pass t
   assert.equal(count(cmdRow, 'class="hv-tile"'), 4, "at most four tiles");
 });
 
-test("preflightHtml / suiteNavHtml / boundaryHtml: one archetype each, in use order, empty for the others", async () => {
+test("preflightHtml / suiteNavHtml / boundaryHtml: feature-driven activation across archetypes", async () => {
   const full = await fixture("full");
   const pf = H.preflightHtml(full);
   for (const s of ["前置环境检查单", "Node.js 18+", "Chrome（截图核对用）", "会用到的权限", "读项目文件", 'class="pf-box"']) assert.ok(pf.includes(s), s);
   assert.equal(H.preflightHtml(await fixture("audit")), "");
   assert.equal(H.preflightHtml(await fixture("suite")), "");
   assert.equal(H.preflightHtml({ meta: { archetype: "tool_bridge" } }), "", "tool_bridge without anything to check shows no empty box");
+  // Data-driven: non-tool_bridge Skill with prerequisites still renders preflight
+  const mediaWithDeps = { meta: { archetype: "media_gen", permissions: ["read_fs", "exec_script"] }, verdict: { setup: { tier: "local_script", requires: ["FFmpeg 6+"] } } };
+  assert.ok(H.preflightHtml(mediaWithDeps).includes("FFmpeg 6+"), "media_gen with requires renders preflight checklist");
 
   const sq = H.suiteNavHtml(await fixture("suite"));
   const stages = [...sq.matchAll(/<span>([^<]+)<\/span>\s*<span class="sq-n mono">(\d+)<\/span>/g)].map((m) => [m[1], m[2]]);
@@ -347,6 +350,9 @@ test("preflightHtml / suiteNavHtml / boundaryHtml: one archetype each, in use or
   assert.deepEqual([...H.suiteNavHtml(undeclared).matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1]), ["zeta", "alpha", "__proto__", "其他"], "undeclared groups in first-met order; a hostile name is just a name");
   assert.equal(H.suiteNavHtml(full), "");
   assert.equal(H.suiteNavHtml({ meta: { archetype: "skill_suite" } }), "", "skill_suite without presets shows nothing");
+  // Data-driven: taste_filter shipping subskill_matrix (e.g. ponytail) also renders stage navigator
+  const hybridTaste = { meta: { archetype: "taste_filter" }, presets: { kind: "subskill_matrix", items: [{ group: "评审", name: "review" }] } };
+  assert.ok(H.suiteNavHtml(hybridTaste).includes("子技能阶段导览"), "subskill_matrix unlocks suiteNav on non-skill_suite archetypes");
 
   const bb = H.boundaryHtml(await fixture("audit"));
   assert.ok(bb.includes("只读安全") && bb.includes("is-ro") && !bb.includes("会修改代码"));
@@ -356,6 +362,11 @@ test("preflightHtml / suiteNavHtml / boundaryHtml: one archetype each, in use or
   writing.verdict.read_only = false;
   assert.ok(H.boundaryHtml(writing).includes("会修改代码") && H.boundaryHtml(writing).includes("is-write"));
   assert.equal(H.boundaryHtml(full), "");
+  // Data-driven: workflow_sop, reference_kb, and write_fs + read_only=false Skills render boundary strip
+  const sop = { meta: { archetype: "workflow_sop" }, verdict: { read_only: false }, catalog: [{ group_id: "g1", group_title: "门禁一", items: [{ title: "测试" }] }] };
+  assert.ok(H.boundaryHtml(sop).includes("阶段门禁") && H.boundaryHtml(sop).includes("is-write"));
+  const kb = { meta: { archetype: "reference_kb" }, verdict: { read_only: true }, catalog: [{ group_id: "api", group_title: "API", items: [{ title: "参数" }] }] };
+  assert.ok(H.boundaryHtml(kb).includes("纯参考文档") && H.boundaryHtml(kb).includes("速查主题"));
 });
 
 test("relatedHtml: strings, objects with an href, objects without; only a href that survives the lock becomes a link", async () => {

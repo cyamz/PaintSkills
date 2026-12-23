@@ -25,28 +25,32 @@ to `meta.secondary_archetypes`.
    neighbour it is most often confused with. When two cards fit, read those
    boundary lines before choosing.
 
-## The seven archetypes at a glance
+## The nine archetypes at a glance
 
-| `archetype` | 中文 | Reader asks | Default stage (`cases[].kind`) | First-screen block the page reinforces |
+| `archetype` | 中文 | Reader asks | Default stage (`cases[].kind`) | First-screen emphasis |
 | :--- | :--- | :--- | :--- | :--- |
-| `taste_filter` | 审美原则 / 防踩坑滤镜 | What is forbidden? How different is the result with it? | `before_after` | Redline grading + `do_dont` + A/B curtain |
+| `taste_filter` | 规范约束 / 审美滤镜 | What is forbidden? How different is the result with it? | `before_after` | Redline grading + `do_dont` + A/B curtain |
 | `template_pack` | 多模板 / 风格库 | Which styles or layouts are built in? How do I pick? | `multi_variant` | Preset catalogue tab + same-brief style comparison |
 | `skill_suite` | 套件 / 总纲型 | How many sub-skills hang under it? In what order? | `artifact` | Sub-skill matrix tab (grouped by stage) |
 | `media_gen` | 图像 / 视频 / PPT / SVG 生成 | How good is the output? Which external engine does it need? | `artifact` | Native media stage + prominent external-engine label |
 | `audit_critique` | 评审 / 诊断 / 重构 | Is it read-only? Which dimensions does it check? | `critique_report` | Read-only / rewrite boundary + dimensions overview |
 | `tool_bridge` | 工具流 / MCP / CLI 桥接 | What must I install (env / key / MCP)? What are the permission risks? | `terminal_trace` | Pre-flight environment checklist at the top |
 | `facilitator` | 访谈 / 引导 / 策略共创 | How many rounds of questions? What document comes out? | `dialogue_trace` | Flow highlights human / AI turns |
+| `workflow_sop` | 标准流水线 / 门禁执行 | What are the phases, gates, and rollback checkpoints? | `terminal_trace` | Stage gate boundary + sequential verification loop |
+| `reference_kb` | 知识速查库 / API 与模式手册 | Which stack/version does it cover? What are the key gotchas? | `artifact` | Read-only topic quick-jump + indexed rules |
 
 ---
 
-## 1. `taste_filter` — 审美原则 / 防踩坑滤镜
+## 1. `taste_filter` — 规范约束 / 审美滤镜
 
 - **Detect:** few or no scripts; dense `NEVER / DO NOT / ALWAYS / MUST NOT /
-  严禁`; a style guide, persona, writing standard, or design-taste rulebook.
+  严禁`; a coding discipline (YAGNI, minimalism, security guardrails), writing
+  standard, persona, or design-taste rulebook.
   Not this archetype when the main content is a set of ready-made styles to
-  pick from (that is `template_pack`), or when its rules exist to judge work
+  pick from (that is `template_pack`), when its rules exist to judge work
   the reader already has rather than to guide new work (that is
-  `audit_critique`).
+  `audit_critique`), or when it enforces phased execution gates and rollbacks
+  (that is `workflow_sop`).
 - **First screen (`overview` / `verdict`):** state the three core anti-patterns
   it forbids, in plain words. `verdict.rigor.tier` is `structured_rules` (or
   `script_checked` / `verified_loop` only when scripts really check something);
@@ -189,10 +193,63 @@ to `meta.secondary_archetypes`.
 - **Pitfall:** pasting the whole transcript. Distil; the point is how the
   document grew, not the small talk.
 
+## 8. `workflow_sop` — 标准流水线 / 门禁执行
+
+- **Detect:** strict ordered phases, verification gates, pass/fail loops,
+  rollback or recovery rules (TDD red-green-refactor, systematic debugging,
+  release/migration runbooks, multi-stage production pipelines). Not this
+  archetype when the Skill's main job is bridging an external API/MCP
+  (`tool_bridge`), or when it states static preferences without phased state
+  transitions (`taste_filter`).
+- **First screen:** the ordered phases, hard exit gates, and whether the
+  workflow writes or mutates local files (`verdict.read_only`).
+- **Rule levels:** `required` for mandatory phases and gates, `checked` for
+  automated test/build/lint verification, `redline` for forbidden shortcuts
+  (e.g. skipping tests or mutating production without backup), `advice` for
+  heuristics.
+- **Live case stage:** `terminal_trace` (real commands, exit codes, and files
+  across phases) or `artifact` (when the pipeline yields a tangible output).
+- **Pitfall:** hiding retry or rollback loops. Show where failures route back
+  in the `flow` diagram.
+
+## 9. `reference_kb` — 知识速查库 / API 与模式手册
+
+- **Detect:** multi-topic reference files, SDK/framework usage manuals, shader
+  or API syntax tables, version compatibility notes, and common-pitfall
+  indexes (e.g. Three.js, Godot, Netlify, Gemini API guides). Not this
+  archetype when the files are selectable visual presets (`template_pack`) or
+  strictly sequential runbook stages (`workflow_sop`).
+- **First screen:** target stack/version scope, read-only nature
+  (`verdict.read_only: true`), and topic index for rapid lookup.
+- **Rule levels:** `redline` for breaking API traps and deprecated patterns,
+  `required` for mandatory setup/configuration contracts, `advice` for idiomatic
+  patterns and performance tips.
+- **Live case stage:** `artifact` (minimal runnable example) or
+  `critique_report` (diagnosing broken usage against the reference).
+- **Pitfall:** turning reference lookup topics into forced redlines. Reserve
+  `redline` for genuine breaking traps.
+
 ---
+
+## Mechanism Cap & Data-Driven Blocks
+
+The nine archetypes classify **how a Skill interacts and delivers**, never its
+industry or domain. Domain differences (`design`, `video`, `tools`, etc.) belong
+in `meta.domain`, `meta.category`, and `meta.tags`.
+
+Overview blocks activate automatically from structured data rather than being
+locked to a single archetype:
+- **Pre-flight checklist (`preflight`):** renders whenever `verdict.setup.requires`
+  is non-empty, `verdict.setup.tier !== "zero_dep"`, or `meta.permissions`
+  includes any capability beyond `read_fs`.
+- **Sub-skill stage navigator (`suiteNav`):** renders for `skill_suite` or any
+  Skill whose `presets.kind` is `"subskill_matrix"`.
+- **Boundary & quick-jump strip (`boundaryBar`):** renders for `audit_critique`,
+  `workflow_sop`, `reference_kb`, or any Skill that declares `write_fs` with
+  `verdict.read_only: false`.
 
 ## Archetype × topology
 
-The archetype decides content emphasis and the live-case stage; the topology
+The archetype decides content emphasis and default live-case stage; the topology
 (`pipeline` | `router` | `filter` | `loop`) only decides how the flow diagram
 is drawn. They are independent judgements — see `topology-selection.md`.

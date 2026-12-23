@@ -12,8 +12,8 @@
     ],
     "category": "tools",
     "token_budget": {
-      "entry": 5159,
-      "full": 26541
+      "entry": 5182,
+      "full": 27576
     },
     "permissions": [
       "read_fs",
@@ -28,7 +28,7 @@
       "README 卡片",
       "零依赖引擎"
     ],
-    "source_fingerprint": "sha256:2c55aaebc982"
+    "source_fingerprint": "sha256:6a8b8adc20cb"
   },
   "verdict": {
     "rigor": {
@@ -38,8 +38,8 @@
     },
     "token_cost": {
       "tier": "heavy",
-      "label": "重 · 全量两万六",
-      "note": "只读入口约五千二百 Token；按全套文档走完一遍约两万六千五，多轮校验另计。"
+      "label": "重 · 全量两万七",
+      "note": "只读入口约五千二百 Token；按全套文档走完一遍约两万七千五，多轮校验另计。"
     },
     "setup": {
       "tier": "script_or_browser",
@@ -50,7 +50,7 @@
       ]
     },
     "highlight": "只靠文档就能把任意技能变成可交互离线讲解页",
-    "caveat": "小技能别用：全量要读约两万六千 Token，得不偿失",
+    "caveat": "小技能别用：全量要读约两万七千五 Token，得不偿失",
     "read_only": true
   },
   "overview": {
@@ -75,7 +75,7 @@
     ],
     "how_it_works": [
       "静态扫描：算出每个文件的行数、阅读预算与权限清单",
-      "读懂并判型：在七个能力原型里选唯一主型，选定画布画法",
+      "读懂并判型：在九个能力原型里选唯一主型，选定画布画法",
       "起草数据：按字段表写首屏、画布、规则册与术语",
       "校验到零错：七道闸门查事实、覆盖、预算、连线与规则册",
       "编译目检：引擎出页，窄屏开页逐项核对后再交付"
@@ -162,8 +162,8 @@
         "source_ref": {
           "file": "SKILL.md",
           "lines": [
-            127,
-            151
+            128,
+            152
           ],
           "hash": "sha256:7ddb2d88c33c"
         }
@@ -177,13 +177,13 @@
         "lane": 0,
         "rules_preview": [
           "判型先于写数据",
-          "七个原型对号入座"
+          "九个原型对号入座"
         ],
         "source_ref": {
           "file": "SKILL.md",
           "lines": [
-            152,
-            173
+            153,
+            174
           ],
           "hash": "sha256:4d171779cab2"
         }
@@ -202,8 +202,8 @@
         "source_ref": {
           "file": "SKILL.md",
           "lines": [
-            174,
-            206
+            175,
+            207
           ],
           "hash": "sha256:a954007cc1ab"
         }
@@ -222,8 +222,8 @@
         "source_ref": {
           "file": "SKILL.md",
           "lines": [
-            207,
-            256
+            208,
+            257
           ],
           "hash": "sha256:1d3879dd9acb"
         }
@@ -241,8 +241,8 @@
         "source_ref": {
           "file": "SKILL.md",
           "lines": [
-            289,
-            330
+            290,
+            331
           ],
           "hash": "sha256:a29bbc430307"
         }
@@ -334,7 +334,7 @@
             "node": "read",
             "edge": "e1",
             "action": "读懂并判型",
-            "detail": "按技能自己的话在七个原型里定唯一主型，扫描推荐只当提示。"
+            "detail": "按技能自己的话在九个原型里定唯一主型，扫描推荐只当提示。"
           },
           {
             "node": "draft",
@@ -682,8 +682,8 @@
           "source_ref": {
             "file": "SKILL.md",
             "lines": [
-              91,
-              97
+              92,
+              98
             ],
             "hash": "sha256:6ef53a0e8a59"
           }
@@ -701,8 +701,8 @@
           "source_ref": {
             "file": "SKILL.md",
             "lines": [
-              98,
-              109
+              99,
+              110
             ],
             "hash": "sha256:13c3c9ee4e9d"
           }
@@ -720,8 +720,8 @@
           "source_ref": {
             "file": "references/ir-extraction.md",
             "lines": [
-              216,
-              235
+              219,
+              238
             ],
             "hash": "sha256:609e7d6fdaa2"
           }
@@ -758,8 +758,8 @@
           "source_ref": {
             "file": "references/ir-extraction.md",
             "lines": [
-              169,
-              208
+              172,
+              211
             ],
             "hash": "sha256:70cb3f5dc777"
           }
@@ -813,15 +813,15 @@
           "id": "r14",
           "code": "R14",
           "title": "判型在写数据之前",
-          "summary": "动手写任何数据之前先定七个能力原型里的唯一主型；原型决定首屏讲什么、规则挂什么等级、案例用哪个舞台。",
+          "summary": "动手写任何数据之前先定九个能力原型里的唯一主型；原型决定首屏讲什么、规则挂什么等级、案例用哪个舞台。",
           "level": "required",
           "source_ref": {
             "file": "SKILL.md",
             "lines": [
               83,
-              90
+              91
             ],
-            "hash": "sha256:5af84a685bcb"
+            "hash": "sha256:dac954178ff2"
           }
         },
         {
@@ -849,24 +849,24 @@
             "file": "references/archetype-playbook.md",
             "lines": [
               28,
-              41
+              43
             ],
-            "hash": "sha256:b34915082203"
+            "hash": "sha256:54babc551b00"
           }
         },
         {
           "id": "r17",
           "code": "R17",
-          "title": "原型一：防踩坑滤镜",
-          "summary": "满篇禁令的审美规则书。首屏先讲它禁止什么；前后对比是铁证；通常只读不改。",
+          "title": "原型一：规范与审美滤镜",
+          "summary": "满篇禁令的规范或审美规则书（代码纪律、写作标准、安全底线、设计审美）；首屏先讲它禁止什么，前后对比是铁证。",
           "level": "advice",
           "source_ref": {
             "file": "references/archetype-playbook.md",
             "lines": [
-              42,
-              71
+              44,
+              75
             ],
-            "hash": "sha256:e3b9f4103717"
+            "hash": "sha256:d11833636409"
           }
         },
         {
@@ -878,8 +878,8 @@
           "source_ref": {
             "file": "references/archetype-playbook.md",
             "lines": [
-              72,
-              94
+              76,
+              98
             ],
             "hash": "sha256:16ce410a3ef1"
           }
@@ -893,8 +893,8 @@
           "source_ref": {
             "file": "references/archetype-playbook.md",
             "lines": [
-              95,
-              113
+              99,
+              117
             ],
             "hash": "sha256:efe59e9def39"
           }
@@ -908,8 +908,8 @@
           "source_ref": {
             "file": "references/archetype-playbook.md",
             "lines": [
-              114,
-              135
+              118,
+              139
             ],
             "hash": "sha256:ffcbefb074df"
           }
@@ -923,8 +923,8 @@
           "source_ref": {
             "file": "references/archetype-playbook.md",
             "lines": [
-              136,
-              153
+              140,
+              157
             ],
             "hash": "sha256:8698c37fe739"
           }
@@ -938,8 +938,8 @@
           "source_ref": {
             "file": "references/archetype-playbook.md",
             "lines": [
-              154,
-              172
+              158,
+              176
             ],
             "hash": "sha256:10df96877014"
           }
@@ -953,10 +953,55 @@
           "source_ref": {
             "file": "references/archetype-playbook.md",
             "lines": [
-              173,
-              193
+              177,
+              195
             ],
-            "hash": "sha256:e4660c0b9acb"
+            "hash": "sha256:5af2b84605e7"
+          }
+        },
+        {
+          "id": "r23b",
+          "code": "R23B",
+          "title": "原型八：标准流水线",
+          "summary": "按固定阶段门禁与回滚点推进任务（测试驱动、排障、发布、迁移等）；首屏讲清阶段顺序、硬门禁与是否改动本地文件。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/archetype-playbook.md",
+            "lines": [
+              196,
+              214
+            ],
+            "hash": "sha256:ed4c67a46aa8"
+          }
+        },
+        {
+          "id": "r23c",
+          "code": "R23C",
+          "title": "原型九：知识速查库",
+          "summary": "按版本、接口与模式组织的领域参考手册；首屏标明覆盖技术栈与只读速查定位，仅把破坏性陷阱标为红线。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/archetype-playbook.md",
+            "lines": [
+              215,
+              233
+            ],
+            "hash": "sha256:66bfd1d13264"
+          }
+        },
+        {
+          "id": "r23d",
+          "code": "R23D",
+          "title": "原型按机制封顶、积木由数据驱动",
+          "summary": "九类原型只按交互机制划分，行业领域走领域与分类字段；环境检查、子技能导览、读写边界等模块按数据自动组合。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/archetype-playbook.md",
+            "lines": [
+              234,
+              250
+            ],
+            "hash": "sha256:b418826803cc"
           }
         },
         {
@@ -971,7 +1016,7 @@
               28,
               43
             ],
-            "hash": "sha256:4df7d91b3c2e"
+            "hash": "sha256:cd544352b093"
           }
         },
         {
@@ -983,10 +1028,10 @@
           "source_ref": {
             "file": "references/archetype-playbook.md",
             "lines": [
-              194,
-              199
+              251,
+              256
             ],
-            "hash": "sha256:fab06c5cc6c4"
+            "hash": "sha256:69d5ef146844"
           }
         },
         {
@@ -1073,9 +1118,9 @@
             "file": "references/ir-extraction.md",
             "lines": [
               31,
-              87
+              89
             ],
-            "hash": "sha256:c5615098f80e"
+            "hash": "sha256:93a62464b805"
           }
         },
         {
@@ -1087,8 +1132,8 @@
           "source_ref": {
             "file": "references/ir-fields.md",
             "lines": [
-              181,
-              198
+              182,
+              199
             ],
             "hash": "sha256:8afcbb487d01"
           }
@@ -1102,8 +1147,8 @@
           "source_ref": {
             "file": "references/ir-fields.md",
             "lines": [
-              221,
-              257
+              222,
+              258
             ],
             "hash": "sha256:2b91b629b391"
           }
@@ -1118,9 +1163,9 @@
             "file": "references/ir-extraction.md",
             "lines": [
               60,
-              87
+              89
             ],
-            "hash": "sha256:23f82dea09cd"
+            "hash": "sha256:4228c7677076"
           }
         },
         {
@@ -1132,8 +1177,8 @@
           "source_ref": {
             "file": "references/ir-extraction.md",
             "lines": [
-              88,
-              100
+              90,
+              102
             ],
             "hash": "sha256:0ae2ff4e82f9"
           }
@@ -1147,8 +1192,8 @@
           "source_ref": {
             "file": "references/ir-fields.md",
             "lines": [
-              302,
-              314
+              303,
+              315
             ],
             "hash": "sha256:1a9f83fbf965"
           }
@@ -1169,8 +1214,8 @@
           "source_ref": {
             "file": "references/ir-fields.md",
             "lines": [
-              289,
-              301
+              290,
+              302
             ],
             "hash": "sha256:2dec56095b63"
           }
@@ -1185,9 +1230,9 @@
             "file": "references/ir-fields.md",
             "lines": [
               78,
-              130
+              131
             ],
-            "hash": "sha256:d60ec3461165"
+            "hash": "sha256:a1799ea8462e"
           }
         },
         {
@@ -1199,8 +1244,8 @@
           "source_ref": {
             "file": "references/ir-extraction.md",
             "lines": [
-              101,
-              111
+              103,
+              113
             ],
             "hash": "sha256:bf71128fb8ff"
           }
@@ -1221,8 +1266,8 @@
           "source_ref": {
             "file": "references/ir-extraction.md",
             "lines": [
-              126,
-              168
+              129,
+              171
             ],
             "hash": "sha256:17a5c09695ce"
           }
@@ -1236,8 +1281,8 @@
           "source_ref": {
             "file": "references/ir-extraction.md",
             "lines": [
-              126,
-              168
+              129,
+              171
             ],
             "hash": "sha256:17a5c09695ce"
           }
@@ -1374,8 +1419,8 @@
           "source_ref": {
             "file": "SKILL.md",
             "lines": [
-              110,
-              119
+              111,
+              120
             ],
             "hash": "sha256:0fcbad2557b9"
           }
@@ -1389,8 +1434,8 @@
           "source_ref": {
             "file": "references/live-case-guide.md",
             "lines": [
-              146,
-              152
+              148,
+              154
             ],
             "hash": "sha256:2d16b74c68ad"
           }
@@ -1404,8 +1449,8 @@
           "source_ref": {
             "file": "references/live-case-guide.md",
             "lines": [
-              153,
-              163
+              155,
+              165
             ],
             "hash": "sha256:69a26086f1da"
           }
@@ -1435,9 +1480,9 @@
             "file": "references/live-case-guide.md",
             "lines": [
               105,
-              120
+              122
             ],
-            "hash": "sha256:824084d1472d"
+            "hash": "sha256:54ae647522e5"
           }
         },
         {
@@ -1449,8 +1494,8 @@
           "source_ref": {
             "file": "references/live-case-guide.md",
             "lines": [
-              121,
-              145
+              123,
+              147
             ],
             "hash": "sha256:95f0a303f24c"
           }
@@ -1464,8 +1509,8 @@
           "source_ref": {
             "file": "references/live-case-guide.md",
             "lines": [
-              164,
-              182
+              166,
+              184
             ],
             "hash": "sha256:65ff9cb41c5a"
           }
@@ -1479,8 +1524,8 @@
           "source_ref": {
             "file": "references/live-case-guide.md",
             "lines": [
-              183,
-              196
+              185,
+              198
             ],
             "hash": "sha256:f2419377464a"
           }
@@ -1494,8 +1539,8 @@
           "source_ref": {
             "file": "references/live-case-guide.md",
             "lines": [
-              197,
-              206
+              199,
+              208
             ],
             "hash": "sha256:f1ca2d96f900"
           }
@@ -1528,8 +1573,8 @@
           "source_ref": {
             "file": "references/live-case-guide.md",
             "lines": [
-              207,
-              215
+              209,
+              217
             ],
             "hash": "sha256:2d80e8029ab0"
           }
@@ -1568,7 +1613,7 @@
               40,
               77
             ],
-            "hash": "sha256:d49dd3d92604"
+            "hash": "sha256:ae97d75653f1"
           }
         },
         {
@@ -1580,8 +1625,8 @@
           "source_ref": {
             "file": "references/ir-fields.md",
             "lines": [
-              131,
-              257
+              132,
+              258
             ],
             "hash": "sha256:ab7bcb833381"
           }
@@ -1595,8 +1640,8 @@
           "source_ref": {
             "file": "references/ir-fields.md",
             "lines": [
-              258,
-              288
+              259,
+              289
             ],
             "hash": "sha256:811822f26322"
           }
@@ -1610,8 +1655,8 @@
           "source_ref": {
             "file": "references/ir-fields.md",
             "lines": [
-              315,
-              328
+              316,
+              329
             ],
             "hash": "sha256:7afa81c218ed"
           }
@@ -1625,8 +1670,8 @@
           "source_ref": {
             "file": "references/ir-fields.md",
             "lines": [
-              329,
-              344
+              330,
+              345
             ],
             "hash": "sha256:29d470b3b92c"
           }
@@ -1640,8 +1685,8 @@
           "source_ref": {
             "file": "references/ir-fields.md",
             "lines": [
-              345,
-              358
+              346,
+              359
             ],
             "hash": "sha256:c0aea85dfaea"
           }
@@ -1655,10 +1700,10 @@
           "source_ref": {
             "file": "references/ir-fields.md",
             "lines": [
-              359,
-              387
+              360,
+              388
             ],
-            "hash": "sha256:21c0d1d3b210"
+            "hash": "sha256:1104a91c9c07"
           }
         },
         {
@@ -1670,8 +1715,8 @@
           "source_ref": {
             "file": "references/ir-fields.md",
             "lines": [
-              388,
-              477
+              389,
+              478
             ],
             "hash": "sha256:fa67bcd0bfed"
           }
@@ -1692,8 +1737,8 @@
           "source_ref": {
             "file": "SKILL.md",
             "lines": [
-              121,
-              330
+              122,
+              331
             ],
             "hash": "sha256:8568ff1f7955"
           }
@@ -1722,8 +1767,8 @@
           "source_ref": {
             "file": "SKILL.md",
             "lines": [
-              207,
-              256
+              208,
+              257
             ],
             "hash": "sha256:1d3879dd9acb"
           }
@@ -1752,8 +1797,8 @@
           "source_ref": {
             "file": "SKILL.md",
             "lines": [
-              289,
-              316
+              290,
+              317
             ],
             "hash": "sha256:d5da9ffc4b8f"
           }
@@ -1764,7 +1809,7 @@
   "glossary": [
     {
       "term": "能力原型",
-      "plain": "按技能天生会干什么分的七类：防踩坑滤镜、模板库、套件、媒体生成、评审诊断、工具桥接、访谈引导。"
+      "plain": "按技能天生会干什么分的九类：规范与审美滤镜、模板库、套件、媒体生成、评审诊断、工具桥接、访谈引导、标准流水线、知识速查库。"
     },
     {
       "term": "拓扑",
@@ -1835,9 +1880,9 @@
       {
         "path": "references/archetype-playbook.md",
         "role": "reference",
-        "bytes": 12352,
-        "line_count": 199,
-        "tokens": 3059
+        "bytes": 15853,
+        "line_count": 256,
+        "tokens": 3929
       },
       {
         "path": "references/import-design.md",
@@ -1849,23 +1894,23 @@
       {
         "path": "references/ir-extraction.md",
         "role": "reference",
-        "bytes": 16239,
-        "line_count": 235,
-        "tokens": 4020
+        "bytes": 16375,
+        "line_count": 238,
+        "tokens": 4054
       },
       {
         "path": "references/ir-fields.md",
         "role": "reference",
-        "bytes": 32167,
-        "line_count": 477,
-        "tokens": 7940
+        "bytes": 32285,
+        "line_count": 478,
+        "tokens": 7970
       },
       {
         "path": "references/live-case-guide.md",
         "role": "reference",
-        "bytes": 13939,
-        "line_count": 215,
-        "tokens": 3456
+        "bytes": 14250,
+        "line_count": 217,
+        "tokens": 3534
       },
       {
         "path": "references/presets-guide.md",
@@ -1877,16 +1922,16 @@
       {
         "path": "references/topology-selection.md",
         "role": "reference",
-        "bytes": 3343,
+        "bytes": 3342,
         "line_count": 43,
         "tokens": 833
       },
       {
         "path": "SKILL.md",
         "role": "entry",
-        "bytes": 20732,
-        "line_count": 330,
-        "tokens": 5159
+        "bytes": 20827,
+        "line_count": 331,
+        "tokens": 5182
       }
     ]
   },

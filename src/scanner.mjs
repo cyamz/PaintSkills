@@ -220,6 +220,13 @@ function buildEvidence({ fileRecords, outlineFiles, signals, tokenFull }) {
   const facilitatorHits =
     hitCount(/\b(ask the user|ask user|wait for confirmation|clarify|interview)\b/gi) +
     hitCount(/(提问|访谈|多轮|问卷)/g);
+  const workflowHits =
+    hitCount(/\b(phase\s*[1-9]|step\s*[1-9]|rollback|checkpoint|gate|tdd|red[- ]green[- ]refactor|post[- ]?mortem|runbook|pipeline|verify before)\b/gi) +
+    hitCount(/(阶段门禁|回滚|检查清单|标准流程|流水线|逐步执行|验证通过后再)/g);
+  const referenceHits =
+    hitCount(/\b(api reference|cheat ?sheet|cookbook|quick reference|troubleshooting|gotchas?|common pitfalls?|migration guide|syntax reference|parameters?)\b/gi) +
+    hitCount(/(参考手册|速查|常见坑|参数说明|用法对照|最佳实践)/g);
+  const refDocCount = fileRecords.filter((f) => f.role === "reference").length;
   const slashCommandHits = hitCount(/(?:^|[^\w./-])\/[a-z][a-z0-9_-]{3,}/g);
   const redlineHits = hitCount(REDLINE_RE);
   const subSkillMd = fileRecords.filter(
@@ -240,6 +247,8 @@ function buildEvidence({ fileRecords, outlineFiles, signals, tokenFull }) {
     audit_critique: 0,
     tool_bridge: 0,
     facilitator: 0,
+    workflow_sop: 0,
+    reference_kb: 0,
   };
 
   // template_pack：模板目录 + 模板文件 + 并列主题小节 + 大枚举表
@@ -261,6 +270,15 @@ function buildEvidence({ fileRecords, outlineFiles, signals, tokenFull }) {
   if (perms.has("network")) scores.tool_bridge += 2;
   scores.tool_bridge += Math.min(4, toolHits);
   scores.facilitator += Math.min(5, facilitatorHits);
+
+  // workflow_sop：多阶段顺序 + 门禁 / 回滚 / 校验闭环信号
+  if (workflowHits >= 3) scores.workflow_sop += Math.min(6, workflowHits);
+  else if (workflowHits >= 1) scores.workflow_sop += workflowHits;
+
+  // reference_kb：文档/API/速查信号 + 多参考文档且低脚本、低红线密度
+  if (referenceHits >= 2) scores.reference_kb += Math.min(5, referenceHits);
+  if (refDocCount >= 3 && scriptCount === 0 && redlineHits < 5) scores.reference_kb += 3;
+  else if (refDocCount >= 2 && referenceHits >= 2) scores.reference_kb += 2;
 
   // taste_filter：脚本少 + 强禁令词密度高
   if (redlineHits >= 5) scores.taste_filter += 2;
