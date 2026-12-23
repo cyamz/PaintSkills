@@ -1,15 +1,12 @@
-# PaintSkills IR Field Reference (`skill-ir.json` v1.1)
+# PaintSkills IR Field Reference (`skill-ir.json`)
 
 Every field the page reads, with the exact shape it expects. Load this while
 drafting (Step 3) and whenever `validate` names a path you do not recognise.
 
 **The rule this file exists for:** the page reads ONLY the fields listed here,
-with ONLY these shapes. A field that is missing, or that has a different shape,
-is not "almost right": the validator stops it (v1.1), and before it did the page
-either threw and left half the tab blank or silently dropped the text. A field
-that is not in this file is not shown at all — do not invent one. Budgets,
-coverage and how to decide values are in `ir-extraction.md`; this file is the
-lookup table.
+with ONLY these shapes. A missing required field or wrong shape fails validation;
+any field not listed here is ignored and must not be invented. Budgets, coverage,
+and value guidelines are in `ir-extraction.md`; this file is the lookup table.
 
 Every table below whose first column is `Field` is checked against the
 validator by a test: a field listed here is allowed, and every field the
@@ -23,10 +20,10 @@ is not `yes` may be omitted, but if it is written it must have the shape given.
 
 | Field | Shape | Required | Notes |
 | :--- | :--- | :--- | :--- |
-| `schema_version` | `"1.1"` / `"1.2"` | yes | `"1.2"` unlocks additive v1.2 fields while staying backward compatible with `"1.1"`. |
+| `schema_version` | `"1.1"` / `"1.2"` | yes | Schema version (`"1.1"` or `"1.2"`). |
 | `theme_default` | `paper` / `archify` / `blueprint` / `swiss` | yes | The theme the page opens in (暖纸期刊 / 深空夜航 / 工程蓝图 / 瑞士极简). The reader can switch at any time. |
 | `meta` | object | yes | Section 2. |
-| `verdict` | object | yes (v1.1) | The five-dimension strip. Values and evidence rules: `ir-extraction.md` §5.2. |
+| `verdict` | object | yes | The five-dimension strip. Values and evidence rules: `ir-extraction.md` §5.2. |
 | `overview` | object | yes | Section 3. Tab 1 text. |
 | `flow` | object | yes | Section 4. Tab 2. |
 | `catalog` | array of groups | yes | Section 5. Tab 3. |
@@ -45,14 +42,14 @@ is not `yes` may be omitted, but if it is written it must have the shape given.
 | Field | Shape | Required | Where it shows |
 | :--- | :--- | :--- | :--- |
 | `id` | string | yes | File name (`<id>.html`) and the id the gallery uses. |
-| `name` | string | yes | Page title and footer. On the README card it shares its line with the id badge, which sits right after the title (an over-long title is cut with an ellipsis) — keep `name` short and put the full name in `tagline`. |
-| `archetype` | one of the 7 archetypes | yes (v1.1) | First verdict cell (能力原型). Decide it in `archetype-playbook.md`. |
-| `secondary_archetypes` | array of archetype names, max 3, no repeat of the primary | no (v1.1) | "兼 …" tags beside the archetype. |
+| `name` | string | yes | Canonical original Skill name (e.g. `brand-guidelines`) for page title, gallery list, footer, and README card; put the Chinese summary in `tagline`. Keep short so the README card title does not truncate. |
+| `archetype` | one of the 7 archetypes | yes | First verdict cell (能力原型). Decide it in `archetype-playbook.md`. |
+| `secondary_archetypes` | array of archetype names, max 3, no repeat of the primary | no | "兼 …" tags beside the archetype. |
 | `domain` | string | no | Top-level gallery domain (e.g. `design`, `video`, `tools`); groups subcategories in multi-domain galleries. |
 | `category` | one of the 17 categories | no | Gallery classification. |
-| `profile` | `compact` / `standard` / `suite` | no (v1.2) | Layout density profile (`scanner` suggests `recommended_profile`; default `standard`). |
-| `stars` | integer ≥ 0 | no (v1.2) | GitHub repository stargazer count shown on the source strip and gallery list. |
-| `source_fingerprint` | string (`sha256:…`) | no (v1.2) | Aggregate source directory fingerprint written by `scan` / `diff-stale --refresh-hashes`. |
+| `profile` | `compact` / `standard` / `suite` | no | Layout density profile (`scanner` suggests `recommended_profile`; default `standard`). |
+| `stars` | integer ≥ 0 | no | GitHub repository stargazer count shown on the source strip and gallery list. |
+| `source_fingerprint` | string (`sha256:…`) | no | Aggregate source directory fingerprint written by `scan` / `diff-stale --refresh-hashes`. |
 | `token_budget` | `{ "entry": <int>, "full": <int> }` | yes | Copy verbatim from `scan-manifest.json` → `token_budget`. The validator fails a mismatch. |
 | `permissions` | array of strings | copy it | Tab 5 "需要的权限" and the `tool_bridge` pre-flight list. Copy verbatim from `scan-manifest.json` → `permissions`. The validator warns when they differ. |
 | `tagline` | string | no | Header subtitle. One line. |
@@ -196,8 +193,8 @@ builds it from `verdict.setup.requires[]`, `meta.permissions[]` and
 | `reject_reason` | string | yes for `miss` | Full reason, shown in the output card. |
 | `reject_short` | string | yes for `miss` | Short reason on the red shield at the last step. Without it the shield keeps its default line ("超出本 Skill 作用域") or the line of another `miss` scenario. |
 | `guard_refusal` | string | yes for `violation` | Plain-language explanation of why the redline guard blocked the action. |
-| `mutated_rule_id` | string | no (v1.2) | Catalog `redline` rule `id` linked to this violation scenario (checked by G5). |
-| `if_bypassed` | object (next table) | no (v1.2) | Mutant failure preview: what breaks if this redline guard is removed. |
+| `mutated_rule_id` | string | no | Catalog `redline` rule `id` linked to this violation scenario (checked by G5). |
+| `if_bypassed` | object (next table) | no | Mutant failure preview: what breaks if this redline guard is removed. |
 
 ### 4.4b `flow.scenarios[].if_bypassed`
 
@@ -276,11 +273,11 @@ An item is a RULE in the reader's language.
 | `id` | string | no | Stable id. |
 | `title` | string | yes | Card title. Never a file name (G3). |
 | `summary` | string | yes | Card text. |
-| `level` | `redline` / `checked` / `required` / `advice` | yes (v1.1) | Level badge, filter and sort order. Definitions: `ir-extraction.md` §5.3. |
+| `level` | `redline` / `checked` / `required` / `advice` | yes | Level badge, filter and sort order. Definitions: `ir-extraction.md` §5.3. |
 | `do_dont` | object (next table) | redlines — a redline without it draws a G1 warning | The "× 别这么做 / ✓ 正确做法" strip. |
 | `code` | string | no | Small tag on the card (a rule number such as `R3`). |
 | `source_ref` | `{ "file": string, "lines": [start, end] }` | no (expected on every rule) | Click opens the excerpt. The main proof of grounding. May also carry `heading` and `quote`, copied verbatim from the source in the source's language (checked against the file by G2, never for language). |
-| `severity` | — | legacy | v1.0 only; `level` replaces it. Do not write it. |
+| `severity` | — | legacy | Reserved; omit and use `level`. |
 
 ### 5.2 `catalog[].items[].do_dont`
 
@@ -296,8 +293,11 @@ An item is a RULE in the reader's language.
 | `term` | string | yes | Gets a dotted underline. |
 | `plain` | string, one plain sentence | yes | The tooltip. |
 
-Do not repeat the built-in terms (`renderer/builtin-glossary.json`: Token,
-Agent, MCP, iframe, sandbox, …).
+Include only Skill-specific terms (5–12 entries). The glossary drawer splits
+Skill-specific terms and built-in general terms automatically; do NOT repeat
+terms already in `renderer/builtin-glossary.json` (including `Skill`/`Token`
+variants and the six fixed permissions `read_fs`, `write_fs`, `exec_script`,
+`exec_browser`, `network`, `optional_mcp`).
 
 ## 7. `env_toggles[]`
 
@@ -307,8 +307,8 @@ Agent, MCP, iframe, sandbox, …).
 | `label` | string | yes | The switch's text on Tab 2. |
 | `default` | `true` / `false` | no | The state the page opens in. |
 | `hint` | string | no | The switch's hover text. |
-| `token_delta` | integer | no (v1.2) | Extra tokens loaded when this toggle is ON (used by Tab 2 What-If bar; auto-estimated from node `assets` if omitted). |
-| `capability_note` | string | no (v1.2) | Short sentence shown in the What-If bar describing what degrades when this toggle is OFF. |
+| `token_delta` | integer | no | Extra tokens loaded when this toggle is ON (used by Tab 2 What-If bar; auto-estimated from node `assets` if omitted). |
+| `capability_note` | string | no | Short sentence shown in the What-If bar describing what degrades when this toggle is OFF. |
 
 With an empty array the page shows "零外部可选依赖".
 
@@ -316,11 +316,11 @@ With an empty array the page shows "零外部可选依赖".
 
 | Field | Shape | Required | Where it shows |
 | :--- | :--- | :--- | :--- |
-| `live_case_status` | `disabled_to_save_tokens` / `optional_attached` | yes | The live-case module line. |
-| `simulated_capabilities` | array of `{ "item": string, "note": string }` | no | "模拟的外部能力 · item：note". Explain every switch whose off-state is only simulated. |
-| `omitted_interactive_demos` | array of `{ "item": string, "where_documented": string }` | no | "没有单独演示的分支 · item：完整说明已收录于 where_documented。". Every route without its own scenario, and every helper script or asset file that is not a rule. `item` is the branch's name only — the page writes the sentence around it. |
-| `imported_from` | `{ "source": string, "skill_id"?: string, "group"?: string, "note"?: string }` | import-design only | "数据来源". Written by `import-design`. Do not type it. |
-| `evidence_tier` | `catalog_only` / `source_verified` / `live_tested` | no (v1.2) | Three-state provenance badge shown on the source strip and gallery (auto-derived if omitted). |
+| `live_case_status` | `disabled_to_save_tokens` / `optional_attached` | yes | The live-case status bar. |
+| `simulated_capabilities` | array of `{ "item": string, "note": string }` | no | Grouped under "模拟的外部能力" (`item` + `note`). Explain every switch whose off-state is only simulated. |
+| `omitted_interactive_demos` | array of `{ "item": string, "where_documented": string }` | no | Compact grouped list under "未单独演示的分支（原文已收录）" (items past 6 fold automatically). Keep `item` to a short label and `where_documented` to the target catalog group name. |
+| `imported_from` | `{ "source": string, "skill_id"?: string, "group"?: string, "note"?: string }` | import-design only | Collapsed source details. Written by `import-design`; do not type it. |
+| `evidence_tier` | `catalog_only` / `source_verified` / `live_tested` | no | Three-state provenance badge shown on the source strip and gallery (auto-derived if omitted). |
 
 There is no free-text note field here. A limitation belongs where the reader
 will see it: `verdict.caveat` (one sentence on the first screen),

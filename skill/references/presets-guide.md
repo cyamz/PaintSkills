@@ -1,4 +1,4 @@
-# PaintSkills Presets Guide (`presets`, v1.1)
+# PaintSkills Presets Guide (`presets`)
 
 Load this when the target Skill ships several themes, layout templates, or
 sub-skill commands (Ground Rule 12).

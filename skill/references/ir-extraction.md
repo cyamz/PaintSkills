@@ -1,4 +1,4 @@
-# PaintSkills IR Extraction Guide (`skill-ir.json` v1.1)
+# PaintSkills IR Extraction Guide (`skill-ir.json`)
 
 Use this checklist when drafting `.paintskills/skill-ir.json`. The name and
 exact shape of every field are in `ir-fields.md`; this file is about budgets,
@@ -29,12 +29,13 @@ coverage and how to decide values.
   Chinese characters** (validator G1 warns above that).
 
 ## 2. Five-Tab Coverage Mapping
-1. **Tab 1 (`overview`) — First screen: what it is, how good it is**:
+1. **Tab 1 (`overview`) — First screen: what it is, how to use it, and quality verdict**:
    - `lead`: one plain sentence a non-expert understands. The shape of every
      other `overview` field is in `ir-fields.md` §3; the page reads only those.
-   - The renderer builds the quality strip and the effect-at-a-glance card from
-     `verdict`, `hero_preview` (in `live-case.json`) and `presets`; you only
-     supply well-written data.
+   - Tab 1 places the core overview cards first (what it does, how it works,
+     when to use / not for, how to use, deliverables) and renders the
+     five-dimension `verdict` strip below them. `hero_preview` (in
+     `live-case.json`) feeds gallery cards and Tab 4 navigation.
    - For `tool_bridge`, the pre-flight environment checklist (runtimes, keys,
      MCP, permissions) is drawn from `verdict.setup.requires`, `meta.permissions`
      and `overview.deps`. Fill those three; there is no separate checklist field.
@@ -46,6 +47,9 @@ coverage and how to decide values.
      members — `ir-fields.md` §4.4). Never reuse the same static output across
      different scenarios.
    - Include at least **1 `outcome: "hit"`** and **1 `outcome: "miss"`** case.
+     When the Skill defines `redline` rules, also add **1 `outcome: "violation"`**
+     scenario with `guard_refusal`, `mutated_rule_id`, and `if_bypassed` to show
+     how a redline guard intercepts an unsafe request.
    - A `miss` must be a request this Skill really declines or passes over:
      check it against the Skill's own text. Never show it refusing a request
      its instructions tell it to accept.
@@ -72,10 +76,14 @@ coverage and how to decide values.
 5. **Tab 5 (`disclosure` + `audit`) — Honest Boundaries**:
    - `simulated_capabilities`: explain any `env_toggles` simulated in Tab 2
      (each entry `{ "item": …, "note": … }`).
-   - `omitted_interactive_demos`: list any routes/branches not given a dedicated
-     Tab 2 scenario button and point to Tab 3 where they are fully documented
-     (each entry `{ "item": …, "where_documented": … }`). Shapes: `ir-fields.md` §8.
-   - `audit.files` & `meta.token_budget`: copy verbatim from `scan-manifest.json`.
+   - `omitted_interactive_demos`: list any routes/branches without a dedicated
+     Tab 2 scenario button and helper scripts/assets that are not rules
+     (`{ "item": short label, "where_documented": catalog group name }`). Keep
+     each `item` concise; lists longer than 6 items fold automatically, and the
+     six fixed permissions (`meta.permissions`) automatically map to setup tiers
+     and appear in the built-in general glossary.
+   - `audit.files` & `meta.token_budget`: copy verbatim from `scan-manifest.json`
+     (long file lists automatically display the top 10 and fold the rest).
 
 ## 3. Conditional Branches (`env_toggles`)
 `env_toggles` is always present — `[]` when the Skill has no optional tool.
@@ -98,13 +106,10 @@ If the Skill integrates optional tools (MCP, image generator, browser):
   quotes get: a technical term inside a quote still needs a `glossary` entry
   (G1 warns), so explain the term or pick another quote. Script or file names in
   summaries produce a G1 warning: describe what the file does instead.
-- When `import-design` is used, it only fills EMPTY `overview` fields and keeps
-  design's guide in `design_guide`. It also fills `related` / `forks` only when
-  yours are empty. Cross-check design's `when_to_use` /
-  `not_for` against the target SKILL.md before keeping them; design notes can be
-  outdated.
+- For `import-design` catalog imports and cross-checking rules, see
+  `references/import-design.md`.
 
-## 5. v1.1 Fields
+## 5. Classification, Verdict, Rule Levels & Presets
 Shapes and enums for every field in this section: `ir-fields.md`.
 
 ### 5.1 Archetype and category
@@ -150,9 +155,8 @@ loop, a headless render check). "There is a validate step" is not a loop.
 
 What the manifest can back decides the tier. `verified_loop` has a mechanical
 precondition: `scan-manifest.json` must show `verdict_signals.script_count > 0`
-or an `exec_browser` permission. A manifest without a `verdict_signals.script_count`
-number — a v1.0 manifest has no `verdict_signals` at all — falls back to counting
-its `role: "script"` files. A skill whose own words merely demand a
+or an `exec_browser` permission. When `verdict_signals.script_count` is absent,
+the check counts `role: "script"` files. A skill whose own words merely demand a
 render-and-check loop — no script in the scan, no browser check — records
 `structured_rules`, and `rigor.evidence` carries the demanded loop and its
 conditions in the reader's words; G1 warns on a `verified_loop` (or

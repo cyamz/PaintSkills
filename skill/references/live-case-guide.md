@@ -8,20 +8,21 @@ Tab 4 presents the target Skill running on one concrete task. The FIRST thing
 the reader sees is the real deliverable. Everything about how it was made is one
 click away and never sits in front of it.
 
-## The retired pattern — do not write this
-Older pages put a process report and the deliverable into one long HTML: "01
-Setup", palette tables, a `basis-bar`, and only then the artifact at the bottom.
-That pattern is retired. Validator G6 warns when an `artifact.html` still
-contains report wrappers such as `class="basis-bar"`, `CASE ·`, or `01 Setup`.
-It does not see every wrapper (the design site's shell below, for one), so
-judge the artifact with Ground Rule 13, not with the validator's silence.
+## Three-Piece Structure & Stage Sub-Tabs
+Tab 4 splits each case into three sub-tabs so the deliverable stays pure:
+- **最终结果 (`result`)** — shown first: `artifact`, `baseline`, `findings[]`,
+  `metrics_table[]`, `dialogue_turns[]`, `terminal_trace[]`, `prompt_breakdown[]`.
+- **案例与需求 (`context`)** — `brief`, `tags[]`, `preset_used`, `prompts[]`, `source`.
+- **依据与过程 (`process`)** — `basis[]`, `notes`, `limits`, `process_parts[]`.
 
-Every live case is a three-piece set instead:
-1. **`artifact`** — the clean deliverable itself.
-2. **`baseline`** (optional, mandatory for taste / redesign Skills) — the same
+Keep every live case strictly separated into three parts:
+1. **`artifact`** — the clean deliverable itself. Never embed report headers,
+   `class="basis-bar"`, `CASE ·`, `01 Setup`, palette worksheets, or execution
+   logs inside `artifact.html` (validator G6 flags these wrappers).
+2. **`baseline`** (optional; mandatory for taste / redesign Skills) — the same
    brief produced WITHOUT the Skill.
 3. **`process_parts[]`** — setup, dice rolls, contrast worksheets, acceptance
-   screenshots: the evidence, kept apart from the first impression.
+   screenshots, kept separate from the deliverable.
 
 `artifact` is optional. Only `id`, `kind` and `title` are required on a case: a
 `dialogue_trace` case ends in the brief the rounds produced, a `terminal_trace`
@@ -29,7 +30,7 @@ case ends in the files its commands produced (`terminal_trace[].files[]`), and a
 `critique_report` case ends in the findings. Never invent an artifact to fill
 the field.
 
-## File shape (`schemas/live-case.schema.json`, v1.1)
+## File shape (`schemas/live-case.schema.json`)
 
 ```json
 {
@@ -76,17 +77,13 @@ The enums of this file, exactly (the same list an enum error from
 | `source` | `{ label, snapshot_date? }` — which case was run, in words the reader sees. `import-design` writes `{ "label": "design 站已发布案例" }` without the crawl date. |
 
 ### `hero_preview` (top level)
-The first-screen effect card: `case_id` (the case that shows the effect best),
-`summary`, `metric_highlight` (one emphasised number such as `强调色 5 → 1`),
-and `thumb` — a relative path in `external` mode, omitted in `inline` mode.
-`thumb` is a thumbnail the page loads on first screen: a small screenshot
-(about 1200 px wide, well under 200 KB), never a full-resolution capture.
-Give it a real render of the artifact's first screen: without `thumb` the
-first-screen card keeps a neutral placeholder frame instead of a picture.
-`summary` and the page `lead` must not claim more than `verdict.caveat` and the
-miss scenarios allow — a case that only illustrates, or was made on an older
-version, says so in its first words — and must state a constraint's direction
-exactly as the source does.
+Gallery preview and Tab 4 highlight metadata: `case_id` (the case that shows the
+effect best), `summary`, `metric_highlight` (one emphasised number such as
+`强调色 5 → 1`), and `thumb` — a relative path in `external` mode, omitted in
+`inline` mode. `thumb` should be a clean render of the artifact's first screen
+(about 1200 px wide, under 200 KB). `summary` and the page `lead` must not claim
+more than `verdict.caveat` and the miss scenarios allow, and must state a
+constraint's direction exactly as the source does.
 
 ### `artifact`
 
@@ -200,9 +197,9 @@ external tool: keep it in its original language; G6 does not check it.
 ## Adding a case the user ran later
 When the user says a result they got after using the Skill is good and asks to
 add it to the page, do NOT re-run the Skill:
-- Append it as a new v1.1 entry at the end of `cases[]` with its own `id`,
-  `kind`, `title`, `tags[]`, `brief`, `basis[]`, `notes`, `limits`, `source` and
-  its artifact. An existing v1.0 `real` block can stay as it is.
+- Append it as a new entry at the end of `cases[]` with its own `id`, `kind`,
+  `title`, `tags[]`, `brief`, `basis[]`, `notes`, `limits`, `source`, and
+  `artifact`.
 - `tags[]` are short filter labels (for example 网页 / 海报 / 深色); with 2+ tagged
   cases the page shows a tag filter.
 - Validate and build again; never rewrite the existing cases' text.
@@ -215,7 +212,3 @@ add it to the page, do NOT re-run the Skill:
   artifact. The page must work offline.
 - The artifact page MAY contain its own scripts: it is shown inside a sandboxed
   iframe, never injected into the guide itself.
-
-## Legacy shape
-v1.0 files (`real`, `subtabs`, and the `parts[]` process pages inside `real`)
-still validate and still render. Do not write new files in that shape.

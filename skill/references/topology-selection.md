@@ -25,7 +25,7 @@ strict anti-slop rulebook):
 - Surface the secondary rules as `rules_preview` on the gate/filter node and
   document every single law completely inside Tab 3 (`catalog`).
 
-## Archetypes vs Topologies (v1.1)
+## Archetypes vs Topologies
 The seven capability archetypes (`meta.archetype`) and the four topologies
 (`flow.topology`) answer two different questions. Decide them independently:
 

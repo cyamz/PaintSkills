@@ -5,16 +5,16 @@ description: >-
   plain-language, single-file offline interactive HTML guide and a static README
   SVG card. The AI reads the Skill and explains in everyday words what it is
   for, how to use it, how it works, and what it produces; local scripts only
-  scan, validate, and render. The page opens with a five-dimension quality
-  verdict and an at-a-glance result, adapts to one of seven capability
-  archetypes, shows the Skill's own themes / templates / sub-commands as a
-  visual catalogue (a standalone templates.html when there are more than 12),
-  and presents live cases with the clean deliverable first. Use when the user
-  asks to visualize, explain, diagram, or create a showcase page for an Agent
-  Skill. Default mode is token-saving (no live-case execution); only run a live
-  case when the user explicitly requests "--with-case" or "附带实战表现". Do NOT
-  use for general codebase architecture diagrams (use archify), plain text
-  summaries, or editing a skill's logic.
+  scan, validate, and render. The page opens with plain-language overview cards
+  and a fact-backed five-dimension quality verdict, adapts to one of seven
+  capability archetypes, shows the Skill's own themes / templates / sub-commands
+  as a visual catalogue (a standalone templates.html when there are more than
+  12), and presents optional live cases split into clean deliverable, brief, and
+  process sub-tabs. Use when the user asks to visualize, explain, diagram, or
+  create a showcase page for an Agent Skill. Default mode is token-saving (no
+  live-case execution); only run a live case when the user explicitly requests
+  "--with-case" or "附带实战表现". Do NOT use for general codebase architecture
+  diagrams (use archify), plain text summaries, or editing a skill's logic.
 ---
 
 # PaintSkills — Deterministic Skill-to-Web Visualizer
@@ -46,15 +46,19 @@ verified?".
    `references/live-case-guide.md` and generate `live-case.json` when the user
    explicitly asks for `--with-case` / "实战表现" / "跑一个实际案例".
 5. **Plain Language First (`zh-CN` output).** PaintSkills' renderer UI and G1
-   checks target **Chinese (`zh-CN`) guides** for non-experts. Use everyday
-   words and concrete examples instead of internal codenames. Every unavoidable
-   technical term MUST have a `glossary` entry with a plain explanation (the
-   built-in list lives in the engine repo's `renderer/builtin-glossary.json`).
-   Reader-facing text (`overview`, `catalog`, node labels, step text,
-   `verdict`, `presets`) contains NO untranslated English sentence (4+ English
-   words in a row fail G1); original English wording belongs only in
-   `overview.quotes`. Script or file names stay in `code` / `short_title` /
-   `source_ref`, never in a summary.
+   checks target **Chinese (`zh-CN`) guides** for non-experts. Keep `meta.name`
+   as the Skill's original canonical name (e.g. `brand-guidelines`), and put the
+   plain-Chinese summary in `tagline` and `overview.lead`. Use everyday words
+   and concrete examples instead of internal codenames. Every unavoidable
+   Skill-specific technical term MUST have a `glossary` entry with a plain
+   explanation; do NOT repeat built-in general terms from
+   `renderer/builtin-glossary.json` (which already covers `Skill`/`Token`
+   variants and the six standard permission tags `read_fs`, `write_fs`,
+   `exec_script`, `exec_browser`, `network`, `optional_mcp`). Reader-facing text
+   (`overview`, `catalog`, node labels, step text, `verdict`, `presets`)
+   contains NO untranslated English sentence (4+ English words in a row fail
+   G1); original English wording belongs only in `overview.quotes`. Script or
+   file names stay in `code` / `short_title` / `source_ref`, never in a summary.
 6. **Columns, Not Sequence.** In `flow.nodes`, `order` is the canvas COLUMN and
    `lane` is the ROW inside that column. Nodes with distinct `order` values are
    drawn side by side; more than 5 columns overflow the canvas and the first and
@@ -103,23 +107,22 @@ verified?".
     preview. More than 12 items automatically produce a standalone
     `templates.html`. `presets` is mandatory for the `template_pack` and
     `skill_suite` archetypes (G3).
-13. **Artifact First in Live Cases.** In `--with-case` mode the FIRST thing the
-    stage shows is the real outcome: the deliverable (`artifact` — the page,
-    image, video, deck or SVG), the dialogue, the diagnosis, or the terminal
-    output. `artifact` is required only where the archetype's card lists it
-    (`references/live-case-guide.md`). Whatever the stage shows must be the
-    clean result itself: never splice process logs, palette worksheets, or
-    execution records into the top of the deliverable HTML; they belong in
-    `process_parts[]`. For taste and redesign Skills, also produce a
-    same-brief baseline made WITHOUT the Skill (`baseline`) so the page can
-    show an A/B curtain.
+13. **Artifact First in Live Cases.** In `--with-case` mode Tab 4 splits each
+    case into three sub-tabs: **最终结果** (the clean deliverable / dialogue /
+    diagnosis / terminal trace), **案例与需求** (brief, tags, prompt record),
+    and **依据与过程** (`basis`, `notes`, `limits`, `process_parts[]`). The
+    FIRST view is always the real outcome itself: never splice briefs, process
+    logs, palette worksheets, or execution records into the deliverable HTML.
+    `artifact` is required only where the archetype's card lists it
+    (`references/live-case-guide.md`). For taste and redesign Skills, also
+    produce a same-brief baseline made WITHOUT the Skill (`baseline`) so the
+    stage can show an A/B curtain.
 
 ## Step-by-Step Workflow
 
-> **Running the CLI (`paintskills`):** From a local PaintSkills checkout (or when
-> `skill/` is installed standalone before npm v1.1 release), substitute
-> `node <paintskills-repo>/bin/paintskills.mjs` (or `$PAINTSKILLS_BIN`) for
-> `npx paintskills` in all commands below.
+> **Running the CLI (`paintskills`):** From a local PaintSkills checkout,
+> substitute `node <paintskills-repo>/bin/paintskills.mjs` (or
+> `$PAINTSKILLS_BIN`) for `npx paintskills` in all commands below.
 
 ### Step 1 — Deterministic Static Scan
 Run the local scanner against the target Skill directory first:
@@ -157,6 +160,8 @@ Load only the references needed for this run:
   is 4 or more, when the Skill ships four or more themes / layouts / sub-commands
   (the count only looks at folder and file names), or when the archetype is
   `template_pack` or `skill_suite`.
+- Read `references/import-design.md` ONLY when importing metadata or a published
+  case from a local `design-skills` catalog via `import-design`.
 - Read the target Skill's `SKILL.md` and inspect all files listed under
   `references/` and `scripts/` in `scan-manifest.json`. A file you did not need
   to read still counts for coverage (G3): read at least its headings from
@@ -166,13 +171,14 @@ You are the analyst here: understand what the Skill is for, who uses it, and
 why each step exists before writing any JSON. The scanner only supplies facts
 and line numbers; it cannot explain the Skill.
 
-### Step 3 — Draft `.paintskills/skill-ir.json` (v1.1)
+### Step 3 — Draft `.paintskills/skill-ir.json`
 Draft `.paintskills/skill-ir.json` following `references/ir-extraction.md` and
 the exact field shapes in `references/ir-fields.md` (the page reads ONLY those
 fields — e.g. step titles are `action`, each scenario's `output` matches its
 `kind`, and unlisted fields are ignored):
-- **Header & Classification:** `schema_version: "1.1"`; decide `meta.archetype`
-  (Rule 10), `meta.category`, up to 3 `meta.secondary_archetypes`; copy
+- **Header & Classification:** `schema_version: "1.1"` (or `"1.2"`); keep
+  `meta.name` as the original Skill name; decide `meta.archetype` (Rule 10),
+  `meta.category`, up to 3 `meta.secondary_archetypes`; copy
   `meta.token_budget`, `meta.permissions`, and `audit.files` verbatim from
   `scan-manifest.json`.
 - **Verdict & Overview:** write factual `verdict` (Rule 11) and plain-Chinese
@@ -180,49 +186,23 @@ fields — e.g. step titles are `action`, each scenario's `output` matches its
 - **Flow:** choose one `topology` (`pipeline` | `router` | `filter` | `loop`);
   place nodes by column (`order`, max 5) and row (`lane`) (Rule 6); build 2–4
   scenarios with at least 1 `hit` and 1 `miss` whose steps walk real edges
-  (Rule 7); always include `env_toggles` (`[]` if no optional tool, else bind
-  conditional nodes/edges/steps).
+  (Rule 7); when the Skill defines `redline` rules, add 1 `outcome: "violation"`
+  scenario (`guard_refusal`, `mutated_rule_id`, `if_bypassed`) to demonstrate
+  redline blocking; always include `env_toggles` (`[]` if no optional tool,
+  else bind conditional nodes/edges/steps).
 - **Catalog, Presets & Glossary:** write rule cards in plain Chinese (Rule 8)
   with `level` (`redline` | `checked` | `required` | `advice`), `do_dont` on
   every redline, and `source_ref.lines` copied verbatim from `outline.json`;
-  add `presets` when Rule 12 applies; add 5–15 Skill-specific `glossary`
-  entries (do not repeat built-in terms from the engine's
-  `renderer/builtin-glossary.json`: Token, Agent, MCP, iframe, sandbox, …).
+  add `presets` when Rule 12 applies; add 5–12 Skill-specific `glossary`
+  entries (omit built-in general terms and the 6 fixed permissions already in
+  `renderer/builtin-glossary.json`).
 - **Exit & Disclosure:** fill `related` (at least the upstream repo when one
   exists; strings or `{ id, name, note, href }`) and `forks` (strings only);
-  list helper scripts / undemoed branches in `disclosure.omitted_interactive_demos`;
+  list helper scripts / undemoed branches concisely in
+  `disclosure.omitted_interactive_demos` (`item`: short label,
+  `where_documented`: catalog group name; items past 6 collapse automatically);
   set `disclosure.live_case_status` to `"disabled_to_save_tokens"` unless
   running Step 5.
-
-### Step 3b — Importing design data (only when `import-design` is used)
-`import-design` fills meta, the SKILL.md original text, related skills and the
-real case. It only fills `overview` fields that are EMPTY and never replaces a
-plain-language summary you already wrote; design's own guide text is kept in
-`design_guide` for cross-checking. It also writes `meta.design_id` and
-`meta.category`. Design notes can be outdated, and the cached design data can
-describe an older version of the skill: before adopting design's `overview.lead`,
-`how_it_works`, `deps`, `when_to_use`, `not_for`, `quotes` — and the gallery
-metadata it writes (such as `meta.summary`) — verify each item against the
-target SKILL.md, and fix or drop what disagrees (a page once said "not for
-dashboards" while the Skill itself ships an app-screen workflow, producing a
-self-contradicting page). It also writes `doc`
-(the SKILL.md original text, shown as a folding strip on Tab 5) and
-`disclosure.imported_from`, and fills `related` / `forks` only when yours are
-empty; when the design data lists no related skills, `related` stays empty, so
-check it after the import and add the upstream repository yourself. Run
-`import-design` once per skill, before you hand-tune anything: rerunning it
-re-exports the case into `live-case.json` (hand-written `basis`, `limits` and
-thumbnails on the imported case are lost) and rewrites `doc`,
-`disclosure.imported_from`, and `meta.design_id` / `meta.category` /
-`meta.tags`. The case it brings is a real case the design site already
-published, as `kind: "artifact"` inside the site's page shell. You may attach
-it without running anything (Ground Rule 4 is about execution cost): follow
-"Imported cases" in `references/live-case-guide.md`, then the packaging rules
-of Step 5.
-When the target skill directory is on disk and the page should show exactly
-that version, pass `--source <skill-dir>`: the doc strip is then rendered from
-that directory's own SKILL.md instead of the design cache, which can be an
-older version of the same skill.
 
 ### Step 4 — Fail-Closed Validation Gate (Loop Until 0 Errors)
 Run all gates (G1–G7) with the manifest and the evidence folder. Add `--audit-rules`
@@ -238,7 +218,7 @@ npx paintskills validate ./.paintskills/skill-ir.json \
 
 If any error is reported, fix the exact JSON path and re-run `validate` until
 exit code is `0`. Never skip validation. Gates cover: schema, enums, required
-v1.1 fields, the shape of every field the page reads, and the
+fields, the shape of every field the page reads, and the
 verdict-vs-manifest cross-checks (G1); citations inside real line counts and
 headings (G2); file coverage, rule-vs-file catalog titles, preset requirements,
 and uncovered level-2 headings (G3); canvas fit and word budgets (G4);
@@ -256,30 +236,27 @@ The `--audit-rules` list is a review aid, not a gate: go through every line it
 names and either add a card or confirm that an existing card states the same rule
 from another place it is written.
 
-### Step 4b — Self-Review: Five Defects the Gates Cannot See
-Reviewing 30 migrated manuals (2026-12) found the same defects in pages that had
-passed every gate. Check each one before handing over:
+### Step 4b — Self-Review: Five Defects Automated Gates Cannot See
+Check these five semantic items before delivery:
 1. **Recount.** The numbers in `verdict` prose ("N 条规则", "其中 N 条红线") are
-written by hand. G7 fails a mismatch — but recount once more after the last edit.
+   written by hand. G7 fails a mismatch — recount once more after the last edit.
 2. **Grade by the rule, not by the file.** A card that states one rule carrying a
-prohibition is a `redline` with `do_dont` (`references/ir-extraction.md` §5.3),
-whatever the wording — "Do not …", "… ; don't …", "never …" riding on a positive
-instruction. G7 sees the title, and with `--audit-rules` the cards that cite a
-one-rule prohibition at another level; a prohibition buried in a long procedure
-card is your call — read each card against the lines it cites.
+   prohibition is a `redline` with `do_dont` (`references/ir-extraction.md` §5.3),
+   whatever the wording — "Do not …", "… ; don't …", "never …" riding on a positive
+   instruction. Read each card against the lines it cites.
 3. **Every hard-rule line reaches a card.** Run `validate --audit-rules` and go
-through its list (see Step 4).
+   through its list (see Step 4).
 4. **Big cards hide prohibitions.** A card citing about 40 lines or more must state
-every prohibition inside that range in its summary; if it cannot, split the card.
+   every prohibition inside that range in its summary; if it cannot, split the card.
 5. **The case is evidence, not a demo.** Every `basis` sentence must check out in
-both the artifact and the target's files; the artifact author's own choices are
-not rules of the skill. The first screen (`hero_preview`, `lead`) must not claim
-more than `verdict.caveat` and the miss scenarios allow, and must state a
-constraint's direction exactly as the source does.
+   both the artifact and the target's files; the artifact author's own choices are
+   not rules of the skill. `overview.lead` and `hero_preview.summary` must not claim
+   more than `verdict.caveat` and the miss scenarios allow, and must state a
+   constraint's direction exactly as the source does.
 
 ### Step 5 — Optional Live Case (`--with-case` ONLY)
 Skip this step in default mode. If and only if the user explicitly requested a
-live case (or `import-design` in Step 3b brought one):
+live case (or `import-design` attached one per `references/import-design.md`):
 1. Read `references/live-case-guide.md`.
 2. **Let the user pick the direction.** Before executing anything, list 2–4
    candidate task directions taken from the target Skill's own branches (its
@@ -336,7 +313,8 @@ npx paintskills audit-page ./dist/<skill-id>.html --out-sheet ./dist/audit-sheet
 ```
 
 Read the generated Contact Sheet PNG and fix any cutoff, overlap, or blank block.
-Additional v1.2 maintenance & export commands:
+
+### Maintenance & Export Commands
 - `npx paintskills diff-stale <ir.json> --source <skill-dir> --refresh-hashes` — detect upstream drift and auto-repair shifted line ranges.
 - `npx paintskills patch <ir.json> <patch.json>` — apply atomic RFC 6902 edits gated by G1–G7 validation.
 - `npx paintskills build <ir.json> --trace <run.jsonl>` — embed real Agent execution replay into Tab 2.

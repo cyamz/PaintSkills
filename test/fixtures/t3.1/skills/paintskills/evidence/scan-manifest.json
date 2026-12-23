@@ -1,67 +1,74 @@
 {
   "schema_version": "1.1",
-  "scanned_at": "2026-12-23T15:05:01.378Z",
-  "target_dir": "E:\\my\\PaintSkills\\skill",
+  "scanned_at": "2026-12-23T16:42:16.838Z",
+  "target_dir": "skill",
   "skill_id": "paintskills",
-  "source_fingerprint": "sha256:f1e625dd4aef",
+  "source_fingerprint": "sha256:2c55aaebc982",
   "recommended_profile": "standard",
   "frontmatter": {
     "name": "paintskills",
-    "description": ">- Turn any Agent Skill directory (SKILL.md + references/ + scripts/) into a plain-language, single-file offline interactive HTML guide and a static README SVG card. The AI reads the Skill and explains in everyday words what it is for, how to use it, how it works, and what it produces; local scripts only scan, validate, and render. The page opens with a five-dimension quality verdict and an at-a-glance result, adapts to one of seven capability archetypes, shows the Skill's own themes / templates / sub-commands as a visual catalogue (a standalone templates.html when there are more than 12), and presents live cases with the clean deliverable first. Use when the user asks to visualize, explain, diagram, or create a showcase page for an Agent Skill. Default mode is token-saving (no live-case execution); only run a live case when the user explicitly requests \"--with-case\" or \"附带实战表现\". Do NOT use for general codebase architecture diagrams (use archify), plain text summaries, or editing a skill's logic."
+    "description": ">- Turn any Agent Skill directory (SKILL.md + references/ + scripts/) into a plain-language, single-file offline interactive HTML guide and a static README SVG card. The AI reads the Skill and explains in everyday words what it is for, how to use it, how it works, and what it produces; local scripts only scan, validate, and render. The page opens with plain-language overview cards and a fact-backed five-dimension quality verdict, adapts to one of seven capability archetypes, shows the Skill's own themes / templates / sub-commands as a visual catalogue (a standalone templates.html when there are more than 12), and presents optional live cases split into clean deliverable, brief, and process sub-tabs. Use when the user asks to visualize, explain, diagram, or create a showcase page for an Agent Skill. Default mode is token-saving (no live-case execution); only run a live case when the user explicitly requests \"--with-case\" or \"附带实战表现\". Do NOT use for general codebase architecture diagrams (use archify), plain text summaries, or editing a skill's logic."
   },
   "token_budget": {
-    "entry": 5528,
-    "full": 26489
+    "entry": 5159,
+    "full": 26541
   },
   "files": [
     {
       "path": "references/archetype-playbook.md",
       "role": "reference",
-      "bytes": 12358,
+      "bytes": 12352,
       "line_count": 199,
-      "tokens": 3061
+      "tokens": 3059
+    },
+    {
+      "path": "references/import-design.md",
+      "role": "reference",
+      "bytes": 1850,
+      "line_count": 40,
+      "tokens": 463
     },
     {
       "path": "references/ir-extraction.md",
       "role": "reference",
-      "bytes": 15895,
-      "line_count": 231,
-      "tokens": 3932
+      "bytes": 16239,
+      "line_count": 235,
+      "tokens": 4020
     },
     {
       "path": "references/ir-fields.md",
       "role": "reference",
-      "bytes": 32292,
+      "bytes": 32167,
       "line_count": 477,
-      "tokens": 7969
+      "tokens": 7940
     },
     {
       "path": "references/live-case-guide.md",
       "role": "reference",
-      "bytes": 14318,
-      "line_count": 222,
-      "tokens": 3552
+      "bytes": 13939,
+      "line_count": 215,
+      "tokens": 3456
     },
     {
       "path": "references/presets-guide.md",
       "role": "reference",
-      "bytes": 6580,
+      "bytes": 6574,
       "line_count": 128,
-      "tokens": 1612
+      "tokens": 1611
     },
     {
       "path": "references/topology-selection.md",
       "role": "reference",
-      "bytes": 3350,
+      "bytes": 3343,
       "line_count": 43,
-      "tokens": 835
+      "tokens": 833
     },
     {
       "path": "SKILL.md",
       "role": "entry",
-      "bytes": 22213,
-      "line_count": 352,
-      "tokens": 5528
+      "bytes": 20732,
+      "line_count": 330,
+      "tokens": 5159
     }
   ],
   "permissions": [

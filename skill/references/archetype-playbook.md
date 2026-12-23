@@ -1,4 +1,4 @@
-# PaintSkills Archetype Playbook (`meta.archetype`, v1.1)
+# PaintSkills Archetype Playbook (`meta.archetype`)
 
 Decide the archetype BEFORE drafting any JSON (Ground Rule 10). Exactly one
 primary archetype goes to `meta.archetype`; up to three partly-matching ones go
