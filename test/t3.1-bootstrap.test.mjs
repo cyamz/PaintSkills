@@ -48,8 +48,8 @@ const sorted = (a) => [...a].sort();
 // Objects the validator deliberately does not check for unknown fields; their allowed keys are
 // pinned here instead, so the reference is complete for them too.
 const PINNED_FIELDS = {
-  "Top level": ["schema_version", "theme_default", "meta", "verdict", "overview", "flow", "catalog", "glossary", "env_toggles", "presets", "disclosure", "audit", "related", "forks", "doc", "design_guide"],
-  meta: ["id", "name", "archetype", "secondary_archetypes", "domain", "category", "profile", "stars", "source_fingerprint", "token_budget", "permissions", "tagline", "slug", "install", "url", "gh", "tags", "skill_file", "design_id", "summary", "owner", "group", "tier", "installs", "installs_text", "labels", "source", "snapshot_date", "repo_url"],
+  "Top level": ["schema_version", "theme_default", "meta", "verdict", "overview", "flow", "catalog", "glossary", "env_toggles", "presets", "disclosure", "audit", "related", "forks", "variants", "doc", "design_guide"],
+  meta: ["id", "name", "archetype", "secondary_archetypes", "domain", "category", "nested_under", "profile", "stars", "source_fingerprint", "token_budget", "permissions", "tagline", "slug", "install", "url", "gh", "tags", "skill_file", "design_id", "summary", "owner", "group", "tier", "installs", "installs_text", "labels", "source", "snapshot_date", "repo_url"],
   flow: ["topology", "mascot", "nodes", "edges", "scenarios"],
   audit: ["files"],
   "audit.files[]": ["path", "role", "bytes", "tokens", "line_count"],
@@ -107,6 +107,7 @@ const ENUM_KEY = {
   "meta.archetype": "archetype",
   "meta.secondary_archetypes[]": "archetype",
   "meta.category": "category",
+  "variants[].relation": "variantRelation",
   "meta.profile": "profile",
   "verdict.rigor.tier": "rigorTier",
   "verdict.token_cost.tier": "tokenTier",

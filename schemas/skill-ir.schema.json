@@ -138,6 +138,10 @@
           "type": "string",
           "description": "v1.1. The skill id used by the design-skills site (design/data/skills.js `skill.id`). Set by design-import / build-batch; it is the key of paintskills-manifest.json."
         },
+        "nested_under": {
+          "type": "string",
+          "description": "Optional parent skill id when this compiled subpage is folded under a primary skill's variants[] section instead of appearing as a duplicate top-level gallery row."
+        },
         "category": {
           "$ref": "#/$defs/category"
         },
@@ -478,6 +482,25 @@
         "type": "string"
       }
     },
+    "variants": {
+      "type": "array",
+      "description": "High-star derivative branches, sibling implementations, or upstream origin notes folded inside this skill's subpage.",
+      "items": {
+        "type": "object",
+        "required": ["name", "relation", "note"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string", "minLength": 1 },
+          "slug": { "type": "string" },
+          "gh": { "type": "string" },
+          "stars": { "type": "integer", "minimum": 0 },
+          "relation": { "enum": ["enhanced", "fork", "sibling", "origin_note"] },
+          "note": { "type": "string", "minLength": 1 },
+          "href": { "type": "string" },
+          "install": { "type": "string" }
+        }
+      }
+    },
     "glossary": {
       "type": "array",
       "maxItems": 30,
@@ -530,9 +553,16 @@
         "brand",
         "print",
         "image",
+        "spatial",
         "motion",
         "critique",
+        "dataviz",
         "tools",
+        "video_code",
+        "video_promo",
+        "slides_deck",
+        "slides_web",
+        "copy_office",
         "coding",
         "data",
         "workflow",
@@ -540,7 +570,7 @@
         "automation",
         "other"
       ],
-      "description": "Domain category. The first 11 values mirror the design-skills site groups; the rest are generic engineering / productivity domains for PaintSkills-Atlas."
+      "description": "Third-level domain category covering design (13), video (2), office (3), and generic engineering/productivity domains."
     },
     "rigorTier": {
       "enum": [

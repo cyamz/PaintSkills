@@ -34,6 +34,7 @@ is not `yes` may be omitted, but if it is written it must have the shape given.
 | `audit` | object | yes | Section 9. |
 | `related` | array | no | Section 10. |
 | `forks` | array | no | Section 10. |
+| `variants` | array | no | Section 10. High-star derivative branches or upstream origin notes nested inside the subpage. |
 | `doc` | object | never by hand | Written by `import-design`; with `--source <skill-dir>` the strip is rendered from the target directory's SKILL.md instead of the design cache. |
 | `design_guide` | object | never by hand | Written by `import-design`: an archive of the design cache's own guide, never rendered on the page. When the cached text is wrong, fix what readers see (`overview.*`, `verdict.*`) and leave the archive; if you do bring an archive field in line with the corrected `overview`, note it in the change log. |
 
@@ -45,8 +46,9 @@ is not `yes` may be omitted, but if it is written it must have the shape given.
 | `name` | string | yes | Canonical original Skill name (e.g. `brand-guidelines`) for page title, gallery list, footer, and README card; put the Chinese summary in `tagline`. Keep short so the README card title does not truncate. |
 | `archetype` | one of the 9 archetypes | yes | First verdict cell (能力原型). Decide it in `archetype-playbook.md`. |
 | `secondary_archetypes` | array of archetype names, max 3, no repeat of the primary | no | "兼 …" tags beside the archetype. |
-| `domain` | string | no | Top-level gallery domain (e.g. `design`, `video`, `tools`); groups subcategories in multi-domain galleries. |
-| `category` | one of the 17 categories | no | Gallery classification. |
+| `domain` | string | no | Top-level gallery domain (e.g. `design`, `video`, `office`, `tools`); groups subcategories in multi-domain galleries. |
+| `category` | one of the 24 categories | no | Gallery classification. |
+| `nested_under` | string | no | Parent skill id when this compiled subpage is folded under a primary skill's `variants[]` instead of listing as a separate top-level row. |
 | `profile` | `compact` / `standard` / `suite` | no | Layout density profile (`scanner` suggests `recommended_profile`; default `standard`). |
 | `stars` | integer ≥ 0 | no | GitHub repository stargazer count shown on the source strip and gallery list. |
 | `source_fingerprint` | string (`sha256:…`) | no | Aggregate source directory fingerprint written by `scan` / `diff-stale --refresh-hashes`. |
@@ -354,8 +356,9 @@ will see it: `verdict.caveat` (one sentence on the first screen),
 
 `related` is an array of strings or of these objects; `forks` is an array of
 strings only (the page prints a fork as it is, so an object would read
-"[object Object]"). Shown as the exit strip on Tab 1. `import-design` fills them
-only when yours are empty.
+"[object Object]"). `variants` is an array of `{ name, relation, note, id?, slug?, gh?, stars?, href?, install? }`
+rendered as the structured "优秀分支与上游原版" block ahead of `related`/`forks`.
+Shown as the exit strip on Tab 1. `import-design` fills `related`/`forks` only when yours are empty.
 
 ## 11. Enums in one table
 
@@ -367,7 +370,8 @@ too.
 | `theme_default` | `archify` / `paper` / `blueprint` / `swiss` |
 | `meta.archetype` | `taste_filter` / `template_pack` / `skill_suite` / `media_gen` / `audit_critique` / `tool_bridge` / `facilitator` / `workflow_sop` / `reference_kb` |
 | `meta.secondary_archetypes[]` | `taste_filter` / `template_pack` / `skill_suite` / `media_gen` / `audit_critique` / `tool_bridge` / `facilitator` / `workflow_sop` / `reference_kb` |
-| `meta.category` | `taste` / `web` / `mobile` / `systems` / `typecolor` / `brand` / `print` / `image` / `motion` / `critique` / `tools` / `coding` / `data` / `workflow` / `writing` / `automation` / `other` |
+| `meta.category` | `taste` / `web` / `mobile` / `systems` / `typecolor` / `brand` / `print` / `image` / `spatial` / `motion` / `critique` / `dataviz` / `tools` / `video_code` / `video_promo` / `slides_deck` / `slides_web` / `copy_office` / `coding` / `data` / `workflow` / `writing` / `automation` / `other` |
+| `variants[].relation` | `enhanced` / `fork` / `sibling` / `origin_note` |
 | `meta.profile` | `compact` / `standard` / `suite` |
 | `verdict.rigor.tier` | `principles_only` / `structured_rules` / `script_checked` / `verified_loop` |
 | `verdict.token_cost.tier` | `light` / `medium` / `heavy` |

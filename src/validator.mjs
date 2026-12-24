@@ -85,9 +85,11 @@ export const ENUMS = {
   // v1.1
   archetype: new Set(["taste_filter", "template_pack", "skill_suite", "media_gen", "audit_critique", "tool_bridge", "facilitator", "workflow_sop", "reference_kb"]),
   category: new Set([
-    "taste", "web", "mobile", "systems", "typecolor", "brand", "print", "image", "motion", "critique", "tools",
+    "taste", "web", "mobile", "systems", "typecolor", "brand", "print", "image", "spatial", "motion", "critique", "dataviz", "tools",
+    "video_code", "video_promo", "slides_deck", "slides_web", "copy_office",
     "coding", "data", "workflow", "writing", "automation", "other",
   ]),
+  variantRelation: new Set(["enhanced", "fork", "sibling", "origin_note"]),
   rigorTier: new Set(["principles_only", "structured_rules", "script_checked", "verified_loop"]),
   tokenTier: new Set(["light", "medium", "heavy"]),
   setupTier: new Set(["zero_dep", "local_script", "script_or_browser", "external_service"]),
@@ -386,6 +388,9 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
     }
     if (ir.meta.category !== undefined && ir.meta.category !== null && !ENUMS.category.has(ir.meta.category)) {
       fail("G1", "$.meta.category", `Invalid meta.category "${ir.meta.category}" (expected one of: ${[...ENUMS.category].join("/")})`);
+    }
+    if (ir.meta.nested_under !== undefined && ir.meta.nested_under !== null && !isNonEmptyStr(ir.meta.nested_under)) {
+      fail("G1", "$.meta.nested_under", `expected a non-empty string parent skill id, got ${got(ir.meta.nested_under)}`);
     }
     if (ir.meta.secondary_archetypes !== undefined && ir.meta.secondary_archetypes !== null) {
       const sa = ir.meta.secondary_archetypes;
@@ -1164,6 +1169,33 @@ export function validateSkillIr(ir, { manifest = null, liveCase = null, evidence
       } else {
         ir.forks.forEach((fk, kIdx) => {
           if (!isNonEmptyStr(fk)) fail("G1", `$.forks[${kIdx}]`, `expected a non-empty string, got ${got(fk)} — a fork is a string \`owner/repo@skill\`; an object renders as "[object Object]" on the page.`);
+        });
+      }
+    }
+
+    if (ir.variants !== undefined && ir.variants !== null) {
+      if (!Array.isArray(ir.variants)) {
+        fail("G1", "$.variants", `expected an array of variant objects { name, relation, note, ... }, got ${got(ir.variants)}`);
+      } else {
+        ir.variants.forEach((vr, vIdx) => {
+          const vp = `$.variants[${vIdx}]`;
+          if (!vr || typeof vr !== "object" || Array.isArray(vr)) {
+            fail("G1", vp, `expected an object { name, relation, note }, got ${got(vr)}`);
+            return;
+          }
+          if (!isNonEmptyStr(vr.name)) fail("G1", `${vp}.name`, `expected a non-empty string, got ${got(vr.name)}`);
+          if (!ENUMS.variantRelation.has(vr.relation)) {
+            fail("G1", `${vp}.relation`, `Invalid variant relation "${vr.relation}" (expected one of: ${[...ENUMS.variantRelation].join("/")})`);
+          }
+          if (!isNonEmptyStr(vr.note)) fail("G1", `${vp}.note`, `expected a non-empty string, got ${got(vr.note)}`);
+          for (const key of ["id", "slug", "gh", "href", "install"]) {
+            if (vr[key] !== undefined && vr[key] !== null && typeof vr[key] !== "string") {
+              fail("G1", `${vp}.${key}`, `expected a string, got ${got(vr[key])}`);
+            }
+          }
+          if (vr.stars !== undefined && vr.stars !== null && (!Number.isInteger(vr.stars) || vr.stars < 0)) {
+            fail("G1", `${vp}.stars`, `expected a non-negative integer, got ${got(vr.stars)}`);
+          }
         });
       }
     }

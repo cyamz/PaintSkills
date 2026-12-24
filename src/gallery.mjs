@@ -160,6 +160,7 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
   const siteTitle = typeof options.title === "string" && options.title.trim() ? options.title : "PaintSkills";
   const assetsMode = options.assetsMode === undefined ? "external" : options.assetsMode;
   const domains = Array.isArray(options.domains) ? options.domains : [];
+  const categoryGroups = Array.isArray(options.categoryGroups) ? options.categoryGroups : [];
   const defaultDomain = typeof options.defaultDomain === "string" && options.defaultDomain.trim() ? options.defaultDomain.trim() : "";
   const catalogEntries = Array.isArray(options.catalogEntries) ? options.catalogEntries : [];
   const starMap = buildStarLookup(options.starsByRepo);
@@ -170,6 +171,7 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
     title: _optTitle,
     assetsMode: _optAssetsMode,
     domains: _optDomains,
+    categoryGroups: _optCategoryGroups,
     defaultDomain: _optDefaultDomain,
     catalogEntries: _optCatalog,
     starsByRepo: _optStars,
@@ -192,6 +194,7 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
   const folders = dirents.filter((d) => d.isDirectory()).map((d) => d.name).sort();
 
   const manualEntries = [];
+  let nestedCount = 0;
   const seenManualKeys = new Set();
   const presetsById = Object.create(null);
   for (const dirName of folders) {
@@ -241,6 +244,13 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
     if (typeof meta.id === "string" && meta.id.trim()) seenManualKeys.add(meta.id.trim().toLowerCase());
     if (typeof meta.design_id === "string" && meta.design_id.trim()) seenManualKeys.add(meta.design_id.trim().toLowerCase());
     if (typeof meta.slug === "string" && meta.slug.trim()) seenManualKeys.add(meta.slug.trim().toLowerCase());
+
+    // Compiled subpages marked nested_under are built on disk for parent variants[].href links
+    // and deduplicated from the catalog, but omitted from top-level gallery list rows.
+    if (typeof meta.nested_under === "string" && meta.nested_under.trim()) {
+      nestedCount++;
+      continue;
+    }
 
     manualEntries.push({
       // ---- 既有字段：名字与取值一个都不能变（gallery-index.json 的契约，T2.4c 的测试逐字段钉着）----
@@ -295,6 +305,7 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
       heroCaseId: hero?.case_id ?? null,
       caseTags: collectCaseTags(builtLiveCase),
       ruleHighlights: collectRuleHighlights(ir),
+      variantCount: Array.isArray(ir.variants) ? ir.variants.length : 0,
       // ---- T2.4a 新增（只增不改）----
       // 一句话人话说明；首页按 lead → summary → tagline 取第一个有的。
       lead: typeof ir.overview?.lead === "string" ? ir.overview.lead : null,
@@ -323,7 +334,7 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
   const entries = [...manualEntries, ...extraEntries];
 
   const [themesCss, wire] = await Promise.all([readThemesCss(rendererDir), loadWireframes(rendererDir)]);
-  const html = renderGalleryHome({ entries, title: siteTitle, themesCss, wire, presetsById, domains, showFeatured });
+  const html = renderGalleryHome({ entries, title: siteTitle, themesCss, wire, presetsById, domains, categoryGroups, showFeatured });
 
   const indexPath = join(absOut, "index.html");
   await writeFile(indexPath, html, "utf-8");
@@ -334,6 +345,7 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
     indexPath,
     count: entries.length,
     manualCount: manualEntries.length,
+    nestedCount,
     catalogCount: extraEntries.length,
     entries,
     title: siteTitle,

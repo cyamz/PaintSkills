@@ -159,10 +159,21 @@
     reference_kb: "按版本、API 或模式组织的领域参考手册，用于按需检索写法与高频避坑。",
   };
   const CATEGORY = {
-    taste: "品味与原则", web: "网页落地页", mobile: "移动端", systems: "界面系统", typecolor: "字体色彩",
-    brand: "品牌 Logo", print: "海报图文", image: "图像空间", motion: "动效演示", critique: "评审重构",
-    tools: "工具流", coding: "开发工程", data: "数据", workflow: "工作流", writing: "写作",
+    taste: "审美总纲与去 AI 味", web: "前端页面与落地页", mobile: "移动端与多端规范",
+    systems: "设计系统与组件架构", motion: "界面动效与手势", critique: "设计评审与无障碍",
+    typecolor: "字体排版与色彩系统", brand: "品牌识别与 Logo", print: "平面海报与广告营销",
+    image: "插画视觉与 AI 生图", spatial: "3D 与空间视觉", dataviz: "图表与信息图解",
+    tools: "设计工具流与原型",
+    video_code: "代码视频与动画", video_promo: "宣传短片与剪辑",
+    slides_deck: "原生 PPTX 与演讲", slides_web: "网页与 MD 幻灯片", copy_office: "品牌文案与办公文档",
+    coding: "开发工程", data: "数据", workflow: "工作流", writing: "写作",
     automation: "自动化", other: "其他",
+  };
+  const VARIANT_RELATION = {
+    enhanced: "高星衍生版",
+    fork: "社区高星分支",
+    sibling: "同题独立实现",
+    origin_note: "上游原版说明",
   };
   // [id, filter label, card badge] — in default sort order: redlines and machine checks first.
   const RULE_LEVELS = [["redline", "红线禁令", "红线"], ["checked", "机检项", "机检"], ["required", "必做", "必做"], ["advice", "建议", "建议"]];
@@ -1429,7 +1440,7 @@
       badges.push(`<span class="tag tag-accent">★ ${esc(st)} Stars</span>`);
     }
     if (norm(m.tier)) badges.push(`<span class="tag tag-accent">${esc(norm(m.tier))}</span>`);
-    if (norm(m.installs_text)) badges.push(`<span class="tag">${esc(norm(m.installs_text))} 次安装</span>`);
+    if (norm(m.installs_text)) badges.push(`<span class="tag" title="来源 skills.sh 匿名遥测，易受刷量影响；请结合 GitHub Stars 与源码核验综合判断">${esc(norm(m.installs_text))} 次安装</span>`);
     strList(m.tags).forEach((t) => badges.push(`<span class="tag">${esc(t)}</span>`));
     strList(m.labels).forEach((t) => badges.push(`<span class="tag">${esc(t)}</span>`));
 
@@ -1757,21 +1768,69 @@
     host.innerHTML = html;
   }
 
-  // related / forks: strings, or { id, name, note, href }. Only a href that survives safeUrl links.
+  // related / forks / variants: structured variant cards + exit chips. Only a href that survives safeUrl links.
   function relatedModel(ir) {
+    const variants = (Array.isArray(ir?.variants) ? ir.variants : []).map((v) => {
+      if (!v || typeof v !== "object") return null;
+      const name = norm(v.name) || norm(v.id);
+      const relation = pick(VARIANT_RELATION, v.relation) ? v.relation : "fork";
+      if (!name) return null;
+      return {
+        id: norm(v.id),
+        name,
+        slug: norm(v.slug),
+        gh: safeUrl(v.gh),
+        stars: typeof v.stars === "number" && Number.isFinite(v.stars) && v.stars > 0 ? Math.round(v.stars) : 0,
+        relation,
+        relationLabel: VARIANT_RELATION[relation],
+        note: norm(v.note),
+        href: safeUrl(v.href),
+        install: norm(v.install),
+      };
+    }).filter(Boolean);
     const related = (Array.isArray(ir?.related) ? ir.related : []).map((r) => {
       if (typeof r === "string") return { name: norm(r), href: "" };
       if (!r || typeof r !== "object") return { name: "", href: "" };
       return { name: norm(r.name) || norm(r.id), note: norm(r.note), href: safeUrl(r.href) };
     }).filter((r) => r.name);
     const forks = (Array.isArray(ir?.forks) ? ir.forks : []).map((f) => norm(f)).filter(Boolean);
-    return { related, forks };
+    return { variants, related, forks };
+  }
+
+  function fmtCompactStars(n) {
+    if (typeof n !== "number" || !Number.isFinite(n) || n <= 0) return "";
+    return n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(Math.round(n));
   }
 
   function relatedHtml(ir) {
-    const { related, forks } = relatedModel(ir);
-    if (!related.length && !forks.length) return "";
+    const { variants, related, forks } = relatedModel(ir);
+    if (!variants.length && !related.length && !forks.length) return "";
     const list = (rows) => `<ul class="rel-list">${rows.join("")}</ul>`;
+    const vars = variants.length ? `
+      <section class="rel-group rel-variants">
+        <span class="rel-kicker">优秀分支与上游原版</span>
+        <ul class="rel-var-list">${variants.map((v) => {
+          const st = fmtCompactStars(v.stars);
+          const primaryHref = v.href || v.gh;
+          const isExt = !v.href && Boolean(v.gh);
+          const nameEl = primaryHref
+            ? `<a class="rel-var-name" href="${esc(primaryHref)}"${isExt ? ' target="_blank" rel="noopener noreferrer"' : ""}>${esc(v.name)}${isExt ? " ↗" : " ›"}</a>`
+            : `<strong class="rel-var-name">${esc(v.name)}</strong>`;
+          const extGh = v.href && v.gh ? `<a class="rel-var-ext" href="${esc(v.gh)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>` : "";
+          const copyBtn = v.install ? `<button class="btn rel-var-copy" type="button" data-copy="${esc(v.install)}" title="${esc(v.install)}">复制安装</button>` : "";
+          return `
+            <li class="rel-var-card">
+              <div class="rel-var-head">
+                <span class="rel-var-tag is-${esc(v.relation)}">${esc(v.relationLabel)}</span>
+                ${nameEl}
+                ${st ? `<span class="tag tag-accent">★ ${esc(st)}</span>` : ""}
+                ${v.slug ? `<span class="rel-var-slug mono">${esc(v.slug)}</span>` : ""}
+                <span class="rel-var-actions">${extGh}${copyBtn}</span>
+              </div>
+              ${v.note ? `<p class="rel-var-note">${esc(v.note)}</p>` : ""}
+            </li>`;
+        }).join("")}</ul>
+      </section>` : "";
     const rel = related.length ? `
       <section class="rel-group">
         <span class="rel-kicker">相关技能</span>
@@ -1785,7 +1844,7 @@
         <span class="rel-kicker">同源分叉</span>
         ${list(forks.map((f) => `<li><span class="rel-chip">${esc(f)}</span></li>`))}
       </section>` : "";
-    return rel + fork;
+    return vars + rel + fork;
   }
 
   function renderRelated() {

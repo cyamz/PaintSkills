@@ -205,13 +205,13 @@ test("counts: categories / archetypes / topologies in label-table order, empty o
     entry({ id: "c", category: "__proto__", archetype: "tool_bridge", topology: "loop", presetCount: 1, hasLiveCase: true, caseCount: 0, verdict: { setup: "zero_dep" } }),
     entry({ id: "d", category: "web", archetype: null, topology: "weird", presetCount: 0, verdict: { setup: "zero_dep" } }),
   ];
-  assert.deepEqual(categoryCounts(list), [{ id: "taste", label: "品味与原则", count: 1 }, { id: "web", label: "网页落地页", count: 2 }], "table order, not first-seen order");
+  assert.deepEqual(categoryCounts(list), [{ id: "taste", label: "审美总纲与去 AI 味", count: 1 }, { id: "web", label: "前端页面与落地页", count: 2 }], "table order, not first-seen order");
   assert.deepEqual(archetypeCounts(list), [{ id: "tool_bridge", label: "工具流桥接", count: 2 }], '"constructor" is not an archetype');
   assert.deepEqual(topologyCounts(list), [{ id: "router", label: "Router 路由分流", count: 1 }, { id: "pipeline", label: "Pipeline 流水线", count: 1 }, { id: "loop", label: "Loop 乒乓循环", count: 1 }]);
   assert.deepEqual(statsOf(list), { total: 4, cases: 1, presets: 2, fields: 2 }, 'a live case with zero cases is not "has real cases"; fields = categories with a skill');
   assert.deepEqual(statsOf([]), { total: 0, cases: 0, presets: 0, fields: 0 });
   assert.equal(Object.keys(ARCHETYPE_LABEL).length, 9);
-  assert.equal(Object.keys(CATEGORY_LABEL).length, 17);
+  assert.equal(Object.keys(CATEGORY_LABEL).length, 24);
   assert.equal(Object.keys(TOPOLOGY_LABEL).length, 4);
 });
 
@@ -277,8 +277,8 @@ test("page: the directory lists only categories that have skills and is left out
   ];
   const html = renderGalleryHome({ entries: mixed, title: "P", themesCss: "", wire, presetsById: { pal: { kind: "theme_swatches", items: [{ name: "纸", swatches: ["#FFF"] }] } } });
   const nav = html.slice(html.indexOf('class="gh-nav"'), html.indexOf("</nav>"));
-  assert.ok(nav.includes('data-gh-cat="all" aria-pressed="true">全部技能<span class="gh-n">4</span>') && nav.includes('data-gh-cat="web" aria-pressed="false">网页落地页<span class="gh-n">2</span>') && nav.includes('data-gh-cat="taste" aria-pressed="false">品味与原则<span class="gh-n">1</span>'), "全部技能 + the categories that have skills, with counts");
-  assert.ok(!nav.includes('data-gh-cat="brand"') && !nav.includes("品牌 Logo"), "a category without skills is not listed");
+  assert.ok(nav.includes('data-gh-cat="all" aria-pressed="true">全部技能<span class="gh-n">4</span>') && nav.includes('data-gh-cat="web" aria-pressed="false"') && nav.includes('>前端页面与落地页<span class="gh-n">2</span>') && nav.includes('data-gh-cat="taste" aria-pressed="false"') && nav.includes('>审美总纲与去 AI 味<span class="gh-n">1</span>'), "全部技能 + the categories that have skills, with counts");
+  assert.ok(!nav.includes('data-gh-cat="brand"') && !nav.includes("品牌识别与 Logo"), "a category without skills is not listed");
   assert.ok(html.includes('id="ghNavToggle" data-gh-nav-toggle aria-expanded="true"'), "the fold button names its state");
   assert.ok(!markupOf(html).includes("gh-featured") && !markupOf(html).includes("ghFeatTitle"), "featured section is omitted by default");
   const htmlFeat = renderGalleryHome({ entries: mixed, title: "P", themesCss: "", wire, presetsById: { pal: { kind: "theme_swatches", items: [{ name: "纸", swatches: ["#FFF"] }] } }, showFeatured: true });
@@ -585,7 +585,7 @@ test("buildGallery with the two fixtures: a cover, presets, categories and the d
     assert.equal((featText.match(/<a class="gh-feat" /g) || []).length, 1, "opt-in showFeatured renders one qualifying skill");
     assert.ok(featText.includes('<a class="gh-feat" href="./with-hero/index.html">') && featText.includes('<img src="./with-hero/assets/hero.png"'));
     assert.ok(html.includes('data-gh-has="zero" aria-pressed="false">零外部依赖<span class="gh-n">1</span>'), "the lean skill answers 零外部依赖");
-    assert.ok(html.includes('data-gh-cat="critique"') && html.includes("评审重构"), "its category is in the directory");
+    assert.ok(html.includes('data-gh-cat="critique"') && html.includes("设计评审与无障碍"), "its category is in the directory");
     assert.ok(html.includes('id="ghArchSelect"') && html.includes('value="audit_critique"') && html.includes("评审诊断"), "and its archetype in the select");
     const p = await runPage(html);
     assert.ok(p.list.innerHTML.includes('<a class="gh-chip" href="./with-hero/index.html#tab=case">含 2 个实战</a>'), "the cover skill's case chip leads to the case tab");

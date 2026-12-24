@@ -908,6 +908,21 @@ code {
 .rel-link:hover { border-bottom-style: solid; }
 .rel-chip { padding: 2px 8px; font-size: 12.5px; color: var(--ink-1); background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
 .rel-note { font-size: 12px; color: var(--ink-2); }
+.rel-var-list { list-style: none; display: grid; gap: 8px; }
+.rel-var-card { display: grid; gap: 4px; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-subtle); }
+.rel-var-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.rel-var-tag { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; white-space: nowrap; border: 1px solid var(--border-strong); background: var(--bg-surface); color: var(--ink-2); }
+.rel-var-tag.is-enhanced { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent-ink); }
+.rel-var-tag.is-origin_note { border-style: dashed; color: var(--ink-2); }
+.rel-var-name { font-size: 13px; font-weight: 700; color: var(--ink-1); text-decoration: none; }
+a.rel-var-name { color: var(--accent-ink); border-bottom: 1px dashed var(--accent-border); }
+a.rel-var-name:hover { border-bottom-style: solid; }
+.rel-var-slug { font-size: 11px; color: var(--ink-3); }
+.rel-var-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.rel-var-ext { font-size: 11.5px; font-weight: 600; color: var(--ink-2); text-decoration: none; padding: 2px 7px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-surface); }
+.rel-var-ext:hover { border-color: var(--accent-border); color: var(--accent-ink); }
+.rel-var-copy { padding: 2px 8px; font-size: 11.5px; }
+.rel-var-note { font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
 
 .rl-pill { display: inline-flex; align-items: center; gap: 5px; }
 .rl-ico { flex: none; }

@@ -32,20 +32,52 @@ export const ARCHETYPE_DESC = {
   reference_kb: "按版本、API 或模式组织的领域参考手册，用于按需检索写法与高频避坑",
 };
 export const DOMAIN_LABEL = {
-  design: "设计审美", video: "视频剪辑", tools: "工具与开发", other: "其他",
+  design: "设计审美", video: "视频与动态短片", office: "演示文稿与办公", tools: "工具与开发", other: "其他",
 };
 export const CATEGORY_DOMAIN = {
-  taste: "design", web: "design", mobile: "design", systems: "design", typecolor: "design",
-  brand: "design", print: "design", image: "design", motion: "design", critique: "design",
-  video: "video",
-  tools: "tools", coding: "tools", data: "tools", workflow: "tools", writing: "tools", automation: "tools",
+  taste: "design", web: "design", mobile: "design", systems: "design", motion: "design", critique: "design",
+  typecolor: "design", brand: "design", print: "design", image: "design", spatial: "design", dataviz: "design", tools: "design",
+  video_code: "video", video_promo: "video",
+  slides_deck: "office", slides_web: "office", copy_office: "office",
+  coding: "tools", data: "tools", workflow: "tools", writing: "tools", automation: "tools",
   other: "other",
 };
 export const CATEGORY_LABEL = {
-  taste: "品味与原则", web: "网页落地页", mobile: "移动端", systems: "界面系统", typecolor: "字体色彩",
-  brand: "品牌 Logo", print: "海报图文", image: "图像空间", motion: "动效演示", critique: "评审重构",
-  tools: "工具流", coding: "开发工程", data: "数据", workflow: "工作流", writing: "写作",
+  taste: "审美总纲与去 AI 味", web: "前端页面与落地页", mobile: "移动端与多端规范",
+  systems: "设计系统与组件架构", motion: "界面动效与手势", critique: "设计评审与无障碍",
+  typecolor: "字体排版与色彩系统", brand: "品牌识别与 Logo", print: "平面海报与广告营销",
+  image: "插画视觉与 AI 生图", spatial: "3D 与空间视觉", dataviz: "图表与信息图解",
+  tools: "设计工具流与原型",
+  video_code: "代码视频与动画", video_promo: "宣传短片与剪辑",
+  slides_deck: "原生 PPTX 与演讲", slides_web: "网页与 MD 幻灯片", copy_office: "品牌文案与办公文档",
+  coding: "开发工程", data: "数据", workflow: "工作流", writing: "写作",
   automation: "自动化", other: "其他",
+};
+export const CATEGORY_DESC = {
+  taste: "用明确的红线与审美准则破除 AI 默认模板味，覆盖全局视觉原则与品味约束",
+  web: "营销落地页、产品官网、Web 应用页面与交互前端界面的布局与代码实现",
+  mobile: "iOS、Android、HIG、Liquid Glass 及跨端移动端界面规范与交互体验",
+  systems: "Design Tokens、组件库架构、设计语言文档与 Tailwind/CSS 系统规范",
+  motion: "界面微交互、View Transitions、弹簧动画与手势动效实现",
+  critique: "界面诊断评审、WCAG 无障碍审计、CLS 布局抖动修复与视觉压测",
+  typecolor: "字体选配、排版标尺、配色体系、暗黑模式与对比度管理",
+  brand: "品牌识别体系、Logo 构思、品牌规范手册与统一视觉资产",
+  print: "平面海报、广告素材创意、信息卡片、社交媒体配图与画布排版",
+  image: "插画风格、算法艺术、SVG 图形与 AI 图像生成提示词及工作流",
+  spatial: "Three.js、WebGL、Blender 3D 建模、材质着色的空间视觉与产品拆解",
+  dataviz: "数据图表、KPI 仪表盘、信息图、架构图与交互式原理图解",
+  tools: "Figma、Google Stitch、Penpot、Excalidraw 等设计工具桥接与高保真原型",
+  video_code: "Remotion、Hyperframes、Canvas/WebGL 等用代码编排渲染的动态短片与动画",
+  video_promo: "产品宣传短片、Logo 片尾、剪辑分镜与音视频合成工作流",
+  slides_deck: "原生 PowerPoint (.pptx) 生成、学术会议汇报与商业演示文稿设计",
+  slides_web: "Slidev、HTML/CSS 网页演示稿与 Markdown 驱动的交互式幻灯片",
+  copy_office: "品牌命名、界面文案、营销话术与 Word/PDF 等办公文档排版",
+  coding: "软件工程、代码重构、测试与架构实践",
+  data: "数据分析、指标建模与数据工程",
+  workflow: "多步骤任务编排、计划拆解与研发工作流",
+  writing: "技术文档、说明文案与内容写作",
+  automation: "命令行自动化与跨工具脚本串联",
+  other: "尚未归入细分领域的其他技能",
 };
 export const TOPOLOGY_LABEL = { router: "Router 路由分流", pipeline: "Pipeline 流水线", filter: "Filter 滤镜栈", loop: "Loop 乒乓循环" };
 export const TOPOLOGY_SHORT = { router: "路由分流", pipeline: "流水线", filter: "滤镜栈", loop: "自检循环" };
@@ -354,6 +386,8 @@ body.gh { display: flex; flex-direction: column; min-height: 100vh; min-height: 
 .gh-side-in { padding: 10px; border: var(--border-w) solid var(--border); border-radius: var(--radius-card); background: var(--bg-surface); box-shadow: var(--shadow-card); }
 .gh-side-head { padding: 2px 8px 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: var(--ink-2); }
 .gh-nav { display: flex; flex-direction: column; gap: 2px; }
+.gh-nav-group { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
+.gh-nav-group-head { padding: 2px 8px 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: var(--ink-3); }
 .gh-nav-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 6px 8px; border-radius: var(--radius-sm); text-align: left; font-size: 12.5px; color: var(--ink-2); transition: background-color 0.12s, color 0.12s; }
 .gh-nav-item:not(.is-on):hover { background: var(--bg-subtle); color: var(--ink-1); }
 .gh-nav-item.is-on { background: var(--ink-1); color: var(--bg-surface); }
@@ -711,6 +745,7 @@ const SCRIPT = String.raw`
     if (isManual(e)) {
       if (e.hasLiveCase && num(e.caseCount) > 0) s += '<a class="gh-chip" href="' + esc(detail(e, "#tab=case")) + '">含 ' + num(e.caseCount) + " 个实战</a>";
       if (num(e.presetCount) > 0) s += '<a class="gh-chip" href="' + esc(templates(e)) + '">' + num(e.presetCount) + " 套模板</a>";
+      if (num(e.variantCount) > 0) s += '<span class="gh-chip gh-chip-info" title="同源衍生分支与上游原版：详情页已折叠收录 ' + num(e.variantCount) + ' 条分支或原版说明">含 ' + num(e.variantCount) + " 分支/原版</span>";
       if (tier) {
         s += '<span class="gh-chip"><span class="gh-sr-only">Token 量级：</span><span class="gh-meter" aria-hidden="true">';
         for (i = 1; i <= 3; i++) s += '<i class="' + (i <= rank ? "is-on" : "") + '"></i>';
@@ -722,8 +757,11 @@ const SCRIPT = String.raw`
         var sTip = setupTitle(e, v.setup);
         s += '<span class="gh-chip gh-chip-info"' + (sTip ? ' title="' + esc(sTip) + '"' : "") + ">" + esc(setup) + "</span>";
       }
+      if (state.sort === "installsDesc" && text(e.installsText)) {
+        s += '<span class="gh-chip gh-chip-info" title="安装量遥测：来自 skills.sh 匿名遥测，易受刷量影响，请结合 Stars 与源码核验判断">' + esc(text(e.installsText)) + " 安装</span>";
+      }
     } else {
-      if (text(e.installsText)) s += '<span class="gh-chip">' + esc(text(e.installsText)) + " 安装</span>";
+      if (text(e.installsText)) s += '<span class="gh-chip gh-chip-info" title="安装量遥测：来自 skills.sh 匿名遥测，易受刷量影响，请结合 Stars 与源码核验判断">' + esc(text(e.installsText)) + " 安装</span>";
       var catLbl = label(L.cat, e.category);
       if (catLbl && state.cat === "all") s += '<span class="gh-chip">' + esc(catLbl) + "</span>";
       if (Array.isArray(e.tags)) {
@@ -990,6 +1028,13 @@ const SCRIPT = String.raw`
         var span = b.querySelector ? b.querySelector(".gh-n") : null;
         if (span) span.textContent = String(n);
       });
+      var groups = document.querySelectorAll("[data-gh-group]");
+      Array.prototype.forEach.call(groups, function (g) {
+        var items = g.querySelectorAll ? g.querySelectorAll("[data-gh-cat]") : [];
+        var anyVisible = false;
+        for (var gi = 0; gi < items.length; gi++) if (!items[gi].hidden) { anyVisible = true; break; }
+        g.hidden = !anyVisible;
+      });
     }
   }
   function commitState() {
@@ -1143,7 +1188,7 @@ const SCRIPT = String.raw`
     tipEl.hidden = true;
     document.body.appendChild(tipEl);
     var tipTarget = null;
-    var TIP_SEL = ".gh-badge[title], .gh-chip-info[title], .gh-topo[title], .gh-status[title], .gh-star[title], .gh-copy-btn[title], [data-gh-orig-title]";
+    var TIP_SEL = ".gh-badge[title], .gh-chip-info[title], .gh-topo[title], .gh-status[title], .gh-star[title], .gh-copy-btn[title], .gh-nav-item[title], [data-gh-orig-title]";
     var hideTip = function () {
       if (tipTarget && tipTarget.getAttribute("data-gh-orig-title")) {
         tipTarget.setAttribute("title", tipTarget.getAttribute("data-gh-orig-title"));
@@ -1163,7 +1208,8 @@ const SCRIPT = String.raw`
         el.removeAttribute("title");
       }
       var tag = el.classList.contains("gh-badge") ? "能力原型"
-        : el.classList.contains("gh-chip-info") ? "运行门槛"
+        : el.classList.contains("gh-nav-item") ? "分类范围"
+        : el.classList.contains("gh-chip-info") ? "指标说明"
         : el.classList.contains("gh-topo") ? "执行结构"
         : el.classList.contains("gh-status") ? "收录状态"
         : el.classList.contains("gh-star") ? "GitHub 热度" : "命令预览";
@@ -1243,7 +1289,7 @@ const SCRIPT = String.raw`
  * @param {object[]} [args.domains]       top-level domain tabs (e.g. design, video)
  * @param {boolean} [args.showFeatured=false] opt-in featured card strip (disabled by default)
  */
-export function renderGalleryHome({ entries, title, themesCss, wire = null, presetsById = Object.create(null), domains = [], showFeatured = false }) {
+export function renderGalleryHome({ entries, title, themesCss, wire = null, presetsById = Object.create(null), domains = [], categoryGroups = [], showFeatured = false }) {
   const safeEntries = JSON.stringify(entries).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
   const t = esc(title);
   const domList = (Array.isArray(domains) && domains.length > 0) || entries.some((e) => str(e?.domain))
@@ -1279,10 +1325,36 @@ export function renderGalleryHome({ entries, title, themesCss, wire = null, pres
         </div>
         <p class="gh-domain-desc" id="ghDomainDesc" hidden></p>` : "";
 
+  const catBtnHtml = (c) => {
+    const desc = c.id === "all" ? "" : pick(CATEGORY_DESC, c.id);
+    return `<button type="button" class="gh-nav-item" data-gh-cat="${esc(c.id)}" aria-pressed="${c.id === "all"}"${desc ? ` title="${esc(desc)}"` : ""}>${esc(c.label)}<span class="gh-n">${c.count}</span></button>`;
+  };
+  const renderNavBody = () => {
+    const allBtn = catBtnHtml({ id: "all", label: "全部技能", count: entries.length });
+    if (!Array.isArray(categoryGroups) || !categoryGroups.length) {
+      return allBtn + cats.map(catBtnHtml).join("");
+    }
+    const byId = new Map(cats.map((c) => [c.id, c]));
+    const placed = new Set();
+    const parts = [allBtn];
+    for (const grp of categoryGroups) {
+      const grpCats = (Array.isArray(grp?.categories) ? grp.categories : [])
+        .map((cid) => byId.get(cid))
+        .filter((c) => c && !placed.has(c.id));
+      if (!grpCats.length) continue;
+      grpCats.forEach((c) => placed.add(c.id));
+      parts.push(`<div class="gh-nav-group" data-gh-group="${esc(str(grp.id) || str(grp.label))}"><div class="gh-nav-group-head">${esc(str(grp.label))}</div>${grpCats.map(catBtnHtml).join("")}</div>`);
+    }
+    const rest = cats.filter((c) => !placed.has(c.id));
+    if (rest.length) {
+      parts.push(`<div class="gh-nav-group" data-gh-group="__other"><div class="gh-nav-group-head">其他分类</div>${rest.map(catBtnHtml).join("")}</div>`);
+    }
+    return parts.join("");
+  };
   const navHtml = hasNav ? `<aside class="gh-side" id="ghNav" aria-label="${domList.length ? "细分分类" : "领域分类"}">
       <div class="gh-side-in">
         <div class="gh-side-head">${domList.length ? "细分分类" : "领域分类"}</div>
-        <nav class="gh-nav" aria-label="按分类筛选">${pills("data-gh-cat", cats, "全部技能", "gh-nav-item")}</nav>
+        <nav class="gh-nav" aria-label="按分类筛选">${renderNavBody()}</nav>
       </div>
     </aside>` : "";
 
