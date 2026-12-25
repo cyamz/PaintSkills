@@ -433,12 +433,15 @@
     onChange: (tabId) => {
       hideNodePop();
       state.tab = tabId;
-      if (tabId === "flow") maybeStartAutoTour();
-      else if (state.autoTourActive) {
+      if (tabId === "flow") {
+        if (flowViewportCtrl) flowViewportCtrl.onTabShown();
+        maybeStartAutoTour();
+      } else if (state.autoTourActive) {
         stopPlayback();
         state.isPlaying = false;
         cancelAutoTour();
       }
+      if (tabId !== "flow" && flowViewportCtrl) flowViewportCtrl.setMaximized(false);
       notifyParent({ __paintTabChanged: tabId });
       reportEmbedHeight();
     },
@@ -662,6 +665,216 @@
       tabCaseCount.classList.toggle("show", n > 0);
       tabCaseCount.title = n ? `${n} 个实际案例` : "";
     }
+  }
+
+  // ---- Pure pan/zoom viewport clamp math (exported for unit tests) ----
+  function clampFlowViewport(scale, tx, ty, vbW, vbH, vpW, vpH, minScale = 0.55, maxScale = 2.6) {
+    const s = Math.max(minScale, Math.min(maxScale, Number.isFinite(scale) ? scale : 1));
+    const sw = vbW * s;
+    const sh = vbH * s;
+    const padX = 36;
+    const padY = 28;
+    let x = Number.isFinite(tx) ? tx : 0;
+    let y = Number.isFinite(ty) ? ty : 0;
+    if (sw <= vpW - 24) {
+      const minX = Math.min(12, vpW - sw - 12);
+      const maxX = Math.max(12, vpW - sw - 12);
+      x = Math.max(minX, Math.min(maxX, x));
+    } else {
+      x = Math.max(vpW - sw - padX, Math.min(padX, x));
+    }
+    if (sh <= vpH - 24) {
+      const minY = Math.min(12, vpH - sh - 12);
+      const maxY = Math.max(12, vpH - sh - 12);
+      y = Math.max(minY, Math.min(maxY, y));
+    } else {
+      y = Math.max(vpH - sh - padY, Math.min(padY, y));
+    }
+    return { scale: s, tx: Math.round(x * 10) / 10, ty: Math.round(y * 10) / 10 };
+  }
+
+  let flowViewportCtrl = null;
+
+  function initFlowViewport() {
+    const col = document.getElementById("flowCanvasCol");
+    const vp = document.getElementById("flowViewport");
+    const stage = document.getElementById("flowStage");
+    const svg = document.getElementById("flowSvg");
+    if (!col || !vp || !stage || !svg) return null;
+
+    const vbParts = String(LAYOUT.viewBox || "0 0 760 400").trim().split(/\s+/).map(Number);
+    const vbW = Number.isFinite(vbParts[2]) && vbParts[2] > 0 ? vbParts[2] : 760;
+    const vbH = Number.isFinite(vbParts[3]) && vbParts[3] > 0 ? vbParts[3] : 400;
+    svg.style.width = `${vbW}px`;
+    svg.style.height = `${vbH}px`;
+
+    const btnOut = document.getElementById("fzOut");
+    const btnIn = document.getElementById("fzIn");
+    const btnReset = document.getElementById("fzReset");
+    const btnFit = document.getElementById("fzFit");
+    const btnMax = document.getElementById("fzMax");
+
+    const MAX_SCALE = 2.6;
+    let minScale = 0.55;
+    let cam = { scale: 1, tx: 0, ty: 0 };
+    let isMax = false;
+    let userMoved = false;
+    let dragging = false;
+    let pointerId = null;
+    let startX = 0;
+    let startY = 0;
+    let origTx = 0;
+    let origTy = 0;
+    let suppressClickUntil = 0;
+
+    function dims() {
+      const w = vp.clientWidth || 720;
+      const h = vp.clientHeight || 418;
+      const fit = Math.min((w - 24) / vbW, (h - 24) / vbH, 1.35);
+      minScale = Math.min(0.6, Math.max(0.32, Math.floor(fit * 90) / 100));
+      return { w, h, fit };
+    }
+
+    function apply(next) {
+      const { w, h } = dims();
+      cam = clampFlowViewport(next.scale, next.tx, next.ty, vbW, vbH, w, h, minScale, MAX_SCALE);
+      stage.style.transform = `translate(${cam.tx}px, ${cam.ty}px) scale(${cam.scale})`;
+      const pct = Math.round(cam.scale * 100);
+      if (btnReset) btnReset.textContent = `${pct}%`;
+      if (btnOut) btnOut.disabled = cam.scale <= minScale + 0.005;
+      if (btnIn) btnIn.disabled = cam.scale >= MAX_SCALE - 0.005;
+    }
+
+    function fitView({ preferReadable = false } = {}) {
+      const { w, h, fit } = dims();
+      let s = fit;
+      let tx = (w - vbW * s) / 2;
+      let ty = (h - vbH * s) / 2;
+      if (preferReadable && vbW > 900 && fit < 0.86 && !isMax) {
+        s = Math.min(MAX_SCALE, 0.88);
+        tx = 18;
+        ty = (h - vbH * s) / 2;
+      }
+      apply({ scale: s, tx, ty });
+    }
+
+    function zoomAt(factor, cx, cy) {
+      const { w, h } = dims();
+      const targetScale = Math.max(minScale, Math.min(MAX_SCALE, cam.scale * factor));
+      if (Math.abs(targetScale - cam.scale) < 0.0005) return;
+      const anchorX = Number.isFinite(cx) ? cx : w / 2;
+      const anchorY = Number.isFinite(cy) ? cy : h / 2;
+      const ratio = targetScale / cam.scale;
+      const tx = anchorX - (anchorX - cam.tx) * ratio;
+      const ty = anchorY - (anchorY - cam.ty) * ratio;
+      userMoved = true;
+      hideNodePop();
+      apply({ scale: targetScale, tx, ty });
+    }
+
+    function setMaximized(on) {
+      const next = Boolean(on);
+      if (next === isMax) return;
+      isMax = next;
+      col.classList.toggle("is-maximized", isMax);
+      if (btnMax) {
+        btnMax.setAttribute("aria-pressed", isMax ? "true" : "false");
+        btnMax.textContent = isMax ? "还原" : "最大化";
+      }
+      hideNodePop();
+      userMoved = false;
+      requestAnimationFrame(() => fitView({ preferReadable: false }));
+    }
+
+    vp.addEventListener("wheel", (ev) => {
+      ev.preventDefault();
+      const rect = vp.getBoundingClientRect();
+      const factor = Math.exp(-ev.deltaY * 0.0018);
+      zoomAt(factor, ev.clientX - rect.left, ev.clientY - rect.top);
+    }, { passive: false });
+
+    vp.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== 0 && ev.pointerType === "mouse") return;
+      pointerId = ev.pointerId;
+      startX = ev.clientX;
+      startY = ev.clientY;
+      origTx = cam.tx;
+      origTy = cam.ty;
+      dragging = false;
+    });
+
+    vp.addEventListener("pointermove", (ev) => {
+      if (pointerId === null || ev.pointerId !== pointerId) return;
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!dragging && Math.hypot(dx, dy) > 4) {
+        dragging = true;
+        userMoved = true;
+        vp.classList.add("is-panning");
+        hideNodePop();
+        try { vp.setPointerCapture(pointerId); } catch { /* ignore */ }
+      }
+      if (dragging) {
+        apply({ scale: cam.scale, tx: origTx + dx, ty: origTy + dy });
+      }
+    });
+
+    const endDrag = (ev) => {
+      if (pointerId === null || ev.pointerId !== pointerId) return;
+      if (dragging) {
+        suppressClickUntil = Date.now() + 90;
+        vp.classList.remove("is-panning");
+        try { vp.releasePointerCapture(pointerId); } catch { /* ignore */ }
+      }
+      dragging = false;
+      pointerId = null;
+    };
+    vp.addEventListener("pointerup", endDrag);
+    vp.addEventListener("pointercancel", endDrag);
+
+    vp.addEventListener("click", (ev) => {
+      if (Date.now() < suppressClickUntil) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+    }, true);
+
+    vp.addEventListener("dblclick", (ev) => {
+      if (ev.target.closest && ev.target.closest(".svg-node")) return;
+      userMoved = false;
+      fitView({ preferReadable: false });
+    });
+
+    btnOut?.addEventListener("click", () => zoomAt(1 / 1.22));
+    btnIn?.addEventListener("click", () => zoomAt(1.22));
+    btnReset?.addEventListener("click", () => { userMoved = false; fitView({ preferReadable: false }); });
+    btnFit?.addEventListener("click", () => { userMoved = false; fitView({ preferReadable: false }); });
+    btnMax?.addEventListener("click", () => setMaximized(!isMax));
+
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && isMax) setMaximized(false);
+    });
+    window.addEventListener("resize", () => {
+      if (state.tab === "flow") {
+        if (!userMoved) fitView({ preferReadable: !isMax });
+        else apply(cam);
+      }
+    });
+
+    fitView({ preferReadable: true });
+
+    return {
+      onTabShown() {
+        requestAnimationFrame(() => {
+          if (!userMoved) fitView({ preferReadable: !isMax });
+          else apply(cam);
+        });
+      },
+      fit: fitView,
+      zoomAt,
+      setMaximized,
+      getState: () => ({ ...cam, isMax, minScale, maxScale: MAX_SCALE }),
+    };
   }
 
   // ---- Build Generic SVG Graph from Deterministic LAYOUT ----
@@ -1430,7 +1643,7 @@
     const badges = [];
     const evTier = DATA.buildMeta?.evidenceTier || IR.disclosure?.evidence_tier || (LIVE_CASE ? "live_tested" : "source_verified");
     if (evTier === "live_tested") badges.push(`<span class="tag tag-ok" title="已通过 G1–G7 原文校验并附真实运行产物存证">✓ 实测存证</span>`);
-    else if (evTier === "source_verified") badges.push(`<span class="tag tag-accent" title="已通过 G1–G7 静态扫描与原文行号校验">✓ 原文核验</span>`);
+    else if (evTier === "source_verified") badges.push(`<span class="tag tag-accent" title="${LIVE_CASE ? "已通过 G1–G7 静态扫描与原文行号校验（含旁证示意，未完整跑通外部依赖）" : "已通过 G1–G7 静态扫描与原文行号校验"}">✓ 原文核验${LIVE_CASE ? " · 含旁证示意" : ""}</span>`);
     else if (evTier === "catalog_only") badges.push(`<span class="tag">静态目录</span>`);
     if ((DATA.buildMeta?.profile || IR.meta?.profile) === "compact") {
       badges.push(`<span class="tag">轻量单屏</span>`);
@@ -3016,6 +3229,7 @@
     renderGlossary();
     hydrateHeader();
     buildSvgCanvas();
+    flowViewportCtrl = initFlowViewport();
     renderFlowStudio();
     renderOverview();
     renderCompactInlineRules();
@@ -3054,7 +3268,7 @@
   // own address parsing and URL lock instead of re-implementing them.
   window.PaintSkillsHost = Object.freeze({
     parseHash, safeUrl, safePic, ruleLevel, ruleRank, levelCount, verdictCells, verdictHtml, heroHtml, preflightHtml, suiteNavHtml,
-    statusSentenceFor,
+    statusSentenceFor, clampFlowViewport,
     boundaryHtml, relatedModel, relatedHtml, ruleItems, filterRules, ruleFilter, ruleCardHtml, createTabRouter,
     TAB_IDS: Object.freeze([...TAB_IDS]), THEMES: Object.freeze([...THEMES]),
     ARCHETYPE: Object.freeze({ ...ARCHETYPE }), CATEGORY: Object.freeze({ ...CATEGORY }),

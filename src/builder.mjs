@@ -356,6 +356,8 @@ async function applyExternalAssets({ liveCase, ir, baseDir, outDir }) {
 }
 
 const compactBundle = (s) => s.replace(/^[ \t]+/gm, "").replace(/\n{2,}/g, "\n");
+const compactCss = (s) => compactBundle(s.replace(/\/\*[\s\S]*?\*\//g, ""));
+const compactJs = (s) => compactBundle(s).replace(/^\/\/[^\n]*$/gm, "").replace(/\n{2,}/g, "\n");
 
 async function loadRendererBundle(rendererDir) {
   const [themesCss, sandboxJs, animatorJs, appJs, builtinGlossaryJson] = await Promise.all([
@@ -379,8 +381,8 @@ async function loadRendererBundle(rendererDir) {
     await Promise.all(extraCssFiles.map((f) => readFile(resolve(rendererDir, f), "utf-8")))
   ).join("\n\n");
   return {
-    css: compactBundle([themesCss, extraCss].filter(Boolean).join("\n\n")),
-    js: compactBundle([sandboxJs, animatorJs, ...moduleScripts, appJs].join("\n\n")),
+    css: compactCss([themesCss, extraCss].filter(Boolean).join("\n\n")),
+    js: compactJs([sandboxJs, animatorJs, ...moduleScripts, appJs].join("\n\n")),
     builtinGlossary,
   };
 }

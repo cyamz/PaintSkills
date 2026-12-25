@@ -326,7 +326,7 @@ export function topologyCounts(entries) {
   return countBy(entries, (e) => e.topology, TOPOLOGY_LABEL);
 }
 
-const hasCases = (e) => Boolean(e.hasLiveCase) && Number(e.caseCount) > 0;
+const hasCases = (e) => Boolean(e.hasLiveCase) && Number(e.caseCount) > 0 && e.evidenceTier !== "source_verified";
 const hasPresets = (e) => Number(e.presetCount) > 0;
 const isZeroDep = (e) => e.verdict?.setup === "zero_dep";
 const isManualEntry = (e) => e && e.hasManual !== false;
@@ -740,10 +740,13 @@ const SCRIPT = String.raw`
     });
     return hits.length ? '<p class="gh-why"><span class="gh-sr-only">匹配：</span>' + esc(hits.join(" · ")) + "</p>" : "";
   }
+  function isRealCase(e) { return Boolean(e && e.hasLiveCase && num(e.caseCount) > 0 && e.evidenceTier !== "source_verified"); }
+  function isDemoCase(e) { return Boolean(e && e.hasLiveCase && num(e.caseCount) > 0 && e.evidenceTier === "source_verified"); }
   function chipsHtml(e) {
     var s = "", v = e.verdict || {}, tier = label(L.token, v.tokenCost), setup = label(L.setup, v.setup), rank = num(L.rank[v.tokenCost]), i;
     if (isManual(e)) {
-      if (e.hasLiveCase && num(e.caseCount) > 0) s += '<a class="gh-chip" href="' + esc(detail(e, "#tab=case")) + '">含 ' + num(e.caseCount) + " 个实战</a>";
+      if (isRealCase(e)) s += '<a class="gh-chip" href="' + esc(detail(e, "#tab=case")) + '">含 ' + num(e.caseCount) + " 个实战</a>";
+      else if (isDemoCase(e)) s += '<a class="gh-chip gh-chip-info" href="' + esc(detail(e, "#tab=case")) + '" title="旁证或静态示意：因缺少外部 API/MCP/运行环境，未能完整端到端真跑，页内已如实标明边界">含 ' + num(e.caseCount) + " 个旁证示意</a>";
       if (num(e.presetCount) > 0) s += '<a class="gh-chip" href="' + esc(templates(e)) + '">' + num(e.presetCount) + " 套模板</a>";
       if (num(e.variantCount) > 0) s += '<span class="gh-chip gh-chip-info" title="同源衍生分支与上游原版：详情页已折叠收录 ' + num(e.variantCount) + ' 条分支或原版说明">含 ' + num(e.variantCount) + " 分支/原版</span>";
       if (tier) {
@@ -827,7 +830,8 @@ const SCRIPT = String.raw`
       var tokTxt = manual ? (num(e.tokensFull) > 0 ? fmt(num(e.tokensFull)) + (tier ? " (" + tier + ")" : "") : (tier || "—")) : (text(e.installsText) ? text(e.installsText) + " 安装" : "—");
       var extras = "";
       if (manual) {
-        if (e.hasLiveCase && num(e.caseCount) > 0) extras += '<a class="gh-chip" href="' + esc(detail(e, "#tab=case")) + '">' + num(e.caseCount) + " 实战</a>";
+        if (isRealCase(e)) extras += '<a class="gh-chip" href="' + esc(detail(e, "#tab=case")) + '">' + num(e.caseCount) + " 实战</a>";
+        else if (isDemoCase(e)) extras += '<a class="gh-chip gh-chip-info" href="' + esc(detail(e, "#tab=case")) + '" title="旁证或静态示意（未完整跑通外部依赖）">' + num(e.caseCount) + " 示意</a>";
         if (num(e.presetCount) > 0) extras += '<a class="gh-chip" href="' + esc(templates(e)) + '">' + num(e.presetCount) + " 模板</a>";
         extras += '<a class="gh-open" href="' + esc(d) + '">说明书 ›</a>';
       } else {
@@ -907,7 +911,7 @@ const SCRIPT = String.raw`
     if (state.cat !== "all" && e.category !== state.cat) return false;
     if (state.has === "manual" && !isManual(e)) return false;
     if (state.has === "catalog" && isManual(e)) return false;
-    if (state.has === "case" && !(e.hasLiveCase && num(e.caseCount) > 0)) return false;
+    if (state.has === "case" && !isRealCase(e)) return false;
     if (state.has === "presets" && !(num(e.presetCount) > 0)) return false;
     if (state.has === "zero" && !(e.verdict && e.verdict.setup === "zero_dep")) return false;
     if (state.starMin > 0 && num(e.stars) < state.starMin) return false;

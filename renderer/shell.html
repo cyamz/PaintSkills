@@ -73,8 +73,21 @@
             <div id="inRequirementsTags" style="margin-top:auto;padding-top:10px;border-top:1px dashed var(--border);display:flex;flex-wrap:wrap;gap:5px;"></div>
           </div>
 
-          <div class="svg-canvas-col">
-            <svg class="flow-svg" id="flowSvg" viewBox="0 0 760 400" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="svg-canvas-col" id="flowCanvasCol">
+            <div class="flow-zoom-bar" id="flowZoomBar" role="toolbar" aria-label="画布缩放与视图控制">
+              <button type="button" class="fz-btn" id="fzOut" title="缩小 (−)" aria-label="缩小画布">−</button>
+              <button type="button" class="fz-readout mono" id="fzReset" title="点击复位到适配视图">100%</button>
+              <button type="button" class="fz-btn" id="fzIn" title="放大 (+)" aria-label="放大画布">+</button>
+              <span class="fz-sep" aria-hidden="true"></span>
+              <button type="button" class="fz-btn fz-txt" id="fzFit" title="适配完整流程图">适配</button>
+              <button type="button" class="fz-btn fz-txt" id="fzMax" title="最大化画布（Esc 还原）" aria-pressed="false">最大化</button>
+            </div>
+            <div class="flow-viewport" id="flowViewport">
+              <div class="flow-stage" id="flowStage">
+                <svg class="flow-svg" id="flowSvg" viewBox="0 0 760 400" xmlns="http://www.w3.org/2000/svg"></svg>
+              </div>
+            </div>
+            <div class="flow-zoom-hint" id="flowZoomHint" aria-hidden="true">滚轮缩放 · 拖拽平移 · 点击节点看原文</div>
             <div class="np-pop" id="nodePop" hidden></div>
           </div>
 

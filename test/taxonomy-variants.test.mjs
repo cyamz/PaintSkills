@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import vm from "node:vm";
 import { validateSkillIr, ENUMS } from "../src/validator.mjs";
-import { renderGalleryHome, CATEGORY_LABEL, CATEGORY_DESC } from "../src/gallery-home.mjs";
+import { renderGalleryHome, CATEGORY_LABEL, CATEGORY_DESC, statsOf } from "../src/gallery-home.mjs";
 import { buildGallery } from "../src/gallery.mjs";
 
 const REPO_ROOT = resolve(import.meta.dirname, "..");
@@ -129,4 +129,28 @@ test("buildGallery compiles nested_under subpages on disk without duplicating to
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }
+});
+
+test("flow viewport clamp math enforces min/max zoom and pan bounds, and shell ships zoom/maximize controls", async () => {
+  const H = await loadHost();
+  const minClamped = H.clampFlowViewport(0.1, 0, 0, 1240, 400, 720, 420, 0.5, 2.6);
+  assert.equal(minClamped.scale, 0.5);
+  const maxClamped = H.clampFlowViewport(9.9, 5000, -5000, 760, 400, 720, 420, 0.5, 2.6);
+  assert.equal(maxClamped.scale, 2.6);
+  assert.ok(maxClamped.tx <= 36 && maxClamped.ty >= 420 - 400 * 2.6 - 28);
+
+  const shell = await readFile(join(REPO_ROOT, "renderer/shell.html"), "utf-8");
+  for (const id of ["flowCanvasCol", "flowZoomBar", "flowViewport", "flowStage", "fzOut", "fzReset", "fzIn", "fzFit", "fzMax"]) {
+    assert.ok(shell.includes(`id="${id}"`), `shell.html has #${id}`);
+  }
+});
+
+test("gallery-home honest live_tested gating excludes source_verified demo cases from real-case filter", () => {
+  const entries = [
+    { id: "real", name: "Real", hasLiveCase: true, caseCount: 1, evidenceTier: "live_tested", topology: "router", presetCount: 0 },
+    { id: "demo", name: "Demo", hasLiveCase: true, caseCount: 1, evidenceTier: "source_verified", topology: "router", presetCount: 0 },
+  ];
+  assert.equal(statsOf(entries).cases, 1, "only live_tested counts toward real cases");
+  const html = renderGalleryHome({ entries, title: "Test", themesCss: "" });
+  assert.ok(html.includes('data-gh-has="case" aria-pressed="false">含真实实战<span class="gh-n">1</span>'));
 });
