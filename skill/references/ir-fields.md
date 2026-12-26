@@ -47,7 +47,7 @@ is not `yes` may be omitted, but if it is written it must have the shape given.
 | `archetype` | one of the 9 archetypes | yes | First verdict cell (能力原型). Decide it in `archetype-playbook.md`. |
 | `secondary_archetypes` | array of archetype names, max 3, no repeat of the primary | no | "兼 …" tags beside the archetype. |
 | `domain` | string | no | Top-level gallery domain (e.g. `design`, `video`, `office`, `tools`); groups subcategories in multi-domain galleries. |
-| `category` | one of the 24 categories | no | Gallery classification. |
+| `category` | one of the 26 categories | no | Gallery classification. |
 | `nested_under` | string | no | Parent skill id when this compiled subpage is folded under a primary skill's `variants[]` instead of listing as a separate top-level row. |
 | `profile` | `compact` / `standard` / `suite` | no | Layout density profile (`scanner` suggests `recommended_profile`; default `standard`). |
 | `stars` | integer ≥ 0 | no | GitHub repository stargazer count shown on the source strip and gallery list. |
@@ -370,7 +370,7 @@ too.
 | `theme_default` | `archify` / `paper` / `blueprint` / `swiss` |
 | `meta.archetype` | `taste_filter` / `template_pack` / `skill_suite` / `media_gen` / `audit_critique` / `tool_bridge` / `facilitator` / `workflow_sop` / `reference_kb` |
 | `meta.secondary_archetypes[]` | `taste_filter` / `template_pack` / `skill_suite` / `media_gen` / `audit_critique` / `tool_bridge` / `facilitator` / `workflow_sop` / `reference_kb` |
-| `meta.category` | `taste` / `web` / `mobile` / `systems` / `typecolor` / `brand` / `print` / `image` / `spatial` / `motion` / `critique` / `dataviz` / `tools` / `video_code` / `video_promo` / `slides_deck` / `slides_web` / `copy_office` / `coding` / `data` / `workflow` / `writing` / `automation` / `other` |
+| `meta.category` | `taste` / `web` / `mobile` / `systems` / `typecolor` / `brand` / `print` / `image` / `spatial` / `motion` / `critique` / `dataviz` / `tools` / `video_code` / `video_promo` / `video_storyboard` / `video_audio` / `slides_deck` / `slides_web` / `copy_office` / `coding` / `data` / `workflow` / `writing` / `automation` / `other` |
 | `variants[].relation` | `enhanced` / `fork` / `sibling` / `origin_note` |
 | `meta.profile` | `compact` / `standard` / `suite` |
 | `verdict.rigor.tier` | `principles_only` / `structured_rules` / `script_checked` / `verified_loop` |

@@ -263,6 +263,9 @@ async function applyExternalAssets({ liveCase, ir, baseDir, outDir }) {
       if (typeof art.video === "string" && art.video.trim()) {
         art.video = planAsset(plan, art.video, { baseDir, required: true, warningHint: `case "${caseId}" artifact.video`, warnings });
       }
+      if (typeof art.poster === "string" && art.poster.trim()) {
+        art.poster = planAsset(plan, art.poster, { baseDir, required: false, warningHint: `case "${caseId}" artifact.poster`, warnings });
+      }
       if (Array.isArray(art.slides)) {
         art.slides = art.slides.map((s, i) =>
           planAsset(plan, s, { baseDir, required: true, warningHint: `case "${caseId}" artifact.slides[${i}]`, warnings }));

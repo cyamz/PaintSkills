@@ -211,7 +211,7 @@ test("counts: categories / archetypes / topologies in label-table order, empty o
   assert.deepEqual(statsOf(list), { total: 4, cases: 1, presets: 2, fields: 2 }, 'a live case with zero cases is not "has real cases"; fields = categories with a skill');
   assert.deepEqual(statsOf([]), { total: 0, cases: 0, presets: 0, fields: 0 });
   assert.equal(Object.keys(ARCHETYPE_LABEL).length, 9);
-  assert.equal(Object.keys(CATEGORY_LABEL).length, 24);
+  assert.equal(Object.keys(CATEGORY_LABEL).length, 26);
   assert.equal(Object.keys(TOPOLOGY_LABEL).length, 4);
 });
 

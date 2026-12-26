@@ -86,7 +86,7 @@ export const ENUMS = {
   archetype: new Set(["taste_filter", "template_pack", "skill_suite", "media_gen", "audit_critique", "tool_bridge", "facilitator", "workflow_sop", "reference_kb"]),
   category: new Set([
     "taste", "web", "mobile", "systems", "typecolor", "brand", "print", "image", "spatial", "motion", "critique", "dataviz", "tools",
-    "video_code", "video_promo", "slides_deck", "slides_web", "copy_office",
+    "video_code", "video_promo", "video_storyboard", "video_audio", "slides_deck", "slides_web", "copy_office",
     "coding", "data", "workflow", "writing", "automation", "other",
   ]),
   variantRelation: new Set(["enhanced", "fork", "sibling", "origin_note"]),

@@ -711,7 +711,8 @@
     function videoStage(a) {
       var v = safeUrl(a.video);
       if (!v) return '<div class="cs-empty">这个案例没有附上视频。</div>';
-      return '<video class="cs-video" controls preload="metadata" playsinline src="' + esc(v) + '"></video>' + downloads(a, [{ href: v, label: "视频" }]);
+      var p = safePic(a.poster);
+      return '<video class="cs-video" controls preload="metadata" playsinline' + (p ? ' poster="' + esc(p) + '"' : "") + ' src="' + esc(v) + '"></video>' + downloads(a, [{ href: v, label: "视频" }]);
     }
 
     function slidesStage(a) {

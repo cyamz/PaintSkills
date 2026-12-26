@@ -37,7 +37,7 @@ export const DOMAIN_LABEL = {
 export const CATEGORY_DOMAIN = {
   taste: "design", web: "design", mobile: "design", systems: "design", motion: "design", critique: "design",
   typecolor: "design", brand: "design", print: "design", image: "design", spatial: "design", dataviz: "design", tools: "design",
-  video_code: "video", video_promo: "video",
+  video_code: "video", video_promo: "video", video_storyboard: "video", video_audio: "video",
   slides_deck: "office", slides_web: "office", copy_office: "office",
   coding: "tools", data: "tools", workflow: "tools", writing: "tools", automation: "tools",
   other: "other",
@@ -48,7 +48,8 @@ export const CATEGORY_LABEL = {
   typecolor: "字体排版与色彩系统", brand: "品牌识别与 Logo", print: "平面海报与广告营销",
   image: "插画视觉与 AI 生图", spatial: "3D 与空间视觉", dataviz: "图表与信息图解",
   tools: "设计工具流与原型",
-  video_code: "代码视频与动画", video_promo: "宣传短片与剪辑",
+  video_code: "代码视频与多画风", video_promo: "产品片与实拍精剪",
+  video_storyboard: "分镜脚本与镜头词典", video_audio: "音效配乐与字幕对齐",
   slides_deck: "原生 PPTX 与演讲", slides_web: "网页与 MD 幻灯片", copy_office: "品牌文案与办公文档",
   coding: "开发工程", data: "数据", workflow: "工作流", writing: "写作",
   automation: "自动化", other: "其他",
@@ -67,8 +68,10 @@ export const CATEGORY_DESC = {
   spatial: "Three.js、WebGL、Blender 3D 建模、材质着色的空间视觉与产品拆解",
   dataviz: "数据图表、KPI 仪表盘、信息图、架构图与交互式原理图解",
   tools: "Figma、Google Stitch、Penpot、Excalidraw 等设计工具桥接与高保真原型",
-  video_code: "Remotion、Hyperframes、Canvas/WebGL 等用代码编排渲染的动态短片与动画",
-  video_promo: "产品宣传短片、Logo 片尾、剪辑分镜与音视频合成工作流",
+  video_code: "Remotion、Hyperframes、Canvas/WebGL、Manim 等用代码编排渲染的动态短片与多画风动画包",
+  video_promo: "产品宣传短片、网页捕获成片、实拍/录屏去废话精剪与 FFmpeg 声明式剪辑工作流",
+  video_storyboard: "短剧与 AI 生视频连戏分镜表、AV 脚本规划、运镜与动效编号可视词典",
+  video_audio: "电影声音设计、拟音与环境音层叠、配乐规划、节拍对齐与语音语义断句字幕",
   slides_deck: "原生 PowerPoint (.pptx) 生成、学术会议汇报与商业演示文稿设计",
   slides_web: "Slidev、HTML/CSS 网页演示稿与 Markdown 驱动的交互式幻灯片",
   copy_office: "品牌命名、界面文案、营销话术与 Word/PDF 等办公文档排版",
@@ -138,6 +141,16 @@ export function safeHeroSrc(thumb, skillId) {
   const u = thumb.trim();
   if (!u || u.length > 2000 || /[\u0000-\u001f\u007f]/.test(u) || /["<>`]/.test(u)) return "";
   if (/^data:image\//i.test(u)) return u;
+  if (/^[\\/]/.test(u) || /^[a-z][a-z0-9+.-]*:/i.test(u)) return "";
+  const parts = u.replace(/^\.\//, "").split("/");
+  if (parts.some((p) => !p || p === "..")) return "";
+  return `./${[encodeURIComponent(skillId), ...parts.map(encodeURIComponent)].join("/")}`;
+}
+
+export function safeMediaSrc(relPath, skillId) {
+  if (typeof relPath !== "string" || typeof skillId !== "string" || !skillId) return "";
+  const u = relPath.trim();
+  if (!u || u.length > 2000 || /[\u0000-\u001f\u007f]/.test(u) || /["<>`]/.test(u)) return "";
   if (/^[\\/]/.test(u) || /^[a-z][a-z0-9+.-]*:/i.test(u)) return "";
   const parts = u.replace(/^\.\//, "").split("/");
   if (parts.some((p) => !p || p === "..")) return "";
@@ -555,6 +568,72 @@ a.gh-chip:hover { border-color: var(--accent); color: var(--accent-ink); }
 .gh-td-hl { max-width: 300px; color: var(--ink-2); line-height: 1.45; }
 .gh-td-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 
+/* Quick task-scenario bar (optional) */
+.gh-scenarios { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 2px; }
+.gh-sc-label { font-size: 11.5px; font-weight: 700; color: var(--ink-3); white-space: nowrap; margin-right: 2px; }
+.gh-sc-btn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-subtle); color: var(--ink-2); font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: border-color 0.14s, background-color 0.14s, color 0.14s; }
+.gh-sc-btn:hover { border-color: var(--accent-border); color: var(--ink-1); background: var(--bg-surface); }
+.gh-sc-btn.is-on { border-style: solid; border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+
+/* Split Workbench mode (Master-Detail, inspired by demos.html) */
+.gh-list.gh-as-workbench { display: block; overflow: visible; border: var(--border-w) solid var(--border); border-radius: var(--radius-card); background: var(--bg-surface); box-shadow: var(--shadow-card); }
+.gh-wb-wrap { list-style: none; padding: 0; margin: 0; }
+.gh-wb { display: grid; grid-template-columns: 312px minmax(0, 1fr); min-height: 580px; }
+.gh-wb-rail { border-right: 1px solid var(--border); background: var(--bg-subtle); display: flex; flex-direction: column; max-height: calc(100vh - 170px); position: sticky; top: 68px; }
+.gh-wb-rail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 11.5px; color: var(--ink-3); background: var(--bg-surface); }
+.gh-wb-rail-list { flex: 1; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 3px; }
+.gh-wb-item { width: 100%; text-align: left; padding: 9px 10px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--ink-1); cursor: pointer; display: grid; gap: 3px; transition: background-color 0.12s, border-color 0.12s; }
+.gh-wb-item:hover { background: var(--bg-surface); }
+.gh-wb-item.is-on { background: var(--bg-surface); border-color: var(--accent-border); box-shadow: inset 3px 0 0 var(--accent); }
+.gh-wb-itop { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.gh-wb-iname { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; font-weight: 700; color: var(--ink-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gh-wb-item.is-on .gh-wb-iname { color: var(--accent-ink); }
+.gh-wb-isub { font-size: 12px; color: var(--ink-2); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gh-wb-itags { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
+.gh-wb-pill { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-elevated); color: var(--ink-2); white-space: nowrap; }
+.gh-wb-pill.is-vid { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent-ink); }
+.gh-wb-pill.is-case { border-color: var(--ok, var(--accent-border)); color: var(--ok, var(--accent-ink)); background: var(--bg-surface); }
+
+.gh-wb-insp { padding: 18px 22px 26px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.gh-wb-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.gh-wb-pos { font-size: 12px; color: var(--ink-3); font-weight: 600; }
+.gh-wb-steps { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.gh-wb-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.gh-wb-title h2 { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 20px; line-height: 1.25; font-weight: 800; color: var(--ink-1); margin: 0; }
+.gh-wb-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.gh-wb-lead { padding: 11px 14px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius-sm); background: var(--bg-subtle); font-size: 13.5px; line-height: 1.65; color: var(--ink-1); }
+
+.gh-wb-stage { border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden; background: var(--bg-subtle); }
+.gh-wb-media { background: #090b0f; display: flex; align-items: center; justify-content: center; max-height: 400px; overflow: hidden; cursor: zoom-in; position: relative; }
+.gh-wb-media video, .gh-wb-media img { width: 100%; max-height: 400px; object-fit: contain; display: block; }
+.gh-wb-media video { cursor: default; background: #000; }
+.gh-wb-cap { padding: 8px 12px; border-top: 1px solid var(--border); background: var(--bg-surface); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); }
+.gh-wb-cap-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.gh-wb-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gh-wb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.gh-wb-card { padding: 13px 15px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--bg-subtle); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.gh-wb-card.is-full { grid-column: 1 / -1; }
+.gh-wb-card h3 { font-size: 13px; font-weight: 800; color: var(--ink-1); margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gh-wb-ol { margin: 0; padding-left: 18px; display: grid; gap: 5px; font-size: 12.5px; line-height: 1.6; color: var(--ink-2); }
+.gh-wb-ul { margin: 0; padding-left: 16px; display: grid; gap: 5px; font-size: 12.5px; line-height: 1.6; color: var(--ink-2); }
+.gh-wb-prompt { margin-top: 4px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-surface); }
+.gh-wb-prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 11.5px; color: var(--ink-3); }
+.gh-wb-prompt pre { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.55; color: var(--ink-1); white-space: pre-wrap; word-break: break-word; }
+.gh-wb-kv { font-size: 12.5px; line-height: 1.6; color: var(--ink-2); margin: 0; }
+.gh-wb-kv strong { color: var(--ink-1); }
+.gh-wb-kv.is-warn strong { color: var(--warn, var(--accent-ink)); }
+.gh-wb-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.gh-wb-tag { padding: 3px 9px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--ink-2); font-size: 12px; }
+
+/* Lightbox modal for full-size screenshot/video preview */
+.gh-modal { position: fixed; inset: 0; z-index: 120; background: rgba(6, 8, 12, 0.84); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.gh-modal[hidden] { display: none; }
+.gh-modal-box { background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-card); max-width: 1120px; width: 100%; max-height: 92vh; overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow-card); }
+.gh-modal-head { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 700; color: var(--ink-1); }
+.gh-modal-body { background: #07090d; display: flex; align-items: center; justify-content: center; padding: 12px; overflow: auto; }
+.gh-modal-body img, .gh-modal-body video { max-width: 100%; max-height: 78vh; display: block; }
+
 .gh-foot { max-width: 1420px; width: 100%; margin: 0 auto; padding: 14px 20px 28px; display: flex; justify-content: space-between; gap: 6px 20px; flex-wrap: wrap; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--ink-3); }
 
 /* High-contrast theme-aware floating tooltip on gallery badges/chips */
@@ -602,6 +681,9 @@ a.gh-chip:hover { border-color: var(--accent); color: var(--accent-ink); }
   .gh-app { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .gh-side { position: static; max-height: none; }
   .gh-legend-grid { grid-template-columns: minmax(0, 1fr); }
+  .gh-wb { grid-template-columns: minmax(0, 1fr); }
+  .gh-wb-rail { position: static; max-height: 270px; border-right: 0; border-bottom: 1px solid var(--border); }
+  .gh-wb-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 720px) {
   .gh-header-in { padding: 10px 14px; }
@@ -622,7 +704,8 @@ const SCRIPT = String.raw`
   "use strict";
   var L = LABELS;
   var RET_KEY = "paintskills_gallery_return";
-  var state = { q: "", domain: "all", cat: "all", has: "all", arch: "all", topo: "all", starMin: 0, sort: "default", view: "list" };
+  var DEF_VIEW = (typeof DEFAULT_VIEW === "string" && (DEFAULT_VIEW === "workbench" || DEFAULT_VIEW === "list" || DEFAULT_VIEW === "cards" || DEFAULT_VIEW === "table")) ? DEFAULT_VIEW : "list";
+  var state = { q: "", domain: "all", cat: "all", has: "all", arch: "all", topo: "all", starMin: 0, sort: "default", view: DEF_VIEW, selected: "", scenario: "" };
   var list = document.getElementById("ghList");
   var search = document.getElementById("ghSearch");
   var count = document.getElementById("ghCount");
@@ -633,8 +716,12 @@ const SCRIPT = String.raw`
   var topoSel = document.getElementById("ghTopoSelect");
   var sortSel = document.getElementById("ghSortSelect");
   var resetBtn = document.getElementById("ghResetBtn");
+  var modal = document.getElementById("ghModal");
+  var modalTitle = document.getElementById("ghModalTitle");
+  var modalBody = document.getElementById("ghModalBody");
   var narrow = window.matchMedia ? window.matchMedia("(max-width: 900px)") : null;
   var timer = 0;
+  var lastItems = [];
   var FRAME = '${FRAME}';
   var HAS_MIX = ENTRIES.some(function (e) { return e && e.hasManual === false; }) && ENTRIES.some(function (e) { return e && e.hasManual !== false; });
   var HAS_STARS = ENTRIES.some(function (e) { return typeof e.stars === "number" && isFinite(e.stars) && e.stars > 0; });
@@ -646,6 +733,33 @@ const SCRIPT = String.raw`
   function idOf(e) { return String(e && e.id == null ? "" : e.id); }
   function isManual(e) { return !!(e && e.hasManual !== false); }
   function words(v) { return Array.isArray(v) ? v.filter(function (x) { return typeof x === "string"; }).join(" ") : ""; }
+  function safeRel(u) {
+    var s = typeof u === "string" ? u.trim() : "";
+    if (!s || s.length > 2000 || /[\x00-\x1f\x7f]/.test(s) || /["\x3c\x3e\x60]/.test(s)) return "";
+    return /^\.\/[^\s:]+$/.test(s) && !s.split("/").slice(1).some(function (p) { return !p || p === ".."; }) ? s : "";
+  }
+  function videoOf(e) { return safeRel(e && e.heroVideoSrc); }
+  function stopVideos() {
+    if (!document.querySelectorAll) return;
+    Array.prototype.forEach.call(document.querySelectorAll("video"), function (v) { try { v.pause(); } catch (e) {} });
+  }
+  function openModal(kind, src, title) {
+    if (!modal || !modalBody) return;
+    stopVideos();
+    if (modalTitle) modalTitle.textContent = title || "效果预览";
+    if (kind === "video") {
+      modalBody.innerHTML = '<video src="' + esc(src) + '" controls autoplay playsinline></video>';
+    } else {
+      modalBody.innerHTML = '<img src="' + esc(src) + '" alt="' + esc(title || "预览图") + '">';
+    }
+    modal.hidden = false;
+  }
+  function closeModal() {
+    if (!modal || modal.hidden) return;
+    stopVideos();
+    modal.hidden = true;
+    if (modalBody) modalBody.innerHTML = "";
+  }
   function coverOf(e) {
     var u = typeof e.heroSrc === "string" ? e.heroSrc.trim() : "";
     if (!u || u.length > 2000 || /[\x00-\x1f\x7f]/.test(u) || /["\x3c\x3e\x60]/.test(u)) return "";
@@ -861,6 +975,102 @@ const SCRIPT = String.raw`
       (HAS_STARS ? "<th>Stars</th>" : "") +
       "<th>原型 / 状态</th><th>领域</th><th>" + (HAS_MIX ? "Token / 安装量" : "全量 Token") + "</th><th>规则 · 严谨度</th><th>门槛</th><th>实战 / 操作</th><th>一句话亮点</th></tr></thead><tbody>" + rows + "</tbody></table></li>";
   }
+  function workbenchHtml(items) {
+    if (!items.length) return emptyHtml();
+    var idx = -1, i;
+    for (i = 0; i < items.length; i++) {
+      if (idOf(items[i]) === state.selected) { idx = i; break; }
+    }
+    if (idx < 0) { idx = 0; state.selected = idOf(items[0]); }
+    var cur = items[idx];
+    var prevId = idx > 0 ? idOf(items[idx - 1]) : "";
+    var nextId = idx < items.length - 1 ? idOf(items[idx + 1]) : "";
+    var railHtml = items.map(function (e, k) {
+      var on = k === idx;
+      var s = fmtStars(e.stars);
+      var vid = videoOf(e);
+      var pill = vid ? '<span class="gh-wb-pill is-vid">视频样片</span>'
+        : isRealCase(e) ? '<span class="gh-wb-pill is-case">真实实战</span>'
+        : isDemoCase(e) ? '<span class="gh-wb-pill">旁证示意</span>'
+        : isManual(e) ? '<span class="gh-wb-pill">说明书</span>'
+        : '<span class="gh-wb-pill">仅目录</span>';
+      var catLbl = label(L.cat, e.category);
+      var sub = text(e.verdictHighlight) || leadOf(e);
+      return '<button type="button" class="gh-wb-item' + (on ? " is-on" : "") + '" data-gh-select="' + esc(idOf(e)) + '" aria-pressed="' + (on ? "true" : "false") + '">' +
+        '<div class="gh-wb-itop"><span class="gh-wb-iname">' + esc(text(e.name)) + '</span>' + (s ? '<span class="gh-star">★ ' + esc(s) + "</span>" : "") + "</div>" +
+        (sub ? '<div class="gh-wb-isub">' + esc(sub) + "</div>" : "") +
+        '<div class="gh-wb-itags">' + pill + (catLbl ? '<span class="gh-wb-pill">' + esc(catLbl) + "</span>" : "") + "</div></button>";
+    }).join("");
+
+    var manual = isManual(cur);
+    var d = manual ? detail(cur) : "";
+    var out = extUrl(cur.gh) || extUrl(cur.url);
+    var lead = leadOf(cur);
+    var vidSrc = videoOf(cur);
+    var cover = coverOf(cur);
+    var domLbl = label(L.domain || {}, cur.domain);
+    var catLbl = label(L.cat, cur.category);
+    var posCat = domLbl && catLbl ? domLbl + " · " + catLbl : (domLbl || catLbl || "全部");
+    var stageHtml = "";
+    if (vidSrc) {
+      stageHtml = '<div class="gh-wb-stage"><div class="gh-wb-media"><video controls preload="metadata" muted playsinline' + (cover ? ' poster="' + esc(cover) + '"' : "") + ' src="' + esc(vidSrc) + '"></video></div>' +
+        '<div class="gh-wb-cap"><span>' + esc(text(cur.heroSummary) || "本机实跑中性样片（不含个人视频）") + (text(cur.heroMetric) ? " · " + esc(text(cur.heroMetric)) : "") + "</span>" +
+        '<div class="gh-wb-cap-actions"><button type="button" class="gh-btn" data-gh-modal-vid="' + esc(vidSrc) + '" data-gh-modal-title="' + esc(text(cur.name) + " · 中性实跑样片") + '">放大播放</button>' +
+        (manual ? '<a class="gh-open" href="' + esc(detail(cur, "#tab=case")) + '">去实战页看全部对比 ›</a>' : "") + "</div></div></div>";
+    } else if (cover) {
+      stageHtml = '<div class="gh-wb-stage"><div class="gh-wb-media" data-gh-modal-img="' + esc(cover) + '" data-gh-modal-title="' + esc(text(cur.name) + " · 实战预览") + '"><img src="' + esc(cover) + '" alt="' + esc(text(cur.name)) + ' 效果预览" loading="lazy"></div>' +
+        '<div class="gh-wb-cap"><span>' + esc(text(cur.heroSummary) || "实战产物预览（点击图片放大）") + (text(cur.heroMetric) ? " · " + esc(text(cur.heroMetric)) : "") + "</span>" +
+        '<div class="gh-wb-cap-actions"><button type="button" class="gh-btn" data-gh-modal-img="' + esc(cover) + '" data-gh-modal-title="' + esc(text(cur.name) + " · 实战预览") + '">放大看图</button>' +
+        (manual ? '<a class="gh-open" href="' + esc(detail(cur, "#tab=case")) + '">打开交互实战产物 ›</a>' : "") + "</div></div></div>";
+    }
+
+    var steps = Array.isArray(cur.howSteps) ? cur.howSteps.filter(function (x) { return text(x); }) : [];
+    var promptTxt = text(cur.samplePrompt);
+    var whenList = Array.isArray(cur.whenToUse) ? cur.whenToUse.filter(function (x) { return text(x); }) : [];
+    var reqs = Array.isArray(cur.setupRequires) ? cur.setupRequires.filter(function (x) { return text(x); }) : [];
+    var rules = Array.isArray(cur.ruleHighlights) ? cur.ruleHighlights.filter(function (x) { return text(x); }) : [];
+    var presets = Array.isArray(cur.presetPreviewNames) ? cur.presetPreviewNames.filter(function (x) { return text(x); }) : [];
+    var tags = Array.isArray(cur.tags) ? cur.tags.filter(function (x) { return text(x); }) : [];
+    var v = cur.verdict || {};
+    var rigorLbl = label(L.rigor, v.rigor);
+
+    var leftCard = '<div class="gh-wb-card"><h3>怎么用才对 &amp; 对话触发模板</h3>' +
+      (steps.length ? '<ol class="gh-wb-ol">' + steps.map(function (st) { return "<li>" + esc(st) + "</li>"; }).join("") + "</ol>" : (whenList.length ? '<ul class="gh-wb-ul">' + whenList.map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("") + "</ul>" : '<p class="gh-wb-kv">直接复制下方安装命令装进本机 Agent 目录，在对话中说明目标与风格即可触发。</p>')) +
+      (promptTxt ? '<div class="gh-wb-prompt"><div class="gh-wb-prompt-head"><span>可直接发给 AI 的对话提示词：</span><button type="button" class="gh-copy-btn" data-gh-copy="' + esc(promptTxt) + '">复制提示词</button></div><pre>' + esc(promptTxt) + "</pre></div>" : (text(cur.install) ? '<div class="gh-wb-prompt"><div class="gh-wb-prompt-head"><span>终端一键安装命令：</span><button type="button" class="gh-copy-btn" data-gh-copy="' + esc(text(cur.install)) + '">复制命令</button></div><pre>' + esc(text(cur.install)) + "</pre></div>" : "")) +
+      "</div>";
+
+    var rightCard = '<div class="gh-wb-card"><h3>核心亮点、边界与红线</h3>' +
+      (text(cur.verdictHighlight) ? '<p class="gh-wb-kv"><strong>亮点：</strong>' + esc(text(cur.verdictHighlight)) + "</p>" : "") +
+      (text(cur.verdictCaveat) ? '<p class="gh-wb-kv is-warn"><strong>注意：</strong>' + esc(text(cur.verdictCaveat)) + "</p>" : "") +
+      (reqs.length ? '<p class="gh-wb-kv"><strong>运行要求：</strong>' + esc(reqs.join("；")) + "</p>" : "") +
+      (rules.length ? '<ul class="gh-wb-ul">' + rules.map(function (r) { return "<li>红线：" + esc(r) + "</li>"; }).join("") + "</ul>" : "") +
+      (!text(cur.verdictHighlight) && !rules.length && lead ? '<p class="gh-wb-kv">' + esc(lead) + "</p>" : "") +
+      "</div>";
+
+    var tagItems = presets.length ? presets : tags;
+    var tagsCard = tagItems.length ? '<div class="gh-wb-card is-full"><h3>' + (presets.length ? "内置风格 / 模板预设（共 " + num(cur.presetCount) + " 项）" : "能力标签") + '</h3><div class="gh-wb-tags">' +
+      tagItems.map(function (tg) { return '<span class="gh-wb-tag">' + esc(tg) + "</span>"; }).join("") + "</div></div>" : "";
+
+    var actionsHtml = '<div class="gh-wb-actions">' +
+      (manual ? '<a class="gh-open" href="' + esc(d) + '">打开完整交互说明书 ›</a><a class="gh-btn" href="' + esc(detail(cur, "#tab=flow")) + '">怎么运转流程图</a><a class="gh-btn" href="' + esc(detail(cur, "#tab=rules")) + '">规则红线 (' + num(cur.rules) + ")</a>" : "") +
+      (num(cur.presetCount) > 0 && manual ? '<a class="gh-btn" href="' + esc(templates(cur)) + '">模板图鉴 (' + num(cur.presetCount) + ")</a>" : "") +
+      copyBtnHtml(cur) +
+      (out ? '<a class="gh-open gh-open-ext" href="' + esc(out) + '" target="_blank" rel="noopener noreferrer">' + (extUrl(cur.gh) ? "GitHub 仓库 ↗" : "官方主页 ↗") + "</a>" : "") +
+      "</div>";
+
+    var inspHtml = '<div class="gh-wb-insp">' +
+      '<div class="gh-wb-nav"><span class="gh-wb-pos">第 ' + (idx + 1) + " / " + items.length + " 项 · " + esc(posCat) + '</span>' +
+      '<div class="gh-wb-steps"><button type="button" class="gh-btn" data-gh-select="' + esc(prevId) + '"' + (prevId ? "" : " disabled") + '>← 上一项</button>' +
+      '<button type="button" class="gh-btn" data-gh-select="' + esc(nextId) + '"' + (nextId ? "" : " disabled") + '>下一项 →</button></div></div>' +
+      '<div class="gh-wb-title"><h2>' + esc(text(cur.name)) + "</h2>" + slugNote(cur) + "</div>" +
+      '<div class="gh-wb-badges">' + starBadge(cur) + statusBadge(cur) + badge(cur) + topoBadge(cur) + (rigorLbl ? '<span class="gh-chip">' + esc(rigorLbl) + "</span>" : "") + chipsHtml(cur) + "</div>" +
+      (lead ? '<div class="gh-wb-lead">' + esc(lead) + "</div>" : "") +
+      stageHtml +
+      actionsHtml +
+      '<div class="gh-wb-grid">' + leftCard + rightCard + tagsCard + "</div></div>";
+
+    return '<li class="gh-wb-wrap"><div class="gh-wb"><div class="gh-wb-rail"><div class="gh-wb-rail-head"><span>点选或按 ↑↓ 快速连切</span><span>' + items.length + ' 项</span></div><div class="gh-wb-rail-list" id="ghWbRail">' + railHtml + "</div></div>" + inspHtml + "</div></li>";
+  }
   function sortItems(items) {
     if (state.sort === "default") return items;
     return items.slice().sort(function (a, b) {
@@ -935,7 +1145,8 @@ const SCRIPT = String.raw`
     if (state.arch !== "all") parts.push("arch=" + encodeURIComponent(state.arch));
     if (state.topo !== "all") parts.push("topo=" + encodeURIComponent(state.topo));
     if (state.sort !== "default") parts.push("sort=" + encodeURIComponent(state.sort));
-    if (state.view !== "list") parts.push("view=" + encodeURIComponent(state.view));
+    if (state.view !== DEF_VIEW) parts.push("view=" + encodeURIComponent(state.view));
+    if (state.view === "workbench" && state.selected) parts.push("skill=" + encodeURIComponent(state.selected));
     if (state.q) parts.push("q=" + encodeURIComponent(state.q));
     return parts.length ? "#" + parts.join("&") : "";
   }
@@ -980,7 +1191,8 @@ const SCRIPT = String.raw`
       else if (k === "topo" && v) { state.topo = v; applied = true; }
       else if (k === "starMin") { var n = Number(v); if (isFinite(n) && n >= 0) { state.starMin = n; applied = true; } }
       else if (k === "sort" && Object.prototype.hasOwnProperty.call(L.sort, v)) { state.sort = v; applied = true; }
-      else if (k === "view" && (v === "list" || v === "cards" || v === "table")) { state.view = v; applied = true; }
+      else if (k === "view" && (v === "workbench" || v === "list" || v === "cards" || v === "table")) { state.view = v; applied = true; }
+      else if (k === "skill" && v) { state.selected = v; applied = true; }
       else if (k === "q") { state.q = v.trim().toLowerCase(); if (search) search.value = v; applied = true; }
     });
     return applied;
@@ -990,11 +1202,14 @@ const SCRIPT = String.raw`
   }
 
   function render() {
-    var items = sortItems(ENTRIES.filter(matches)), cards = state.view === "cards", table = state.view === "table";
+    stopVideos();
+    var items = sortItems(ENTRIES.filter(matches)), wb = state.view === "workbench", cards = state.view === "cards", table = state.view === "table";
+    lastItems = items;
+    list.classList.toggle("gh-as-workbench", wb);
     list.classList.toggle("gh-as-cards", cards);
     list.classList.toggle("gh-as-table", table);
     list.classList.toggle("gh-is-mix", HAS_MIX);
-    list.innerHTML = items.length ? (table ? tableHtml(items) : items.map(cards ? cardHtml : rowHtml).join("")) : emptyHtml();
+    list.innerHTML = items.length ? (wb ? workbenchHtml(items) : table ? tableHtml(items) : items.map(cards ? cardHtml : rowHtml).join("")) : emptyHtml();
     count.textContent = "显示 " + items.length + " / " + ENTRIES.length + " 个技能";
   }
   function press(sel, attr, value) {
@@ -1009,6 +1224,7 @@ const SCRIPT = String.raw`
     press("[data-gh-cat]", "data-gh-cat", state.cat);
     press("[data-gh-has]", "data-gh-has", state.has);
     press("[data-gh-view]", "data-gh-view", state.view);
+    press("[data-gh-scenario]", "data-gh-scenario", state.scenario);
     if (starSel) starSel.value = String(state.starMin);
     if (archSel) archSel.value = state.arch;
     if (topoSel) topoSel.value = state.topo;
@@ -1051,6 +1267,7 @@ const SCRIPT = String.raw`
     state.domain = state.cat = state.has = state.arch = state.topo = "all";
     state.starMin = 0;
     state.sort = "default";
+    state.scenario = "";
     search.value = "";
     commitState();
   }
@@ -1113,8 +1330,54 @@ const SCRIPT = String.raw`
   if (topoSel) topoSel.addEventListener("change", function () { state.topo = topoSel.value || "all"; commitState(); });
   if (sortSel) sortSel.addEventListener("change", function () { state.sort = sortSel.value || "default"; commitState(); });
 
-  // ---- filters, views, copy, row navigation ----
+  // ---- filters, views, copy, workbench, modal, row navigation ----
   document.addEventListener("click", function (ev) {
+    var mClose = ev.target.closest ? ev.target.closest("[data-gh-modal-close]") : null;
+    if (mClose || (modal && ev.target === modal)) {
+      closeModal();
+      return;
+    }
+    var mImg = ev.target.closest ? ev.target.closest("[data-gh-modal-img]") : null;
+    if (mImg) {
+      ev.preventDefault();
+      openModal("img", mImg.getAttribute("data-gh-modal-img") || "", mImg.getAttribute("data-gh-modal-title") || "");
+      return;
+    }
+    var mVid = ev.target.closest ? ev.target.closest("[data-gh-modal-vid]") : null;
+    if (mVid) {
+      ev.preventDefault();
+      openModal("video", mVid.getAttribute("data-gh-modal-vid") || "", mVid.getAttribute("data-gh-modal-title") || "");
+      return;
+    }
+    var sel = ev.target.closest ? ev.target.closest("[data-gh-select]") : null;
+    if (sel) {
+      var sid = sel.getAttribute("data-gh-select") || "";
+      if (sid) {
+        state.selected = sid;
+        render();
+        saveReturn(0);
+      }
+      return;
+    }
+    var sc = ev.target.closest ? ev.target.closest("[data-gh-scenario]") : null;
+    if (sc) {
+      var scId = sc.getAttribute("data-gh-scenario") || "";
+      if (state.scenario === scId) {
+        clearAll();
+        return;
+      }
+      state.scenario = scId;
+      state.domain = sc.getAttribute("data-sc-domain") || "all";
+      state.cat = sc.getAttribute("data-sc-cat") || "all";
+      state.has = sc.getAttribute("data-sc-has") || "all";
+      state.arch = "all";
+      state.topo = "all";
+      state.starMin = 0;
+      state.q = text(sc.getAttribute("data-sc-q")).toLowerCase();
+      if (search) search.value = text(sc.getAttribute("data-sc-q"));
+      commitState();
+      return;
+    }
     var cp = ev.target.closest ? ev.target.closest("[data-gh-copy]") : null;
     if (cp) {
       ev.preventDefault();
@@ -1131,10 +1394,12 @@ const SCRIPT = String.raw`
     if (t.hasAttribute("data-gh-domain")) {
       state.domain = t.getAttribute("data-gh-domain");
       state.cat = "all";
+      state.scenario = "";
     } else if (t.hasAttribute("data-gh-cat")) {
       state.cat = t.getAttribute("data-gh-cat");
+      state.scenario = "";
       if (narrow && narrow.matches) setNav(false);
-    } else if (t.hasAttribute("data-gh-has")) state.has = t.getAttribute("data-gh-has");
+    } else if (t.hasAttribute("data-gh-has")) { state.has = t.getAttribute("data-gh-has"); state.scenario = ""; }
     else if (t.hasAttribute("data-gh-view")) state.view = t.getAttribute("data-gh-view");
     else if (t.hasAttribute("data-gh-clear")) { clearAll(); return; }
     else if (t.hasAttribute("data-gh-nav-toggle")) { setNav(app.classList.contains("is-nav-collapsed")); return; }
@@ -1165,11 +1430,25 @@ const SCRIPT = String.raw`
     if (ev.key === "Escape") { if (search.value) { search.value = ""; onQuery(); } else search.blur(); }
   });
   document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape") { closeModal(); }
     var el = ev.target, typing = el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
-    if (ev.key === "/" && !typing && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { ev.preventDefault(); search.focus(); search.select(); }
+    if (ev.key === "/" && !typing && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { ev.preventDefault(); search.focus(); search.select(); return; }
+    if (state.view === "workbench" && !typing && (ev.key === "ArrowDown" || ev.key === "ArrowUp") && lastItems.length > 1) {
+      var curIdx = -1, k;
+      for (k = 0; k < lastItems.length; k++) if (idOf(lastItems[k]) === state.selected) { curIdx = k; break; }
+      var nextIdx = ev.key === "ArrowDown" ? Math.min(lastItems.length - 1, curIdx + 1) : Math.max(0, curIdx - 1);
+      if (nextIdx >= 0 && nextIdx !== curIdx) {
+        ev.preventDefault();
+        state.selected = idOf(lastItems[nextIdx]);
+        render();
+        saveReturn(0);
+        var activeBtn = list && list.querySelector ? list.querySelector(".gh-wb-item.is-on") : null;
+        if (activeBtn && typeof activeBtn.scrollIntoView === "function") activeBtn.scrollIntoView({ block: "nearest" });
+      }
+    }
   });
   window.addEventListener("hashchange", function () {
-    state.q = ""; state.domain = state.cat = state.has = state.arch = state.topo = "all"; state.starMin = 0; state.sort = "default"; state.view = "list";
+    state.q = ""; state.domain = state.cat = state.has = state.arch = state.topo = "all"; state.starMin = 0; state.sort = "default"; state.view = DEF_VIEW; state.selected = ""; state.scenario = "";
     if (search) search.value = "";
     applyHashToState(window.location && window.location.hash);
     syncAll();
@@ -1293,7 +1572,8 @@ const SCRIPT = String.raw`
  * @param {object[]} [args.domains]       top-level domain tabs (e.g. design, video)
  * @param {boolean} [args.showFeatured=false] opt-in featured card strip (disabled by default)
  */
-export function renderGalleryHome({ entries, title, themesCss, wire = null, presetsById = Object.create(null), domains = [], categoryGroups = [], showFeatured = false }) {
+export function renderGalleryHome({ entries, title, themesCss, wire = null, presetsById = Object.create(null), domains = [], categoryGroups = [], showFeatured = false, defaultView = "list", scenarios = [] }) {
+  const safeView = ["workbench", "list", "cards", "table"].includes(defaultView) ? defaultView : "list";
   const safeEntries = JSON.stringify(entries).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
   const t = esc(title);
   const domList = (Array.isArray(domains) && domains.length > 0) || entries.some((e) => str(e?.domain))
@@ -1328,6 +1608,12 @@ export function renderGalleryHome({ entries, title, themesCss, wire = null, pres
           ${domList.map((d) => `<button type="button" class="gh-domain-btn${d.count === 0 ? " is-soon" : ""}" data-gh-domain="${esc(d.id)}" aria-pressed="false">${esc(d.label)}<span class="gh-n">${d.count > 0 ? d.count : "即将接入"}</span></button>`).join("")}
         </div>
         <p class="gh-domain-desc" id="ghDomainDesc" hidden></p>` : "";
+
+  const scList = (Array.isArray(scenarios) ? scenarios : []).filter((s) => s && str(s.id) && str(s.label));
+  const scenariosHtml = scList.length ? `<div class="gh-scenarios" role="group" aria-label="按任务场景快速选型">
+          <span class="gh-sc-label">按任务快选：</span>
+          ${scList.map((s) => `<button type="button" class="gh-sc-btn" data-gh-scenario="${esc(s.id)}" data-sc-domain="${esc(str(s.domain) || "all")}" data-sc-cat="${esc(str(s.cat) || "all")}" data-sc-has="${esc(str(s.has) || "all")}" data-sc-q="${esc(str(s.q))}" aria-pressed="false"${str(s.desc) ? ` title="${esc(s.desc)}"` : ""}>${esc(s.label)}</button>`).join("")}
+        </div>` : "";
 
   const catBtnHtml = (c) => {
     const desc = c.id === "all" ? "" : pick(CATEGORY_DESC, c.id);
@@ -1435,6 +1721,7 @@ ${CSS}
           </dl>
         </div>
         ${domainsHtml}
+        ${scenariosHtml}
       </section>
       ${featuredHtml}
       <section class="gh-index" aria-label="全部技能">
@@ -1445,9 +1732,10 @@ ${CSS}
               <span class="gh-count" id="ghCount" aria-live="polite">显示 ${entries.length} / ${entries.length} 个技能</span>
               ${hasNav ? '<button type="button" class="gh-btn" id="ghNavToggle" data-gh-nav-toggle aria-expanded="true" aria-controls="ghNav">收起目录</button>' : ""}
               <div class="gh-views" role="group" aria-label="视图">
-                <button type="button" class="gh-btn" data-gh-view="list" aria-pressed="true">紧凑列表</button>
-                <button type="button" class="gh-btn" data-gh-view="cards" aria-pressed="false">摘要卡片</button>
-                <button type="button" class="gh-btn" data-gh-view="table" aria-pressed="false">对比速查表</button>
+                <button type="button" class="gh-btn" data-gh-view="workbench" aria-pressed="${safeView === "workbench"}">分栏试看台</button>
+                <button type="button" class="gh-btn" data-gh-view="list" aria-pressed="${safeView === "list"}">紧凑列表</button>
+                <button type="button" class="gh-btn" data-gh-view="cards" aria-pressed="${safeView === "cards"}">摘要卡片</button>
+                <button type="button" class="gh-btn" data-gh-view="table" aria-pressed="${safeView === "table"}">对比速查表</button>
               </div>
             </div>
           </div>
@@ -1497,7 +1785,14 @@ ${CSS}
     <span>由 PaintSkills 生成</span>
     <span>条目数据见 gallery-index.json</span>
   </footer>
+  <div class="gh-modal" id="ghModal" role="dialog" aria-modal="true" hidden>
+    <div class="gh-modal-box">
+      <div class="gh-modal-head"><span id="ghModalTitle">效果预览</span><button type="button" class="gh-btn" data-gh-modal-close>关闭 (Esc)</button></div>
+      <div class="gh-modal-body" id="ghModalBody"></div>
+    </div>
+  </div>
   <script>
+const DEFAULT_VIEW = ${JSON.stringify(safeView)};
 const ENTRIES = ${safeEntries};
 const LABELS = ${JSON.stringify({
     arch: ARCHETYPE_LABEL, archDesc: ARCHETYPE_DESC, cat: CATEGORY_LABEL, domain: domainLabels, domainDesc: domainDescs,

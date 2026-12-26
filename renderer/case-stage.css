@@ -1,14 +1,4 @@
-/* ==========================================================================
-   PaintSkills Case Stage — the unified live-case stage (T2.2)
-   Every selector carries a cs- class, a prefix the host page never uses, so
-   no rule reaches host elements and no host rule reaches these.
-   Only the theme tokens of themes.css are used. The few --cs-* values below
-   are picked per theme FROM those tokens (which surface is dark, which ink
-   reads on it); no colour is written literally here.
-   ========================================================================== */
 .cs-root {
-  /* Light themes: the dark surface is the ink colour; status fills (ok / danger)
-     are mid-tones that take the light surface as text. */
   --cs-dark: var(--ink-1);
   --cs-light: var(--bg-surface);
   --cs-on-dark: var(--bg-surface);
@@ -22,26 +12,19 @@
 }
 [data-theme="archify"] .cs-root,
 [data-theme="blueprint"] .cs-root {
-  /* Dark themes: the darkest surface is dark, the ink reads light on it, and the
-     pastel status fills take that dark surface as text. */
   --cs-dark: var(--bg-subtle);
   --cs-light: var(--ink-1);
   --cs-on-dark: var(--ink-1);
   --cs-on-dark-2: var(--ink-2);
   --cs-on-status: var(--cs-dark);
 }
-/* The class sits on the rendered case (the stage is re-rendered per case), so the taller A/B height follows the case. */
 .cs-case.is-tall { --cs-ab-h: min(86vh, 1100px); }
-
 .cs-root *, .cs-root *::before, .cs-root *::after { box-sizing: border-box; }
 .cs-root [hidden] { display: none !important; }
-/* :where() keeps the resets at zero specificity so component classes below always win. */
 .cs-root :where(button) { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; margin: 0; padding: 0; }
 .cs-root :where(a) { color: inherit; text-decoration: none; }
 .cs-root :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cs-root ::selection { background: var(--accent-soft); }
-
-/* ---------- controls ---------- */
 .cs-btn {
   display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px;
   border: var(--border-w) solid var(--border-strong); border-radius: var(--radius-sm);
@@ -54,7 +37,6 @@
 .cs-btn-sm { height: 26px; padding: 0 9px; font-size: 12px; }
 .cs-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .cs-btn:disabled:hover { border-color: var(--border-strong); background: var(--bg-surface); }
-
 .cs-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .cs-pill {
   display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 28px; padding: 0 11px;
@@ -72,7 +54,6 @@
   font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
 }
 .cs-pill.is-on .cs-pill-num { background: var(--bg-surface); color: var(--ink-1); }
-
 .cs-seg {
   display: inline-flex; flex-wrap: wrap; gap: 2px; max-width: 100%; padding: 2px;
   border: var(--border-w) solid var(--border-strong); border-radius: var(--radius-sm);
@@ -85,7 +66,6 @@
 }
 .cs-seg-btn:hover { background: var(--bg-elevated); color: var(--ink-1); }
 .cs-seg-btn.is-on { background: var(--ink-1); color: var(--bg-surface); }
-
 .cs-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .cs-zoom-val { min-width: 44px; text-align: center; font-size: 12.5px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cs-link {
@@ -107,8 +87,6 @@
 .cs-sev.is-P0, .cs-sev.is-P1 { background: var(--danger); color: var(--bg-surface); }
 .cs-sev.is-P2 { background: var(--accent-2); color: var(--bg-surface); }
 .cs-sev.is-P3 { background: var(--bg-elevated); color: var(--ink-1); border: 1px solid var(--border-strong); }
-
-/* ---------- top bar ---------- */
 .cs-bar { display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; border-bottom: var(--border-w) solid var(--border); }
 .cs-bar-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .cs-bar-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -117,8 +95,6 @@
 .cs-bar-actions { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .cs-bar-nav { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
 .cs-count { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
-
-/* ---------- hero pointer ---------- */
 .cs-hero {
   display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 14px 10px 12px; text-align: left;
   border: var(--border-w) solid var(--border); border-left: 3px solid var(--accent);
@@ -141,8 +117,6 @@
   border: 1px solid var(--accent-border); border-radius: var(--radius-sm); background: var(--accent-soft);
   font-size: 13px; font-weight: 700; color: var(--ink-1);
 }
-
-/* ---------- stage ---------- */
 .cs-stage { display: flex; flex-direction: column; gap: 16px; }
 .cs-case { display: flex; flex-direction: column; gap: 14px; }
 .cs-stage-head { display: flex; flex-direction: column; gap: 6px; }
@@ -199,12 +173,9 @@
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
 }
 .cs-brief.is-open { display: block; -webkit-line-clamp: unset; }
-
 .cs-sec { display: flex; flex-direction: column; gap: 8px; }
 .cs-sec-title { display: flex; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink-1); }
 .cs-sec-title span { font-size: 12px; font-weight: 600; color: var(--ink-2); }
-
-/* ---------- visual primitives ---------- */
 .cs-frame { display: block; width: 100%; height: 100%; border: 0; background: var(--bg-surface); }
 .cs-sandbox { display: block; width: 100%; }
 .cs-img { display: block; max-width: 100%; height: auto; }
@@ -224,19 +195,14 @@
   border: var(--border-w) solid var(--border-strong); border-radius: var(--radius-card);
   background: var(--bg-surface);
 }
-/* x / y of a marker are percentages of the reviewed CONTENT (its natural height), not of the pane,
-   so dots stay on their target whatever the pane height is. */
 .cs-ab-view.is-fit { height: auto; max-height: var(--cs-ab-h); }
 .cs-visual { position: relative; display: flow-root; }
 .cs-cap { font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
 .cs-files { display: flex; flex-wrap: wrap; gap: 8px; }
-
-/* ---------- before / after ---------- */
 .cs-ab-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
 .cs-ab { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .cs-ab.is-single { grid-template-columns: minmax(0, 1fr); }
 .cs-ab-pane { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-
 .cs-curtain {
   --cs-split: 50%;
   position: relative; height: var(--cs-ab-h); overflow: hidden;
@@ -266,7 +232,6 @@
 .cs-curtain-tag.is-r { right: 10px; }
 .cs-curtain-tag.is-r::before { background: var(--ink-1); }
 .cs-curtain-tag.is-l { left: 10px; }
-
 .cs-table-wrap { overflow-x: auto; border: var(--border-w) solid var(--border); border-radius: var(--radius-card); background: var(--bg-surface); }
 .cs-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .cs-table :where(th), .cs-table :where(td) { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
@@ -283,14 +248,10 @@
   display: inline-flex; align-items: center; height: 18px; margin-left: 6px; padding: 0 6px;
   border-radius: 999px; font-size: 11px; font-weight: 700; vertical-align: 1px;
 }
-/* Status text on its own soft tint is pulled 16% toward the ink so it clears 4.5:1 in every theme
-   (swiss lands at 4.4 without it). The plain token stays first as the fallback for engines without color-mix. */
 .cs-delta.is-ok { background: var(--ok-soft); color: var(--ok); color: color-mix(in srgb, var(--ok) 84%, var(--ink-1)); border: 1px solid var(--ok); }
 .cs-delta.is-bad { background: var(--danger-soft); color: var(--danger); color: color-mix(in srgb, var(--danger) 84%, var(--ink-1)); border: 1px solid var(--danger); }
 .cs-delta.is-neut { background: var(--bg-elevated); color: var(--ink-2); border: 1px solid var(--border-strong); }
 .cs-cell-sub { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; line-height: 1.5; color: var(--ink-2); white-space: normal; }
-
-/* ---------- audit / critique ---------- */
 .cs-audit { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, 0.9fr); gap: 20px; align-items: start; }
 .cs-audit-obj { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .cs-audit-side { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
@@ -312,7 +273,6 @@
 .cs-finding-note { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
 .cs-fix { display: block; margin-top: 6px; padding-left: 8px; border-left: 2px solid var(--ok); font-size: 12.5px; line-height: 1.55; color: var(--ink-1); }
 .cs-fix-label { margin-right: 4px; font-weight: 700; }
-
 .cs-dots { position: absolute; inset: 0; pointer-events: none; }
 .cs-dot {
   position: absolute; transform: translate(-50%, -50%); width: 24px; height: 24px; padding: 0;
@@ -323,8 +283,6 @@
 }
 .cs-dot:hover, .cs-dot.is-on { background: var(--ink-1); color: var(--bg-surface); border-color: var(--bg-surface); box-shadow: 0 0 0 2px var(--ink-1); }
 .cs-dot.is-on { transform: translate(-50%, -50%) scale(1.18); }
-
-/* ---------- artifact: html device ---------- */
 .cs-vp-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
 .cs-desk {
   position: relative; display: flex; justify-content: center; padding: 20px; overflow: hidden;
@@ -344,8 +302,6 @@
   background: var(--bg-subtle); color: var(--ink-1);
   font-family: var(--cs-mono); font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
 }
-
-/* ---------- artifact: images ---------- */
 .cs-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .cs-gallery.is-1 { grid-template-columns: minmax(0, 1fr); }
 .cs-gallery.is-3up { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -377,8 +333,6 @@
 .cs-pbd-chip.is-skill { background: var(--accent-soft); border-color: var(--accent-border); }
 .cs-pbd-chip.is-ref { border-style: dashed; }
 .cs-pbd-chip.is-negative { border-color: var(--danger); color: var(--danger); color: color-mix(in srgb, var(--danger) 84%, var(--ink-1)); }
-
-/* ---------- artifact: svg / video / slides ---------- */
 .cs-svg-stage { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; width: 100%; }
 .cs-svg-view {
   display: grid; place-items: center; width: 100%; min-height: 320px; max-height: 640px; overflow: auto; padding: 24px;
@@ -393,7 +347,6 @@
 }
 .cs-svg-view.is-light { background: var(--cs-light); }
 .cs-svg-view.is-dark { background: var(--cs-dark); }
-/* 100% = the graphic's own size, kept inside the view; other steps scale from that natural size. */
 .cs-svg-view img { display: block; max-width: 100%; max-height: 600px; width: auto; height: auto; transition: width 0.15s; }
 .cs-svg-view.is-zoomed img { max-width: none; max-height: none; width: var(--cs-svg-w, 100%); }
 .cs-video { display: block; width: 100%; max-height: 76vh; border: var(--border-w) solid var(--border-strong); border-radius: var(--radius-card); background: var(--cs-dark); }
@@ -406,8 +359,6 @@
 .cs-slide-dot { width: 10px; height: 10px; padding: 0; border-radius: 50%; background: var(--border-strong); transition: transform 0.15s, background-color 0.15s; }
 .cs-slide-dot:hover { background: var(--ink-1); }
 .cs-slide-dot.is-on { background: var(--ink-1); transform: scale(1.3); }
-
-/* ---------- multi variant ---------- */
 .cs-mv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .cs-mv.is-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cs-mv.is-1 { grid-template-columns: minmax(0, 1fr); }
@@ -430,8 +381,6 @@
 .cs-mv-title { display: block; font-size: 13.5px; font-weight: 650; color: var(--ink-1); }
 .cs-mv-summary { display: block; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
 .cs-mv-card:focus-visible { outline-offset: 4px; }
-
-/* ---------- dialogue trace ---------- */
 .cs-dlg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .cs-turns { display: flex; flex-direction: column; gap: 8px; list-style: none; }
 .cs-turn {
@@ -460,8 +409,6 @@
 .cs-dlg-progress { margin-right: auto; font-size: 12.5px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cs-dlg-doc-body { max-height: 70vh; overflow: auto; padding: 16px; font-size: 13.5px; line-height: 1.7; color: var(--ink-1); white-space: pre-wrap; }
 .cs-mark { padding: 1px 2px; border-radius: 2px; background: var(--accent-soft); color: var(--ink-1); box-shadow: inset 0 -2px 0 var(--accent-border); }
-
-/* ---------- terminal trace ---------- */
 .cs-term {
   overflow: hidden; border: var(--border-w) solid var(--border-strong); border-radius: var(--radius-card);
   background: var(--cs-dark); color: var(--cs-on-dark);
@@ -505,8 +452,6 @@
 }
 a.cs-chip:hover { background: var(--cs-light); border-color: var(--cs-light); color: var(--cs-dark); }
 .cs-term-note { margin: 6px 0 0 18px; font-size: 12.5px; line-height: 1.55; color: var(--cs-on-dark-2); }
-
-/* ---------- evidence ---------- */
 .cs-evidence {
   display: flex; flex-direction: column; gap: 14px; padding: 16px;
   border: var(--border-w) solid var(--border); border-radius: var(--radius-card); background: var(--bg-surface);
@@ -536,8 +481,6 @@ a.cs-chip:hover { background: var(--cs-light); border-color: var(--cs-light); co
   border: var(--border-w) solid var(--border); border-radius: var(--radius-sm); background: var(--bg-subtle);
   color: var(--ink-1); font-family: var(--cs-mono); font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
 }
-
-/* ---------- dialogs (process drawer, lightbox, zoom) ---------- */
 .cs-dialog {
   position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0;
   border: 0; background: transparent; color: var(--ink-1); overflow: hidden;
@@ -562,7 +505,6 @@ a.cs-chip:hover { background: var(--cs-light); border-color: var(--cs-light); co
 .cs-dialog.is-drawer[open] { justify-content: flex-end; align-items: stretch; }
 .cs-dialog.is-drawer .cs-dialog-box { max-width: min(880px, 96vw); max-height: none; height: 100%; border-radius: 0; border-top: 0; border-bottom: 0; }
 .cs-dialog.is-drawer .cs-dialog-body .cs-frame { min-height: 0; }
-
 .cs-lb { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 56px 88px; }
 .cs-lb-img {
   display: block; max-width: 100%; max-height: 100%; object-fit: contain;
@@ -584,11 +526,7 @@ a.cs-chip:hover { background: var(--cs-light); border-color: var(--cs-light); co
 .cs-lb-prev::before { margin-left: 3px; transform: rotate(-135deg); }
 .cs-lb-next::before { margin-right: 3px; transform: rotate(45deg); }
 .cs-lb .cs-close { position: absolute; top: 14px; right: 14px; margin: 0; }
-
-/* ---------- footnote ---------- */
 .cs-foot { padding-top: 2px; font-size: 12px; line-height: 1.55; color: var(--ink-2); }
-
-/* ---------- responsive ---------- */
 @media (max-width: 1120px) {
   .cs-audit { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .cs-findings { max-height: 520px; }
@@ -615,7 +553,6 @@ a.cs-chip:hover { background: var(--cs-light); border-color: var(--cs-light); co
   .cs-lb { flex-direction: column; padding: 56px 16px 72px; }
   .cs-lb-nav { top: auto; bottom: 14px; height: 40px; }
   .cs-dlg-doc-body { max-height: 52vh; }
-  /* A five-column metrics table outgrows a phone; tighter cells keep it inside its box (no sideways scroll). */
   .cs-table { font-size: 12.5px; }
   .cs-table :where(th), .cs-table :where(td) { padding: 8px 7px; }
   .cs-delta { margin-left: 4px; padding: 0 5px; }

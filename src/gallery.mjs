@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { buildSkillHtml, writeSharedRuntime } from "./builder.mjs";
 import { validateSkillIr } from "./validator.mjs";
 import { summarizeSkill } from "./skill-summary.mjs";
-import { renderGalleryHome, readThemesCss, loadWireframes, safeHeroSrc } from "./gallery-home.mjs";
+import { renderGalleryHome, readThemesCss, loadWireframes, safeHeroSrc, safeMediaSrc } from "./gallery-home.mjs";
 
 const DEFAULT_RENDERER_DIR = fileURLToPath(new URL("../renderer", import.meta.url));
 
@@ -131,6 +131,12 @@ function normalizeCatalogEntry(item, defaultDomain, starMap) {
     ruleHighlights: [],
     lead: typeof item?.lead === "string" && item.lead.trim() ? item.lead.trim() : null,
     heroSrc: null,
+    heroVideoSrc: null,
+    howSteps: [],
+    samplePrompt: null,
+    whenToUse: [],
+    deliverables: [],
+    presetPreviewNames: [],
   };
 }
 
@@ -167,6 +173,8 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
   const showFeatured = options.showFeatured === true;
   const sortByStars = options.sortByStars === true;
   const useSharedRuntime = options.sharedRuntime === true;
+  const defaultView = typeof options.defaultView === "string" && ["workbench", "list", "cards", "table"].includes(options.defaultView) ? options.defaultView : "list";
+  const scenarios = Array.isArray(options.scenarios) ? options.scenarios : [];
   const {
     title: _optTitle,
     assetsMode: _optAssetsMode,
@@ -178,6 +186,8 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
     showFeatured: _optShowFeatured,
     sortByStars: _optSortByStars,
     sharedRuntime: _optSharedRuntime,
+    defaultView: _optDefaultView,
+    scenarios: _optScenarios,
     ...buildPassthrough
   } = options;
   const rendererDir = resolve(typeof options.rendererDir === "string" ? options.rendererDir : DEFAULT_RENDERER_DIR);
@@ -239,6 +249,20 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
     const summary = summarizeSkill(ir, liveCase);
     const verdict = ir.verdict || null;
     const hero = builtLiveCase?.hero_preview || null;
+    const caseList = Array.isArray(builtLiveCase?.cases) ? builtLiveCase.cases : [];
+    const heroCaseObj = (hero?.case_id ? caseList.find((c) => c && c.id === hero.case_id) : null) || caseList[0] || null;
+    const rawVideo = heroCaseObj?.artifact?.video || caseList.find((c) => typeof c?.artifact?.video === "string" && c.artifact.video.trim())?.artifact?.video || "";
+    const howSteps = (Array.isArray(ir.overview?.how_it_works) ? ir.overview.how_it_works : [])
+      .filter((x) => typeof x === "string" && x.trim()).slice(0, 4);
+    const samplePrompt = (Array.isArray(ir.overview?.how_to_use?.prompts) ? ir.overview.how_to_use.prompts : [])
+      .find((x) => typeof x === "string" && x.trim()) || null;
+    const whenToUse = (Array.isArray(ir.overview?.when_to_use) ? ir.overview.when_to_use : [])
+      .filter((x) => typeof x === "string" && x.trim()).slice(0, 2);
+    const deliverables = (Array.isArray(ir.overview?.quality_and_output?.deliverables) ? ir.overview.quality_and_output.deliverables : [])
+      .filter((x) => typeof x === "string" && x.trim()).slice(0, 3);
+    const presetPreviewNames = (Array.isArray(ir.presets?.items) ? ir.presets.items : [])
+      .map((p) => (typeof p?.name === "string" ? p.name.trim() : ""))
+      .filter(Boolean).slice(0, 12);
 
     seenManualKeys.add(dirName.toLowerCase());
     if (typeof meta.id === "string" && meta.id.trim()) seenManualKeys.add(meta.id.trim().toLowerCase());
@@ -311,6 +335,14 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
       lead: typeof ir.overview?.lead === "string" ? ir.overview.lead : null,
       // 封面图相对画廊首页的地址，过了与详情页同一把 URL 锁；没过或没有就是 null。
       heroSrc: safeHeroSrc(hero?.thumb, dirName) || null,
+      // 中性实跑视频相对画廊首页的地址（如 ./<id>/assets/demo.mp4）；没有则为 null。
+      heroVideoSrc: safeMediaSrc(rawVideo, dirName) || null,
+      // 分栏试看台精读信息（全增量字段，不影响旧契约）
+      howSteps,
+      samplePrompt,
+      whenToUse,
+      deliverables,
+      presetPreviewNames,
     });
     presetsById[dirName] = ir.presets && Array.isArray(ir.presets.items) ? ir.presets : null;
   }
@@ -334,7 +366,7 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
   const entries = [...manualEntries, ...extraEntries];
 
   const [themesCss, wire] = await Promise.all([readThemesCss(rendererDir), loadWireframes(rendererDir)]);
-  const html = renderGalleryHome({ entries, title: siteTitle, themesCss, wire, presetsById, domains, categoryGroups, showFeatured });
+  const html = renderGalleryHome({ entries, title: siteTitle, themesCss, wire, presetsById, domains, categoryGroups, showFeatured, defaultView, scenarios });
 
   const indexPath = join(absOut, "index.html");
   await writeFile(indexPath, html, "utf-8");

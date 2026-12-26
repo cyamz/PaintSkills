@@ -23,7 +23,7 @@ async function loadHost() {
 
 test("3-layer taxonomy categories are consistent across validator, gallery-home and renderer", async () => {
   const H = await loadHost();
-  for (const cat of ["dataviz", "spatial", "video_code", "video_promo", "slides_deck", "slides_web", "copy_office"]) {
+  for (const cat of ["dataviz", "spatial", "video_code", "video_promo", "video_storyboard", "video_audio", "slides_deck", "slides_web", "copy_office"]) {
     assert.ok(ENUMS.category.has(cat), `validator ENUMS.category has ${cat}`);
     assert.ok(CATEGORY_LABEL[cat], `gallery-home CATEGORY_LABEL has ${cat}`);
     assert.ok(CATEGORY_DESC[cat], `gallery-home CATEGORY_DESC has ${cat}`);
@@ -153,4 +153,27 @@ test("gallery-home honest live_tested gating excludes source_verified demo cases
   assert.equal(statsOf(entries).cases, 1, "only live_tested counts toward real cases");
   const html = renderGalleryHome({ entries, title: "Test", themesCss: "" });
   assert.ok(html.includes('data-gh-has="case" aria-pressed="false">含真实实战<span class="gh-n">1</span>'));
+});
+
+test("gallery-home renders workbench split view toggle, scenarios bar, and modal container", () => {
+  const entries = [
+    {
+      id: "vid-demo", name: "video-use", domain: "video", category: "video_promo",
+      topology: "pipeline", hasLiveCase: true, caseCount: 1, evidenceTier: "live_tested",
+      presetCount: 0, stars: 32700, heroSrc: "./vid-demo/assets/hero-thumb.png",
+      heroVideoSrc: "./vid-demo/assets/demo.mp4", howSteps: ["切废话", "调色导出"],
+      samplePrompt: "用 video-use 精剪这段录屏", ruleHighlights: ["不改原片"],
+    },
+  ];
+  const html = renderGalleryHome({
+    entries,
+    title: "Atlas",
+    themesCss: "",
+    defaultView: "workbench",
+    scenarios: [{ id: "sc-promo", label: "做产品宣传片", domain: "video", cat: "video_promo" }],
+  });
+  assert.ok(html.includes('data-gh-view="workbench" aria-pressed="true"'));
+  assert.ok(html.includes('data-gh-scenario="sc-promo"') && html.includes("做产品宣传片"));
+  assert.ok(html.includes('id="ghModal"') && html.includes("const DEFAULT_VIEW = \"workbench\""));
+  assert.ok(html.includes("./vid-demo/assets/demo.mp4"));
 });
