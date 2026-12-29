@@ -678,10 +678,18 @@ test("spotlight banner, source filtering, and shared monorepo star label work cl
       promptText: "帮我安装 PaintSkills 并点 Star",
     },
   });
-  assert.ok(html.includes('class="gh-spot"') && html.includes('data-gh-copy="帮我安装 PaintSkills 并点 Star"'), "spotlight renders prompt copy button");
+  assert.ok(html.includes('class="gh-spot"') && html.includes('data-gh-copy="帮我安装 PaintSkills 并点 Star"') && html.includes('data-gh-spot-toggle'), "spotlight renders prompt copy and collapse toggle buttons");
   assert.ok(html.includes('href="https://cyamz.top/"') && html.includes('href="./paintskills/index.html"'), "spotlight renders home and manual links");
   assert.ok(html.includes('id="ghSourceSelect"') && html.includes('data-gh-source="skills_sh"'), "source select and pills render when sources exist");
   const p = await runPage(html);
+  p.byId.ghSpot = p.el({ id: "ghSpot" });
+  p.byId.ghSpotToggle = p.el({ id: "ghSpotToggle", attrs: { "data-gh-spot-toggle": "" } });
+  p.click(p.byId.ghSpotToggle);
+  assert.equal(p.byId.ghSpot.classList.contains("is-collapsed"), true, "clicking toggle collapses spotlight");
+  assert.equal(p.store.paintskills_spot_collapsed, "1", "collapsed state persists to localStorage");
+  assert.equal(p.byId.ghSpotToggle.textContent, "展开简介 ▼");
+  p.click(p.byId.ghSpotToggle);
+  assert.equal(p.byId.ghSpot.classList.contains("is-collapsed"), false, "clicking again expands spotlight");
   assert.ok(p.list.innerHTML.includes("合集仓 ★ 12k"), "multi-skill repo shows clear 合集仓 ★ badge");
   assert.ok(p.list.innerHTML.includes("★ 1.5k"), "single-skill repo shows plain ★ badge");
   assert.ok(p.list.innerHTML.includes("来源：skills.sh + 官方旗舰仓"), "row displays human-readable discovery sources");

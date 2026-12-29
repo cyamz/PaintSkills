@@ -298,12 +298,12 @@ export function featuredCardHtml(entry, art) {
   const line = str(entry.verdictHighlight) || str(entry.heroSummary) || str(entry.lead) || str(entry.summary) || str(entry.tagline);
   const href = detailHref(entry.id);
   return `<a class="gh-feat" href="${href}">
-        <div class="gh-feat-art">${art}</div>
-        <div class="gh-feat-body">
-          <div class="gh-feat-head"><span class="gh-feat-name">${esc(entry.name)}</span>${badge ? `<span class="gh-badge">${esc(badge)}</span>` : ""}</div>
-          <p class="gh-feat-line">${esc(line)}</p>
-          <span class="gh-feat-go">看说明书 <span aria-hidden="true">›</span></span>
-        </div>
+<div class="gh-feat-art">${art}</div>
+<div class="gh-feat-body">
+<div class="gh-feat-head"><span class="gh-feat-name">${esc(entry.name)}</span>${badge ? `<span class="gh-badge">${esc(badge)}</span>` : ""}</div>
+<p class="gh-feat-line">${esc(line)}</p>
+<span class="gh-feat-go">看说明书 <span aria-hidden="true">›</span></span>
+</div>
       </a>`;
 }
 
@@ -402,11 +402,11 @@ export function statsOf(entries) {
 // ---- page ----
 
 const LOGO_SVG = `<svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-            <rect x="2" y="2" width="6" height="6" rx="1.2" fill="currentColor" />
-            <rect x="10" y="2" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.6" />
-            <rect x="2" y="10" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.6" />
-            <circle cx="13" cy="13" r="3" fill="currentColor" />
-          </svg>`;
+<rect x="2" y="2" width="6" height="6" rx="1.2" fill="currentColor" />
+<rect x="10" y="2" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.6" />
+<rect x="2" y="10" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.6" />
+<circle cx="13" cy="13" r="3" fill="currentColor" />
+</svg>`;
 const THEME_DOT = { paper: "#8A2E1F", archify: "#38BDF8", blueprint: "#64FFDA", swiss: "#EA580C" };
 const THEME_NAME = { paper: "暖纸期刊", archify: "深空夜航", blueprint: "工程蓝图", swiss: "瑞士极简" };
 
@@ -422,9 +422,16 @@ body.gh{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
 .gh-brand{display:flex;align-items:center;gap:10px;min-width:0}
 .gh-home-link{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--bg-surface);color:var(--ink-2);font-size:11.5px;font-weight:600;white-space:nowrap;transition:border-color 0.14s,color 0.14s}
 .gh-home-link:hover{border-color:var(--accent-border);color:var(--accent-ink)}
-.gh-spot{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:14px 18px;align-items:center;padding:14px 16px;border:var(--border-w) solid var(--accent-border);border-left:4px solid var(--accent);border-radius:var(--radius-card);background:var(--bg-surface);box-shadow:var(--shadow-card)}
+.gh-spot{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:10px 16px;align-items:start;padding:11px 14px;border:var(--border-w) solid var(--accent-border);border-left:4px solid var(--accent);border-radius:var(--radius-card);background:var(--bg-surface);box-shadow:var(--shadow-card)}
+.gh-spot-head{grid-column:1 / -1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .gh-spot-left{display:flex;flex-direction:column;gap:7px;min-width:0}
-.gh-spot-kicker{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.gh-spot-toggle{margin-left:auto;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--bg-subtle);color:var(--ink-2);font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.gh-spot-toggle:hover{border-color:var(--accent-border);color:var(--accent-ink)}
+.gh-spot-mini{display:none;align-items:center;gap:6px;flex-wrap:wrap}
+.gh-spot.is-collapsed{display:block;padding:7px 12px}
+.gh-spot.is-collapsed .gh-spot-sub,.gh-spot.is-collapsed .gh-spot-left,.gh-spot.is-collapsed .gh-spot-prompt{display:none}
+.gh-spot.is-collapsed .gh-spot-title{font-size:14px}
+.gh-spot.is-collapsed .gh-spot-mini{display:inline-flex}
 .gh-spot-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:var(--radius-sm);background:var(--accent);color:var(--bg-surface);font-size:11px;font-weight:700;letter-spacing:0.02em}
 .gh-spot-sub{font-size:11.5px;font-weight:600;color:var(--ink-3)}
 .gh-spot-title{font-family:var(--gh-m);font-size:18px;line-height:1.25;font-weight:800;color:var(--ink-1);margin:0}
@@ -1448,6 +1455,15 @@ ev.preventDefault();
 copyText(cp.getAttribute("data-gh-copy") || "", cp);
 return;
 }
+var spToggle = ev.target.closest ? ev.target.closest("[data-gh-spot-toggle]") : null;
+if (spToggle) {
+var spBox = document.getElementById ? document.getElementById("ghSpot") : null;
+if (spBox) {
+var nextCol = !spBox.classList.contains("is-collapsed");
+setSpotCollapsed(nextCol, true);
+}
+return;
+}
 var detailLink = ev.target.closest ? ev.target.closest('a[href*="/index.html"]') : null;
 if (detailLink) {
 saveReturn(typeof window.scrollY === "number" ? window.scrollY : 0);
@@ -1607,7 +1623,19 @@ if (tipTarget && ev.target === tipTarget) hideTip();
 window.addEventListener("scroll", hideTip, true);
 document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") hideTip(); });
 }
+function setSpotCollapsed(col, remember) {
+var box = document.getElementById ? document.getElementById("ghSpot") : null;
+if (!box) return;
+box.classList.toggle("is-collapsed", Boolean(col));
+var btn = document.getElementById ? document.getElementById("ghSpotToggle") : null;
+if (btn) {
+btn.setAttribute("aria-expanded", col ? "false" : "true");
+btn.textContent = col ? "展开简介 ▼" : "收起 ▲";
+}
+if (remember) { try { localStorage.setItem("paintskills_spot_collapsed", col ? "1" : "0"); } catch (e) {} }
+}
 applyTheme(readTheme(), false);
+try { if (localStorage.getItem("paintskills_spot_collapsed") === "1") setSpotCollapsed(true, false); } catch (e) {}
 var initHash = window.location && typeof window.location.hash === "string" ? window.location.hash : "";
 var savedRet = readSavedReturn();
 if (initHash) applyHashToState(initHash);
@@ -1687,35 +1715,41 @@ export function renderGalleryHome({ entries, title, themesCss, wire = null, pres
     const shHref = safeHref(spotlight.skillsShHref);
     const installCmd = str(spotlight.installCmd);
     const promptTxt = str(spotlight.promptText);
-    return `<section class="gh-spot" aria-label="关于 ${esc(str(spotlight.title))}">
-        <div class="gh-spot-left">
-          <div class="gh-spot-kicker">
-            ${str(spotlight.badge) ? `<span class="gh-spot-badge">${esc(str(spotlight.badge))}</span>` : ""}
-            ${str(spotlight.subtitle) ? `<span class="gh-spot-sub">${esc(str(spotlight.subtitle))}</span>` : ""}
-          </div>
-          <h2 class="gh-spot-title">${esc(str(spotlight.title))}</h2>
+    return `<section class="gh-spot" id="ghSpot" aria-label="关于 ${esc(str(spotlight.title))}">
+<div class="gh-spot-head">
+          ${str(spotlight.badge) ? `<span class="gh-spot-badge">${esc(str(spotlight.badge))}</span>` : ""}
+<h2 class="gh-spot-title">${esc(str(spotlight.title))}</h2>
+          ${str(spotlight.subtitle) ? `<span class="gh-spot-sub">${esc(str(spotlight.subtitle))}</span>` : ""}
+<div class="gh-spot-mini">
+            ${manualHref ? `<a class="gh-open" href="${esc(manualHref)}">说明书 ›</a>` : ""}
+            ${promptTxt ? `<button type="button" class="gh-spot-copy" data-gh-copy="${esc(promptTxt)}">复制 AI 安装 Prompt</button>` : ""}
+            ${ghHref ? `<a class="gh-open gh-open-ext" href="${esc(ghHref)}" target="_blank" rel="noopener noreferrer">GitHub ★</a>` : ""}
+</div>
+<button type="button" class="gh-spot-toggle" id="ghSpotToggle" data-gh-spot-toggle aria-expanded="true" aria-controls="ghSpot">收起 ▲</button>
+</div>
+<div class="gh-spot-left">
           ${str(spotlight.desc) ? `<p class="gh-spot-desc">${esc(str(spotlight.desc))}</p>` : ""}
-          <div class="gh-spot-actions">
+<div class="gh-spot-actions">
             ${manualHref ? `<a class="gh-open" href="${esc(manualHref)}">${esc(str(spotlight.manualLabel) || "查看交互说明书 ›")}</a>` : ""}
             ${installCmd ? `<button type="button" class="gh-copy-btn" data-gh-copy="${esc(installCmd)}" title="${esc(installCmd)}">复制 npx 安装命令</button>` : ""}
             ${ghHref ? `<a class="gh-open gh-open-ext" href="${esc(ghHref)}" target="_blank" rel="noopener noreferrer">${esc(str(spotlight.ghLabel) || "GitHub / 点 Star ★")}</a>` : ""}
             ${shHref ? `<a class="gh-open gh-open-ext" href="${esc(shHref)}" target="_blank" rel="noopener noreferrer">skills.sh ↗</a>` : ""}
-          </div>
-        </div>
+</div>
+</div>
         ${promptTxt ? `<div class="gh-spot-prompt">
-          <div class="gh-spot-phead">
-            <span>${esc(str(spotlight.promptLabel) || "复制给 AI 助手的一键安装 Prompt")}</span>
-            <button type="button" class="gh-spot-copy" data-gh-copy="${esc(promptTxt)}">复制 AI 安装 Prompt</button>
-          </div>
-          <pre class="gh-spot-pbox">${esc(promptTxt)}</pre>
-        </div>` : ""}
+<div class="gh-spot-phead">
+<span>${esc(str(spotlight.promptLabel) || "复制给 AI 助手的一键安装 Prompt")}</span>
+<button type="button" class="gh-spot-copy" data-gh-copy="${esc(promptTxt)}">复制 AI 安装 Prompt</button>
+</div>
+<pre class="gh-spot-pbox">${esc(promptTxt)}</pre>
+</div>` : ""}
       </section>`;
   })() : "";
 
   const sourcesStripHtml = sources.length ? `<div class="gh-sources-strip" role="group" aria-label="搜索与收录来源">
-          <span>搜索与收录来源（点击可筛选）：</span>
+<span>搜索与收录来源（点击可筛选）：</span>
           ${sources.map((s) => `<button type="button" class="gh-src-pill" data-gh-source="${esc(s.id)}" aria-pressed="false" title="${esc(pick(SOURCE_DESC, s.id))}">${esc(pick(SOURCE_SHORT, s.id) || s.label)}<span class="gh-n">${s.count}</span></button>`).join("")}
-        </div>` : "";
+</div>` : "";
 
   const pills = (attr, items, allLabel, cls = "gh-pill") =>
     [{ id: "all", label: allLabel, count: entries.length }, ...items]
@@ -1723,16 +1757,16 @@ export function renderGalleryHome({ entries, title, themesCss, wire = null, pres
       .join("");
 
   const domainsHtml = domList.length ? `<div class="gh-domain-bar" role="group" aria-label="按大领域筛选">
-          <button type="button" class="gh-domain-btn is-on" data-gh-domain="all" aria-pressed="true">全部领域<span class="gh-n">${entries.length}</span></button>
+<button type="button" class="gh-domain-btn is-on" data-gh-domain="all" aria-pressed="true">全部领域<span class="gh-n">${entries.length}</span></button>
           ${domList.map((d) => `<button type="button" class="gh-domain-btn${d.count === 0 ? " is-soon" : ""}" data-gh-domain="${esc(d.id)}" aria-pressed="false">${esc(d.label)}<span class="gh-n">${d.count > 0 ? d.count : "即将接入"}</span></button>`).join("")}
-        </div>
-        <p class="gh-domain-desc" id="ghDomainDesc" hidden></p>` : "";
+</div>
+<p class="gh-domain-desc" id="ghDomainDesc" hidden></p>` : "";
 
   const scList = (Array.isArray(scenarios) ? scenarios : []).filter((s) => s && str(s.id) && str(s.label));
   const scenariosHtml = scList.length ? `<div class="gh-scenarios" role="group" aria-label="按任务场景快速选型">
-          <span class="gh-sc-label">按任务快选：</span>
+<span class="gh-sc-label">按任务快选：</span>
           ${scList.map((s) => `<button type="button" class="gh-sc-btn" data-gh-scenario="${esc(s.id)}" data-sc-domain="${esc(str(s.domain) || "all")}" data-sc-cat="${esc(str(s.cat) || "all")}" data-sc-has="${esc(str(s.has) || "all")}" data-sc-q="${esc(str(s.q))}" aria-pressed="false"${str(s.desc) ? ` title="${esc(s.desc)}"` : ""}>${esc(s.label)}</button>`).join("")}
-        </div>` : "";
+</div>` : "";
 
   const catBtnHtml = (c) => {
     const desc = c.id === "all" ? "" : pick(CATEGORY_DESC, c.id);
@@ -1762,8 +1796,8 @@ export function renderGalleryHome({ entries, title, themesCss, wire = null, pres
   };
   const navHtml = hasNav ? `<aside class="gh-side" id="ghNav" aria-label="${domList.length ? "细分分类" : "领域分类"}">
       <div class="gh-side-in">
-        <div class="gh-side-head">${domList.length ? "细分分类" : "领域分类"}</div>
-        <nav class="gh-nav" aria-label="按分类筛选">${renderNavBody()}</nav>
+<div class="gh-side-head">${domList.length ? "细分分类" : "领域分类"}</div>
+<nav class="gh-nav" aria-label="按分类筛选">${renderNavBody()}</nav>
       </div>
     </aside>` : "";
 
@@ -1794,8 +1828,8 @@ export function renderGalleryHome({ entries, title, themesCss, wire = null, pres
 
   const themeButtons = THEMES.map((id) => `<button type="button" class="gh-theme" data-gh-theme="${id}" aria-pressed="${id === "paper"}"><span class="gh-dot" style="background:${THEME_DOT[id]}"></span>${THEME_NAME[id]}</button>`).join("");
   const featuredHtml = featured.length ? `<section class="gh-featured" aria-labelledby="ghFeatTitle">
-        <h2 class="gh-sec" id="ghFeatTitle"><span class="gh-sec-no" aria-hidden="true">01</span>精选推荐</h2>
-        <div class="gh-feat-grid" data-n="${featured.length}">${featured.map(({ entry, art }) => featuredCardHtml(entry, art)).join("")}</div>
+<h2 class="gh-sec" id="ghFeatTitle"><span class="gh-sec-no" aria-hidden="true">01</span>精选推荐</h2>
+<div class="gh-feat-grid" data-n="${featured.length}">${featured.map(({ entry, art }) => featuredCardHtml(entry, art)).join("")}</div>
       </section>` : "";
   const stat = (lbl, value) => `<div class="gh-stat"><dt>${lbl}</dt><dd>${value}</dd></div>`;
 

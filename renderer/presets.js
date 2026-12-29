@@ -1,91 +1,76 @@
 /* ==========================================================================
-   PaintSkills Presets — the template gallery module (W2 · T2.3)
-   --------------------------------------------------------------------------
-   Three visual cards (colour themes, layout templates, a sub-skill matrix), a
-   detail-page tab that shrinks to a featured selection once the catalogue
-   outgrows the page, and a standalone gallery that searches and filters the
-   full list.
-
-   Classic script (no ES module) so a page opens from file://. Registers
-     window.PaintPresets = { mount, mountStandalone, mountThemes, ...pure helpers }
-   mount / mountStandalone own host.innerHTML and never touch DOM outside it; the
-   standalone page's theme switcher is the one exception — it fills the container
-   the shell hands over. ctx = { ir, navigate }.
-   ========================================================================== */
+PaintSkills Presets — the template gallery module (W2 · T2.3)
+--------------------------------------------------------------------------
+Three visual cards (colour themes, layout templates, a sub-skill matrix), a
+detail-page tab that shrinks to a featured selection once the catalogue
+outgrows the page, and a standalone gallery that searches and filters the
+full list.
+Classic script (no ES module) so a page opens from file://. Registers
+window.PaintPresets = { mount, mountStandalone, mountThemes, ...pure helpers }
+mount / mountStandalone own host.innerHTML and never touch DOM outside it; the
+standalone page's theme switcher is the one exception — it fills the container
+the shell hands over. ctx = { ir, navigate }.
+========================================================================== */
 (function () {
-  "use strict";
-
-  var KINDS = ["theme_swatches", "layout_wireframe", "subskill_matrix"];
-  var WIREFRAMES = ["split_hero", "editorial_grid", "poster_center", "cards_3col", "timeline", "matrix"];
-  var WIREFRAME_LABEL = {
-    split_hero: "左文右图分栏",
-    editorial_grid: "杂志式多栏网格",
-    poster_center: "居中海报",
-    cards_3col: "三栏卡片",
-    timeline: "时间轴",
-    matrix: "矩阵",
-  };
-  // Same shape as the schema's hexColor: what may reach an inline style must match it.
-  var HEX = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
-  // A plain length: a number with an optional px / rem / em unit. Nothing else reaches a style.
-  var LENGTH = /^(\d*\.?\d+)(px|rem|em)?$/;
-  var TOKEN_KEYS = ["bg", "surface", "ink", "muted", "accent", "border"];
-  var OTHER = "其他";
-  var DEFAULT_THRESHOLD = 12;
-  var FEATURED_MAX = 8;
-  var STANDALONE_HREF = "./templates.html";
-  var THEME_KEY = "paintskills_theme";
-  var THEMES = [["paper", "暖纸期刊"], ["archify", "深空夜航"], ["blueprint", "工程蓝图"], ["swiss", "瑞士极简"]];
-  var COPY_DONE_MS = 2000;
-
-  var SAMPLE_TITLE = "版式标题 Heading";
-  var SAMPLE_LINE_1 = "正文第一行：预览正文字色与行距。";
-  var SAMPLE_LINE_2 = "正文第二行：次级文字用弱化色。";
-
-  // Fixed glyphs (currentColor, numeric attributes only — nothing from the data can enter them).
-  var ICON_SEARCH =
-    '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
-    '<circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.6"></circle>' +
-    '<path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>';
-  var ICON_ALONE =
-    '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">' +
-    '<rect x="1" y="1" width="8" height="8" rx="1.5" fill="currentColor"></rect></svg>';
-  var ICON_CHAIN =
-    '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">' +
-    '<circle cx="3.2" cy="6.8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.4"></circle>' +
-    '<circle cx="6.8" cy="3.2" r="2.2" fill="none" stroke="currentColor" stroke-width="1.4"></circle></svg>';
-
-  // ---- small helpers -------------------------------------------------------
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"]/g, function (ch) {
-      return ch === "&" ? "&amp;" : ch === "<" ? "&lt;" : ch === ">" ? "&gt;" : "&quot;";
-    });
-  }
-  function text(v) {
-    return v == null ? "" : typeof v === "string" ? v : String(v);
-  }
-  function list(v) {
-    return Array.isArray(v) ? v.filter(function (x) { return x != null; }) : [];
-  }
-  function strList(v) {
-    return list(v).map(text).filter(function (s) { return s.trim(); });
-  }
-  function norm(s) {
-    return text(s).replace(/\s+/g, " ").trim();
-  }
-  function uniq(arr) {
-    var out = [];
-    arr.forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); });
-    return out;
-  }
-  // Second lock in front of every href that comes from the data (G6 is the first). Browsers ignore
-  // tabs and newlines inside URLs, and read "\" as "/". Refused outright rather than cleaned
-  // ("fail closed"): a control character; anything that starts with a slash or a backslash —
-  // "\/\/host", "/\/host" and "\\host" all become "//host", a foreign host (a root-relative path
-  // than the link schemes. Same rules as case-stage.js, plus one: a quote, an angle bracket or a
-  // backtick never occurs in a real address — such a string is data that wandered into an href.
-  var URL_CTRL = /[\u0000-\u001f\u007f]/;
-  var URL_JUNK = /["<>`]/;
+"use strict";
+var KINDS = ["theme_swatches", "layout_wireframe", "subskill_matrix"];
+var WIREFRAMES = ["split_hero", "editorial_grid", "poster_center", "cards_3col", "timeline", "matrix"];
+var WIREFRAME_LABEL = {
+split_hero: "左文右图分栏",
+editorial_grid: "杂志式多栏网格",
+poster_center: "居中海报",
+cards_3col: "三栏卡片",
+timeline: "时间轴",
+matrix: "矩阵",
+};
+var HEX = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+var LENGTH = /^(\d*\.?\d+)(px|rem|em)?$/;
+var TOKEN_KEYS = ["bg", "surface", "ink", "muted", "accent", "border"];
+var OTHER = "其他";
+var DEFAULT_THRESHOLD = 12;
+var FEATURED_MAX = 8;
+var STANDALONE_HREF = "./templates.html";
+var THEME_KEY = "paintskills_theme";
+var THEMES = [["paper", "暖纸期刊"], ["archify", "深空夜航"], ["blueprint", "工程蓝图"], ["swiss", "瑞士极简"]];
+var COPY_DONE_MS = 2000;
+var SAMPLE_TITLE = "版式标题 Heading";
+var SAMPLE_LINE_1 = "正文第一行：预览正文字色与行距。";
+var SAMPLE_LINE_2 = "正文第二行：次级文字用弱化色。";
+var ICON_SEARCH =
+'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+'<circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.6"></circle>' +
+'<path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>';
+var ICON_ALONE =
+'<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">' +
+'<rect x="1" y="1" width="8" height="8" rx="1.5" fill="currentColor"></rect></svg>';
+var ICON_CHAIN =
+'<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">' +
+'<circle cx="3.2" cy="6.8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.4"></circle>' +
+'<circle cx="6.8" cy="3.2" r="2.2" fill="none" stroke="currentColor" stroke-width="1.4"></circle></svg>';
+function esc(s) {
+return String(s == null ? "" : s).replace(/[&<>"]/g, function (ch) {
+return ch === "&" ? "&amp;" : ch === "<" ? "&lt;" : ch === ">" ? "&gt;" : "&quot;";
+});
+}
+function text(v) {
+return v == null ? "" : typeof v === "string" ? v : String(v);
+}
+function list(v) {
+return Array.isArray(v) ? v.filter(function (x) { return x != null; }) : [];
+}
+function strList(v) {
+return list(v).map(text).filter(function (s) { return s.trim(); });
+}
+function norm(s) {
+return text(s).replace(/\s+/g, " ").trim();
+}
+function uniq(arr) {
+var out = [];
+arr.forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); });
+return out;
+}
+var URL_CTRL = /[\u0000-\u001f\u007f]/;
+var URL_JUNK = /["<>`]/;
   function safeUrl(u) {
     var s = text(u).trim();
     var c0 = s.charAt(0);
@@ -805,3 +790,4 @@
     setTheme: setTheme,
   };
 })();
+
