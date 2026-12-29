@@ -444,6 +444,13 @@ body.gh{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
 .gh-spot-copy:hover{opacity:0.9}
 .gh-spot-copy.is-done{background:var(--ok,var(--ink-1));border-color:var(--ok,var(--ink-1))}
 .gh-sources-strip{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:2px;font-size:11.5px;color:var(--ink-3)}
+.gh-quick{padding:7px 11px;border:var(--border-w) solid var(--border);border-radius:var(--radius-sm);background:var(--bg-surface)}
+.gh-quick-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.gh-quick-title{font-size:11.5px;font-weight:700;color:var(--ink-2);white-space:nowrap}
+.gh-quick-summary{font-size:11.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gh-quick-summary.is-active{color:var(--accent-ink);font-weight:600}
+.gh-quick-body{display:flex;flex-direction:column;gap:7px;margin-top:7px;padding-top:7px;border-top:1px dashed var(--border)}
+.gh-quick.is-collapsed .gh-quick-body{display:none}
 .gh-src-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-surface);color:var(--ink-2);font-size:11.5px;font-weight:600;cursor:pointer;transition:border-color 0.14s,color 0.14s,background-color 0.14s}
 .gh-src-pill:hover{border-color:var(--accent-border);color:var(--accent-ink)}
 .gh-src-pill.is-on{background:var(--ink-1);border-color:var(--ink-1);color:var(--bg-surface)}
@@ -1313,6 +1320,20 @@ var descTxt = state.domain === "all" ? "" : label(L.domainDesc || {}, state.doma
 descEl.textContent = descTxt;
 descEl.hidden = !descTxt;
 }
+var qStatus = document.getElementById("ghQuickStatus");
+if (qStatus) {
+var actParts = [];
+if (state.scenario) {
+var scBtn = document.querySelector ? document.querySelector('[data-gh-scenario="' + state.scenario + '"]') : null;
+if (scBtn) actParts.push("任务「" + text(scBtn.textContent) + "」");
+}
+if (state.source !== "all") {
+actParts.push("来源「" + (label(L.sourceShort || {}, state.source) || state.source) + "」");
+}
+var baseSummary = qStatus.getAttribute("data-base-summary") || "";
+qStatus.textContent = actParts.length ? "当前已选：" + actParts.join(" · ") : baseSummary;
+qStatus.classList.toggle("is-active", actParts.length > 0);
+}
 var catBtns = document.querySelectorAll("[data-gh-cat]");
 if (catBtns.length && document.querySelectorAll("[data-gh-domain]").length) {
 var domItems = state.domain === "all" ? ENTRIES : ENTRIES.filter(function (e) { return text(e.domain) === state.domain; });
@@ -1461,6 +1482,14 @@ var spBox = document.getElementById ? document.getElementById("ghSpot") : null;
 if (spBox) {
 var nextCol = !spBox.classList.contains("is-collapsed");
 setSpotCollapsed(nextCol, true);
+}
+return;
+}
+var qToggle = ev.target.closest ? ev.target.closest("[data-gh-quick-toggle]") : null;
+if (qToggle) {
+var qBox = document.getElementById ? document.getElementById("ghQuick") : null;
+if (qBox) {
+setQuickCollapsed(!qBox.classList.contains("is-collapsed"), true);
 }
 return;
 }
@@ -1634,8 +1663,20 @@ btn.textContent = col ? "展开简介 ▼" : "收起 ▲";
 }
 if (remember) { try { localStorage.setItem("paintskills_spot_collapsed", col ? "1" : "0"); } catch (e) {} }
 }
+function setQuickCollapsed(col, remember) {
+var box = document.getElementById ? document.getElementById("ghQuick") : null;
+if (!box) return;
+box.classList.toggle("is-collapsed", Boolean(col));
+var btn = document.getElementById ? document.getElementById("ghQuickToggle") : null;
+if (btn) {
+btn.setAttribute("aria-expanded", col ? "false" : "true");
+btn.textContent = col ? "展开快捷筛选 ▼" : "收起 ▲";
+}
+if (remember) { try { localStorage.setItem("paintskills_quick_collapsed", col ? "1" : "0"); } catch (e) {} }
+}
 applyTheme(readTheme(), false);
 try { if (localStorage.getItem("paintskills_spot_collapsed") === "1") setSpotCollapsed(true, false); } catch (e) {}
+try { if (localStorage.getItem("paintskills_quick_collapsed") === "1") setQuickCollapsed(true, false); } catch (e) {}
 var initHash = window.location && typeof window.location.hash === "string" ? window.location.hash : "";
 var savedRet = readSavedReturn();
 if (initHash) applyHashToState(initHash);
@@ -1767,6 +1808,19 @@ export function renderGalleryHome({ entries, title, themesCss, wire = null, pres
 <span class="gh-sc-label">按任务快选：</span>
           ${scList.map((s) => `<button type="button" class="gh-sc-btn" data-gh-scenario="${esc(s.id)}" data-sc-domain="${esc(str(s.domain) || "all")}" data-sc-cat="${esc(str(s.cat) || "all")}" data-sc-has="${esc(str(s.has) || "all")}" data-sc-q="${esc(str(s.q))}" aria-pressed="false"${str(s.desc) ? ` title="${esc(s.desc)}"` : ""}>${esc(s.label)}</button>`).join("")}
 </div>` : "";
+  const quickMetaParts = [
+    ...(scList.length ? [`${scList.length} 项任务快选`] : []),
+    ...(sources.length ? [`${sources.length} 个搜索来源`] : []),
+  ];
+  const quickSummary = quickMetaParts.join(" · ");
+  const quickHtml = (scenariosHtml || sourcesStripHtml) ? `<div class="gh-quick" id="ghQuick">
+<div class="gh-quick-head">
+<span class="gh-quick-title">快捷筛选</span>
+<span class="gh-quick-summary" id="ghQuickStatus" data-base-summary="${esc(quickSummary)}">${esc(quickSummary)}</span>
+<button type="button" class="gh-spot-toggle" id="ghQuickToggle" data-gh-quick-toggle aria-expanded="true" aria-controls="ghQuickBody">收起 ▲</button>
+</div>
+<div class="gh-quick-body" id="ghQuickBody">${scenariosHtml}${sourcesStripHtml}</div>
+</div>` : "";
 
   const catBtnHtml = (c) => {
     const desc = c.id === "all" ? "" : pick(CATEGORY_DESC, c.id);
@@ -1876,8 +1930,7 @@ ${stat("收录技能", stats.total)}${hasMix ? stat("交互说明书", manualCou
 </div>
 ${spotlightHtml}
 ${domainsHtml}
-${scenariosHtml}
-${sourcesStripHtml}
+${quickHtml}
 </section>
 ${featuredHtml}
 <section class="gh-index" aria-label="全部技能">

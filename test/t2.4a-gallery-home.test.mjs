@@ -690,6 +690,14 @@ test("spotlight banner, source filtering, and shared monorepo star label work cl
   assert.equal(p.byId.ghSpotToggle.textContent, "展开简介 ▼");
   p.click(p.byId.ghSpotToggle);
   assert.equal(p.byId.ghSpot.classList.contains("is-collapsed"), false, "clicking again expands spotlight");
+  p.byId.ghQuick = p.el({ id: "ghQuick" });
+  p.byId.ghQuickToggle = p.el({ id: "ghQuickToggle", attrs: { "data-gh-quick-toggle": "" } });
+  p.click(p.byId.ghQuickToggle);
+  assert.equal(p.byId.ghQuick.classList.contains("is-collapsed"), true, "clicking quick toggle collapses quick filters");
+  assert.equal(p.store.paintskills_quick_collapsed, "1", "quick collapsed state persists to localStorage");
+  assert.equal(p.byId.ghQuickToggle.textContent, "展开快捷筛选 ▼");
+  p.click(p.byId.ghQuickToggle);
+  assert.equal(p.byId.ghQuick.classList.contains("is-collapsed"), false, "clicking again expands quick filters");
   assert.ok(p.list.innerHTML.includes("合集仓 ★ 12k"), "multi-skill repo shows clear 合集仓 ★ badge");
   assert.ok(p.list.innerHTML.includes("★ 1.5k"), "single-skill repo shows plain ★ badge");
   assert.ok(p.list.innerHTML.includes("来源：skills.sh + 官方旗舰仓"), "row displays human-readable discovery sources");
