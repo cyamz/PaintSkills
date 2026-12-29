@@ -421,12 +421,23 @@
       return a && VIEWPORTS[a.default_viewport] ? a.default_viewport : "desktop";
     }
 
+    function mvVisibleIds(item) {
+      if (!S.tag || !item || !Array.isArray(item.ids)) return item ? item.ids : [];
+      var hits = item.ids.filter(function (i) { return strList(S.cases[i].tags).indexOf(S.tag) >= 0; });
+      return hits.length ? hits : item.ids;
+    }
+
     // ---- stage pieces ----
     function stageHead(c, item) {
       var group = item.ids.length > 1;
-      var tags = strList(c.tags).map(function (t) { return '<span class="cs-tag">' + esc(t) + "</span>"; }).join("");
+      var shown = group ? mvVisibleIds(item).length : 1;
+      var tags = group ? "" : strList(c.tags).map(function (t) { return '<span class="cs-tag">' + esc(t) + "</span>"; }).join("");
       var preset = group ? "" : presetName(c.preset_used);
-      var title = group ? "同一个需求的 " + item.ids.length + " 个版本" : c.title;
+      var title = group
+        ? (S.tag && shown < item.ids.length
+            ? "已按「" + S.tag + "」筛出 " + shown + " / " + item.ids.length + " 个版本"
+            : "同一个需求的 " + item.ids.length + " 个版本")
+        : c.title;
       return '<header class="cs-stage-head">' +
         '<div class="cs-stage-title"><span class="cs-kind">' + esc(KIND_LABEL[c.kind] || "案例") + "</span><h3>" + esc(title) + "</h3>" +
           (preset ? '<span class="cs-tag is-preset">' + esc(preset) + "</span>" : "") + tags + "</div>" +
@@ -752,11 +763,12 @@
       return '<div class="cs-empty">没有可预览的成品</div>';
     }
     function multiVariantBlock(c, item) {
-      var vs = item.ids.map(function (i) { return S.cases[i]; });
+      var ids = mvVisibleIds(item);
+      var vs = ids.map(function (i) { return S.cases[i]; });
       var cls = vs.length === 1 ? " is-1" : vs.length === 2 ? " is-2" : "";
       return '<div class="cs-mv' + cls + '">' + vs.map(function (v, i) {
         var preset = presetName(v.preset_used);
-        return '<div class="cs-mv-card" role="button" tabindex="0" data-cs-act="mv" data-cs-val="' + item.ids[i] + '" aria-label="放大查看：' + esc(v.title) + '">' +
+        return '<div class="cs-mv-card" role="button" tabindex="0" data-cs-act="mv" data-cs-val="' + ids[i] + '" aria-label="放大查看：' + esc(v.title) + '">' +
           '<span class="cs-mv-view" data-cs-mv-view>' + miniPreview(v.artifact) + "</span>" +
           '<span class="cs-mv-head">' + (preset ? '<span class="cs-mv-preset">' + esc(preset) + "</span>" : "") +
             strList(v.tags).map(function (t) { return '<span class="cs-tag">' + esc(t) + "</span>"; }).join("") + "</span>" +
@@ -943,14 +955,23 @@
     }
     function syncBar() {
       var allTags = uniq([].concat.apply([], S.cases.map(function (x) { return strList(x.tags); })));
+      // Only offer tags that actually partition the cases; a universal tag present on every case is a no-op button.
+      var filterTags = allTags.filter(function (t) {
+        var n = S.cases.filter(function (x) { return strList(x.tags).indexOf(t) >= 0; }).length;
+        return n > 0 && n < S.cases.length;
+      });
+      if (S.tag && filterTags.indexOf(S.tag) < 0) S.tag = "";
       var multi = S.cases.length > 1;
       var vis = visibleNav();
-      navRow.hidden = !multi;
-      tagsEl.hidden = !multi || allTags.length < 2;
-      tagsEl.innerHTML = tagsEl.hidden ? "" :
+      var showTags = multi && filterTags.length >= 2;
+      var showNav = S.nav.length > 1;
+      navRow.hidden = !showTags && !showNav;
+      tagsEl.hidden = !showTags;
+      navEl.hidden = !showNav;
+      tagsEl.innerHTML = !showTags ? "" :
         '<button class="cs-pill' + (S.tag ? "" : " is-on") + '" data-cs-act="tag" data-cs-val="">全部</button>' +
-        allTags.map(function (t) { return '<button class="cs-pill' + (S.tag === t ? " is-on" : "") + '" data-cs-act="tag" data-cs-val="' + esc(t) + '"><span>' + esc(t) + "</span></button>"; }).join("");
-      navEl.innerHTML = !multi ? "" : vis.map(function (i) {
+        filterTags.map(function (t) { return '<button class="cs-pill' + (S.tag === t ? " is-on" : "") + '" data-cs-act="tag" data-cs-val="' + esc(t) + '"><span>' + esc(t) + "</span></button>"; }).join("");
+      navEl.innerHTML = !showNav ? "" : vis.map(function (i) {
         var n = S.nav[i].ids.length;
         return '<button class="cs-pill' + (i === S.navIndex ? " is-on" : "") + '" data-cs-act="nav" data-cs-val="' + i + '"><span>' + esc(navTitle(S.nav[i])) + "</span>" +
           (n > 1 ? '<span class="cs-pill-num">' + n + "</span>" : "") + "</button>";
@@ -1305,7 +1326,9 @@
         case "tag": {
           S.tag = val || "";
           var vis = visibleNav();
+          var curItem = S.nav[S.navIndex];
           if (vis.indexOf(S.navIndex) < 0) { S.navIndex = vis.length ? vis[0] : 0; resetCaseState(cur()); renderStage(); }
+          else if (curItem && curItem.ids.length > 1) { renderStage(); }
           else syncBar();
           break;
         }

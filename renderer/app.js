@@ -1053,7 +1053,7 @@
       const delta = toggleTokenDelta(t);
       if (!envState[t.id]) {
         savedTok += Math.max(0, delta);
-        const note = norm(t.capability_note) || norm(allNodes.find((n) => n.requires_env === t.id)?.disabled_sublabel) || `关闭「${t.label}」`;
+        const note = norm(t.capability_note) || norm(allNodes.find((n) => n.requires_env === t.id)?.disabled_sublabel) || norm(t.hint) || `关闭「${t.label}」`;
         degraded.push(note);
       }
     }
@@ -1089,6 +1089,10 @@
         const id = btn.dataset.envToggle;
         envState[id] = !envState[id];
         state.stepIdx = 0;
+        const tObj = toggles.find((x) => x.id === id);
+        if (tObj) {
+          showToast(envState[id] ? `已开启：${tObj.label}` : `已关闭：${tObj.label}${tObj.hint ? `（${tObj.hint}）` : ""}`);
+        }
         renderFlowStudio();
       });
     });
@@ -1100,7 +1104,15 @@
     host.innerHTML = (IR.flow?.scenarios || [])
       .map((s) => {
         const isVio = s.outcome === "violation";
-        return `<button class="sc-pill ${isVio ? "sc-pill-violation" : ""} ${s.id === state.scenarioId ? "active" : ""}" data-sc="${esc(s.id)}" title="${isVio ? "红线违规拦截与 Mutant 反例推演" : "这是示例剧本，不是真实执行记录"}">${esc(s.title)} <span class="sc-pill-note">${isVio ? "⚡ 踩红线" : "示例"}</span></button>`;
+        const isMiss = s.outcome === "miss";
+        const cls = isVio ? "sc-pill-violation" : isMiss ? "sc-pill-miss" : "";
+        const note = isVio ? "⚡ 踩红线" : isMiss ? "婉拒" : "示例";
+        const tip = isVio
+          ? "红线违规拦截与 Mutant 反例推演（示例剧本）"
+          : isMiss
+            ? "超范围婉拒示例剧本，不是真实执行记录"
+            : "正常命中示例剧本，不是真实执行记录";
+        return `<button class="sc-pill ${cls} ${s.id === state.scenarioId ? "active" : ""}" data-sc="${esc(s.id)}" title="${tip}">${esc(s.title)} <span class="sc-pill-note">${note}</span></button>`;
       })
       .join("");
     host.querySelectorAll(".sc-pill").forEach((b) => {

@@ -302,3 +302,11 @@ test("Fixture is a v1.1 pair: every case kind present, built page inlines the mo
     await rm(tmp, { recursive: true, force: true });
   }
 });
+
+test("multi_variant tag filtering re-renders variant cards, omits universal no-op tags, and app.js badges miss scenarios as 婉拒", async () => {
+  const cs = await source();
+  assert.ok(cs.includes("function mvVisibleIds(") && cs.includes("curItem.ids.length > 1"), "multi_variant filters cards on tag click");
+  assert.ok(cs.includes("n > 0 && n < S.cases.length"), "universal tags present on every case are not emitted as no-op filter pills");
+  const appSrc = await readFile(join(RENDERER_DIR, "app.js"), "utf-8");
+  assert.ok(appSrc.includes('const isMiss = s.outcome === "miss"') && appSrc.includes('isMiss ? "婉拒" : "示例"'), "miss scenario pills badge as 婉拒 instead of 示例");
+});

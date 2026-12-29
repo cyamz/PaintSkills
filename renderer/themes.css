@@ -1007,6 +1007,10 @@ html.is-embed .workspace { max-width: none; padding: 14px 18px 28px; }
 html.is-embed .page-foot { max-width: none; padding: 0 18px 20px; }
 .sc-pill-violation { border-color: var(--danger); color: var(--danger-ink); }
 .sc-pill-violation.active { background: var(--danger); border-color: var(--danger); color: #fff; }
+.sc-pill-miss { border-color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, var(--border)); }
+.sc-pill-miss .sc-pill-note { color: var(--danger-ink); border-color: var(--danger); background: var(--danger-soft); }
+.sc-pill-miss.active { background: var(--danger); border-color: var(--danger); color: #fff; }
+.sc-pill-miss.active .sc-pill-note { background: var(--bg-surface); border-color: var(--bg-surface); color: var(--danger-ink); }
 .vio-box { border-radius: var(--radius-sm); padding: 11px 12px; font-size: 12px; line-height: 1.55; display: flex; flex-direction: column; gap: 7px; }
 .vio-guard { background: var(--danger-soft); border: 1px solid var(--danger); }
 .vio-mutant { background: var(--warn-soft, var(--bg-subtle)); border: 1px dashed var(--danger); }
