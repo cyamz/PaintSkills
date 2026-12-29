@@ -1672,11 +1672,19 @@
     strList(m.tags).forEach((t) => badges.push(`<span class="tag">${esc(t)}</span>`));
     strList(m.labels).forEach((t) => badges.push(`<span class="tag">${esc(t)}</span>`));
 
+    const b = DATA.buildMeta || {};
+    const skillDate = norm(b.skillUpdatedAt || m.updated_at || m.snapshot_date);
+    const galleryDate = norm(b.galleryUpdatedAt);
+    const dateBits = [];
+    if (skillDate) dateBits.push(`最近更新 ${skillDate}`);
+    if (galleryDate) dateBits.push(`画廊更新 ${galleryDate}`);
+    const datesHtml = dateBits.length ? `<span class="source-dates">${esc(dateBits.join(" · "))}</span>` : "";
+
     host.hidden = false;
     host.innerHTML = `
       <div class="source-main">
         ${install ? `<div class="install-line"><span class="install-code">${esc(install)}</span><button class="btn" data-copy="${esc(install)}">复制安装命令</button></div>` : ""}
-        <div class="source-links">${links.join("")}</div>
+        <div class="source-links">${links.join("")}${datesHtml}</div>
       </div>
       <div class="source-badges">
         ${badges.join("")}
@@ -2514,7 +2522,10 @@
     const THEME_NAMES = { paper: "暖纸期刊", archify: "深空夜航", blueprint: "工程蓝图", swiss: "瑞士极简" };
     bits.push(`由 PaintSkills 生成 · ${pick(THEME_NAMES, b.theme) || text(b.theme)} 主题`);
     if (m.source) bits.push("数据来自技能目录");
-    if (m.snapshot_date) bits.push(`内容更新于 ${m.snapshot_date}`);
+    const skillDate = norm(b.skillUpdatedAt || m.updated_at || m.snapshot_date);
+    const galleryDate = norm(b.galleryUpdatedAt);
+    if (skillDate) bits.push(galleryDate ? `技能更新 ${skillDate}` : `内容更新于 ${skillDate}`);
+    if (galleryDate) bits.push(`画廊更新 ${galleryDate}`);
     document.getElementById("pageFoot").innerHTML = bits.map((x) => `<span>${esc(x)}</span>`).join("");
   }
 

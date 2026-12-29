@@ -441,6 +441,8 @@ export async function buildSkillHtml({
   // Optional shared gallery runtime: { cssHref, jsHref }. When null (default), CSS/JS stay
   // 100% inline for standalone offline single-file HTML.
   sharedRuntime = null,
+  skillUpdatedAt = null,
+  galleryUpdatedAt = null,
 }) {
   const ir = irObject ? structuredClone(irObject) : JSON.parse(await readFile(irPath, "utf-8"));
   const rawSnippets = snippetsPath ? JSON.parse(await readFile(snippetsPath, "utf-8")) : {};
@@ -498,6 +500,8 @@ export async function buildSkillHtml({
       ...(explicitEvidenceTier ? { evidenceTier: explicitEvidenceTier } : {}),
       ...(explicitProfile ? { profile: explicitProfile } : {}),
       ...(homeLabel ? { homeLabel } : {}),
+      ...(skillUpdatedAt ? { skillUpdatedAt } : {}),
+      ...(galleryUpdatedAt ? { galleryUpdatedAt } : {}),
     },
   };
 

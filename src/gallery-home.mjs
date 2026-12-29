@@ -668,6 +668,7 @@ a.gh-chip:hover{border-color:var(--accent);color:var(--accent-ink)}
 .gh-wb-cap{padding:8px 12px;border-top:1px solid var(--border);background:var(--bg-surface);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--ink-2)}
 .gh-wb-cap-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .gh-wb-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gh-wb-dates{font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums;margin-left:auto;white-space:nowrap}
 .gh-wb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .gh-wb-card{padding:13px 15px;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--bg-subtle);display:flex;flex-direction:column;gap:8px;min-width:0}
 .gh-wb-card.is-full{grid-column:1 / -1}
@@ -1064,12 +1065,18 @@ var tagItems = presets.length ? presets : tags;
 var tagsCard = tagItems.length ? '<div class="gh-wb-card is-full"><h3>' + (presets.length ? "内置风格 / 模板预设（共 " + num(cur.presetCount) + " 项）" : "能力标签") + '</h3><div class="gh-wb-tags">' +
 tagItems.map(function (tg) { return '<span class="gh-wb-tag">' + esc(tg) + "</span>"; }).join("") + "</div></div>" : "";
 var skillsShUrl = extUrl(cur.url) && extUrl(cur.url).indexOf("skills.sh") >= 0 ? extUrl(cur.url) : "";
+var skillDate = text(cur.updatedAt || cur.snapshotDate);
+var galDate = text(L.galleryUpdatedAt);
+var dateBits = [];
+if (skillDate) dateBits.push("最近更新 " + skillDate);
+if (galDate) dateBits.push("画廊更新 " + galDate);
 var actionsHtml = '<div class="gh-wb-actions">' +
 (manual ? '<a class="gh-open" href="' + esc(d) + '">打开完整交互说明书 ›</a><a class="gh-btn" href="' + esc(detail(cur, "#tab=flow")) + '">怎么运转流程图</a><a class="gh-btn" href="' + esc(detail(cur, "#tab=rules")) + '">规则红线 (' + num(cur.rules) + ")</a>" : "") +
 (num(cur.presetCount) > 0 && manual ? '<a class="gh-btn" href="' + esc(templates(cur)) + '">模板图鉴 (' + num(cur.presetCount) + ")</a>" : "") +
 copyBtnHtml(cur) +
 (out ? '<a class="gh-open gh-open-ext" href="' + esc(out) + '" target="_blank" rel="noopener noreferrer">' + (extUrl(cur.gh) ? "GitHub 仓库 ↗" : "官方主页 ↗") + "</a>" : "") +
 (skillsShUrl && skillsShUrl !== out ? '<a class="gh-open gh-open-ext" href="' + esc(skillsShUrl) + '" target="_blank" rel="noopener noreferrer">skills.sh ↗</a>' : "") +
+(dateBits.length ? '<span class="gh-wb-dates">' + esc(dateBits.join(" · ")) + "</span>" : "") +
 "</div>";
 return '<div class="gh-wb-nav"><span class="gh-wb-pos">第 ' + (idx + 1) + " / " + items.length + " 项 · " + esc(posCat) + '</span>' +
 '<div class="gh-wb-steps"><button type="button" class="gh-btn" data-gh-select="' + esc(prevId) + '"' + (prevId ? "" : " disabled") + '>← 上一项</button>' +
@@ -1713,8 +1720,9 @@ if (activeBtn) scrollRailToActive(rail, activeBtn, true);
  * @param {object[]} [args.domains]       top-level domain tabs (e.g. design, video)
  * @param {boolean} [args.showFeatured=false] opt-in featured card strip (disabled by default)
  */
-export function renderGalleryHome({ entries, title, themesCss, wire = null, presetsById = Object.create(null), domains = [], categoryGroups = [], showFeatured = false, defaultView = "list", scenarios = [], spotlight = null }) {
+export function renderGalleryHome({ entries, title, themesCss, wire = null, presetsById = Object.create(null), domains = [], categoryGroups = [], showFeatured = false, defaultView = "list", scenarios = [], spotlight = null, galleryUpdatedAt = null }) {
   const safeView = ["workbench", "list", "cards", "table"].includes(defaultView) ? defaultView : "list";
+  const galDateStr = str(galleryUpdatedAt);
   const safeEntries = JSON.stringify(entries).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
   const t = esc(title);
   const domList = (Array.isArray(domains) && domains.length > 0) || entries.some((e) => str(e?.domain))
@@ -1999,7 +2007,7 @@ ${hasFilterRow2 ? `<div class="gh-controls-row">
 </div>
 <footer class="gh-foot">
 <span>${t} · 画廊首页</span>
-<span>由 PaintSkills 生成</span>
+<span>由 PaintSkills 生成${galDateStr ? ` · 画廊更新于 ${esc(galDateStr)}` : ""}</span>
 <span>条目数据见 gallery-index.json</span>
 </footer>
 <div class="gh-modal" id="ghModal" role="dialog" aria-modal="true" hidden>
@@ -2017,6 +2025,7 @@ topo: TOPOLOGY_LABEL, topoShort: TOPOLOGY_SHORT, topoDesc: TOPOLOGY_DESC,
 setup: SETUP_LABEL, setupDesc: SETUP_DESC, token: TOKEN_LABEL,
 rigor: RIGOR_LABEL, setupRank: SETUP_RANK, sort: SORT_LABEL,
 source: SOURCE_LABEL, sourceShort: SOURCE_SHORT, sourceDesc: SOURCE_DESC,
+galleryUpdatedAt: galDateStr,
 rank: TOKEN_RANK, themes: THEMES, themeKey: THEME_KEY,
 })};
 ${SCRIPT}

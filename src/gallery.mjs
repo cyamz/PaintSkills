@@ -74,7 +74,24 @@ function lookupStars(gh, starMap) {
   return key && starMap.has(key) ? starMap.get(key) : null;
 }
 
-function normalizeCatalogEntry(item, defaultDomain, starMap) {
+function buildPushedAtLookup(starsByRepo) {
+  const map = new Map();
+  const health = starsByRepo && typeof starsByRepo.repoHealth === "object" ? starsByRepo.repoHealth : null;
+  if (!health) return map;
+  for (const [k, v] of Object.entries(health)) {
+    const d = typeof v?.pushedAt === "string" ? v.pushedAt.trim().slice(0, 10) : "";
+    if (d) map.set(k.trim().toLowerCase(), d);
+  }
+  return map;
+}
+
+function lookupPushedAt(gh, pushedMap) {
+  if (!pushedMap || !pushedMap.size) return null;
+  const key = repoKeyFromGh(gh);
+  return key && pushedMap.has(key) ? pushedMap.get(key) : null;
+}
+
+function normalizeCatalogEntry(item, defaultDomain, starMap, pushedMap) {
   const id = typeof item?.id === "string" ? item.id.trim() : "";
   const name = (typeof item?.name === "string" && item.name.trim()) ? item.name.trim() : id;
   const slug = (typeof item?.slug === "string" && item.slug.trim()) ? item.slug.trim() : id;
@@ -82,6 +99,10 @@ function normalizeCatalogEntry(item, defaultDomain, starMap) {
   const stars = typeof item?.stars === "number" && Number.isFinite(item.stars)
     ? Math.round(item.stars)
     : lookupStars(gh, starMap);
+  const updatedAt = lookupPushedAt(gh, pushedMap)
+    || (typeof item?.updatedAt === "string" && item.updatedAt.trim() ? item.updatedAt.trim().slice(0, 10) : null)
+    || (typeof item?.pushedAt === "string" && item.pushedAt.trim() ? item.pushedAt.trim().slice(0, 10) : null)
+    || (typeof item?.snapshotDate === "string" && item.snapshotDate.trim() ? item.snapshotDate.trim().slice(0, 10) : null);
   const dom = (typeof item?.domain === "string" && item.domain.trim()) ? item.domain.trim() : (defaultDomain || null);
   return {
     id,
@@ -110,6 +131,7 @@ function normalizeCatalogEntry(item, defaultDomain, starMap) {
     tags: Array.isArray(item?.tags) ? item.tags.filter((x) => typeof x === "string" && x.trim()) : [],
     summary: typeof item?.summary === "string" && item.summary.trim() ? item.summary.trim() : null,
     snapshotDate: typeof item?.snapshotDate === "string" ? item.snapshotDate : null,
+    updatedAt,
     verdict: { rigor: null, tokenCost: null, setup: null },
     verdictHighlight: null,
     verdictCaveat: null,
@@ -171,6 +193,12 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
   const defaultDomain = typeof options.defaultDomain === "string" && options.defaultDomain.trim() ? options.defaultDomain.trim() : "";
   const catalogEntries = Array.isArray(options.catalogEntries) ? options.catalogEntries : [];
   const starMap = buildStarLookup(options.starsByRepo);
+  const pushedMap = buildPushedAtLookup(options.starsByRepo);
+  const galleryUpdatedAt = (typeof options.galleryUpdatedAt === "string" && options.galleryUpdatedAt.trim())
+    ? options.galleryUpdatedAt.trim().slice(0, 10)
+    : (typeof options.starsByRepo?.updatedAt === "string" && options.starsByRepo.updatedAt.trim()
+      ? options.starsByRepo.updatedAt.trim().slice(0, 10)
+      : null);
   const showFeatured = options.showFeatured === true;
   const sortByStars = options.sortByStars === true;
   const useSharedRuntime = options.sharedRuntime === true;
@@ -186,6 +214,7 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
     defaultDomain: _optDefaultDomain,
     catalogEntries: _optCatalog,
     starsByRepo: _optStars,
+    galleryUpdatedAt: _optGalleryUpdatedAt,
     showFeatured: _optShowFeatured,
     sortByStars: _optSortByStars,
     sharedRuntime: _optSharedRuntime,
@@ -232,6 +261,9 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
     const resolvedStars = typeof meta.stars === "number" && Number.isFinite(meta.stars)
       ? Math.round(meta.stars)
       : lookupStars(meta.gh, starMap);
+    const resolvedUpdatedAt = lookupPushedAt(meta.gh, pushedMap)
+      || (typeof meta.updated_at === "string" && meta.updated_at.trim() ? meta.updated_at.trim().slice(0, 10) : null)
+      || (typeof meta.snapshot_date === "string" && meta.snapshot_date.trim() ? meta.snapshot_date.trim().slice(0, 10) : null);
     const shouldInjectStars = resolvedStars !== null && meta.stars !== resolvedStars;
 
     const itemOutDir = join(absOut, dirName);
@@ -246,6 +278,8 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
       homeHref: "../index.html",
       assetsMode,
       sharedRuntime,
+      skillUpdatedAt: resolvedUpdatedAt,
+      galleryUpdatedAt,
     });
 
     // 外置模式下 builder 返回的 payloadLiveCase 是路径改写后的那份：heroThumb 因此是
@@ -310,6 +344,7 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
       tags: Array.isArray(meta.tags) ? meta.tags : [],
       summary: meta.summary ?? null,
       snapshotDate: meta.snapshot_date ?? null,
+      updatedAt: resolvedUpdatedAt,
       verdict: {
         rigor: verdict?.rigor?.tier ?? null,
         tokenCost: verdict?.token_cost?.tier ?? null,
@@ -355,7 +390,7 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
 
   const extraEntries = [];
   for (const rawItem of catalogEntries) {
-    const norm = normalizeCatalogEntry(rawItem, defaultDomain, starMap);
+    const norm = normalizeCatalogEntry(rawItem, defaultDomain, starMap, pushedMap);
     if (!norm.id) continue;
     const idKey = norm.id.toLowerCase();
     const slugKey = norm.slug.toLowerCase();
@@ -389,7 +424,7 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
   }
 
   const [themesCss, wire] = await Promise.all([readThemesCss(rendererDir), loadWireframes(rendererDir)]);
-  const html = renderGalleryHome({ entries, title: siteTitle, themesCss, wire, presetsById, domains, categoryGroups, showFeatured, defaultView, scenarios, spotlight });
+  const html = renderGalleryHome({ entries, title: siteTitle, themesCss, wire, presetsById, domains, categoryGroups, showFeatured, defaultView, scenarios, spotlight, galleryUpdatedAt });
 
   const indexPath = join(absOut, "index.html");
   await writeFile(indexPath, html, "utf-8");
