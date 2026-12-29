@@ -418,6 +418,7 @@ test("page script: rows carry the deep links, chips follow the data, filters, se
   const onRow = { closest: (sel) => (sel.includes("[data-gh-href]") ? { getAttribute: (k) => (k === "data-gh-href" ? "./full/index.html" : null) } : null) };
   p.doc.listeners.click.forEach((fn) => fn({ button: 0, target: onRow }));
   assert.equal(p.win.location.href, "./full/index.html", "the row's blank surface opens the skill");
+  assert.equal(p.store.paintskills_theme, "paper", "navigating to a detail page persists the gallery's active theme so the detail page does not jump themes");
   for (const ev of [{ ctrlKey: true }, { button: 1 }, { defaultPrevented: true }]) {
     p.win.location.href = "";
     p.doc.listeners.click.forEach((fn) => fn({ button: 0, ...ev, target: onRow }));

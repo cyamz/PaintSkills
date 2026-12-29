@@ -453,10 +453,15 @@
   function setTheme(id, remember = true) {
     if (!THEMES.includes(id)) return;
     document.documentElement.setAttribute("data-theme", id);
-    document.querySelectorAll("[data-theme-set]").forEach((b) => b.classList.toggle("active", b.dataset.themeSet === id));
+    document.querySelectorAll("[data-theme-set]").forEach((b) => {
+      const on = b.dataset.themeSet === id;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
     if (remember) {
       try { localStorage.setItem(THEME_KEY, id); } catch { /* 隐私模式 / file:// 下可能禁写 */ }
     }
+    if (document.getElementById("pageFoot")) renderFooter();
   }
 
   function openDrawer(keyOrRef) {
@@ -2520,7 +2525,8 @@
     const bits = [];
     bits.push(`${m.name || "Skill"}${m.slug ? ` · ${m.slug}` : ""}`);
     const THEME_NAMES = { paper: "暖纸期刊", archify: "深空夜航", blueprint: "工程蓝图", swiss: "瑞士极简" };
-    bits.push(`由 PaintSkills 生成 · ${pick(THEME_NAMES, b.theme) || text(b.theme)} 主题`);
+    const activeTheme = document.documentElement.getAttribute("data-theme") || b.theme || "paper";
+    bits.push(`由 PaintSkills 生成 · ${pick(THEME_NAMES, activeTheme) || text(activeTheme)} 主题`);
     if (m.source) bits.push("数据来自技能目录");
     const skillDate = norm(b.skillUpdatedAt || m.updated_at || m.snapshot_date);
     const galleryDate = norm(b.galleryUpdatedAt);
@@ -2888,6 +2894,13 @@
     // Another page of the same site (gallery, templates.html) switched the theme: follow it.
     window.addEventListener("storage", (e) => {
       if (e.key === THEME_KEY && THEMES.includes(e.newValue)) setTheme(e.newValue, false);
+    });
+    window.addEventListener("pageshow", () => {
+      let saved = "";
+      try { saved = localStorage.getItem(THEME_KEY) || ""; } catch { saved = ""; }
+      if (THEMES.includes(saved) && document.documentElement.getAttribute("data-theme") !== saved) {
+        setTheme(saved, false);
+      }
     });
 
     // One delegated handler for everything the v1.1 blocks add: tab jumps, dimension → rule group,

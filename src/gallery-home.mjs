@@ -1422,10 +1422,17 @@ document.documentElement.setAttribute("data-theme", theme);
 press("[data-gh-theme]", "data-gh-theme", theme);
 if (remember) { try { localStorage.setItem(L.themeKey, theme); } catch (e) {} }
 }
+function ensureThemeSaved() {
+if (!readTheme()) {
+var cur = document.documentElement.getAttribute("data-theme") || "paper";
+try { localStorage.setItem(L.themeKey, L.themes.indexOf(cur) >= 0 ? cur : "paper"); } catch (e) {}
+}
+}
 Array.prototype.forEach.call(document.querySelectorAll("[data-gh-theme]"), function (b) {
 b.addEventListener("click", function () { applyTheme(b.getAttribute("data-gh-theme"), true); });
 });
 window.addEventListener("storage", function (ev) { if (ev.key === L.themeKey || ev.key === null) applyTheme(readTheme(), false); });
+window.addEventListener("pageshow", function () { applyTheme(readTheme() || "paper", false); });
 if (starSel) starSel.addEventListener("change", function () { state.starMin = Number(starSel.value) || 0; commitState(); });
 if (archSel) archSel.addEventListener("change", function () { state.arch = archSel.value || "all"; commitState(); });
 if (topoSel) topoSel.addEventListener("change", function () { state.topo = topoSel.value || "all"; commitState(); });
@@ -1500,8 +1507,9 @@ setQuickCollapsed(!qBox.classList.contains("is-collapsed"), true);
 }
 return;
 }
-var detailLink = ev.target.closest ? ev.target.closest('a[href*="/index.html"]') : null;
+var detailLink = ev.target.closest ? ev.target.closest('a[href*="/index.html"], a[href*="/templates.html"]') : null;
 if (detailLink) {
+ensureThemeSaved();
 saveReturn(typeof window.scrollY === "number" ? window.scrollY : 0);
 return;
 }
@@ -1535,6 +1543,7 @@ row = ev.target.closest("[data-gh-href],[data-gh-ext]");
 if (!row) return;
 href = row.getAttribute("data-gh-href");
 if (href) {
+ensureThemeSaved();
 saveReturn(typeof window.scrollY === "number" ? window.scrollY : 0);
 window.location.href = href;
 return;

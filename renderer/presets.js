@@ -759,15 +759,29 @@ var URL_JUNK = /["<>`]/;
     }).join("");
     if (container.pzThemesWired) return;
     container.pzThemesWired = true;
-    container.addEventListener("click", function (e) {
-      var b = e.target.closest ? e.target.closest("[data-pz-theme]") : null;
-      if (!b || !container.contains(b) || !setTheme(b.getAttribute("data-pz-theme"))) return;
+    function syncBtns(id) {
       Array.prototype.forEach.call(container.querySelectorAll("[data-pz-theme]"), function (x) {
-        var on = x === b;
+        var on = x.getAttribute("data-pz-theme") === id;
         x.classList.toggle("active", on);
         x.setAttribute("aria-pressed", on ? "true" : "false");
       });
+    }
+    container.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-pz-theme]") : null;
+      var id = b ? b.getAttribute("data-pz-theme") : "";
+      if (!b || !container.contains(b) || !setTheme(id)) return;
+      syncBtns(id);
     });
+    function followSaved() {
+      var saved = rememberedTheme("");
+      if (!saved || document.documentElement.getAttribute("data-theme") === saved) return;
+      document.documentElement.setAttribute("data-theme", saved);
+      syncBtns(saved);
+    }
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      window.addEventListener("storage", function (e) { if (!e || e.key === THEME_KEY || e.key === null) followSaved(); });
+      window.addEventListener("pageshow", followSaved);
+    }
   }
 
   window.PaintPresets = {
