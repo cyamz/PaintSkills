@@ -1,111 +1,99 @@
-// M1: Zero-dependency headless Chrome/Edge CDP visual & interactive page auditor.
-// Exercises every visible tab, scenario, env toggle, rule filter, and source drawer;
-// asserts 0 console/runtime errors, 0 horizontal overflow, 0 out-of-bounds/overlapping
-// SVG flow nodes, and optionally writes a 2-column Contact Sheet PNG (pure canvas).
 import http from "node:http";
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
-
 const MIME = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "application/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".webp": "image/webp",
-  ".gif": "image/gif",
-  ".mp4": "video/mp4",
+".html": "text/html; charset=utf-8",
+".js": "application/javascript; charset=utf-8",
+".css": "text/css; charset=utf-8",
+".json": "application/json; charset=utf-8",
+".svg": "image/svg+xml",
+".png": "image/png",
+".jpg": "image/jpeg",
+".jpeg": "image/jpeg",
+".webp": "image/webp",
+".gif": "image/gif",
+".mp4": "video/mp4",
 };
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
 export function findChromeBinary(override = null) {
-  const candidates = [
-    override,
-    process.env.CHROME_PATH,
-    process.env.CHROMIUM_PATH,
-    "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-    "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-    "/usr/bin/google-chrome",
-    "/usr/bin/chromium",
-    "/usr/bin/chromium-browser",
-  ].filter(Boolean);
-  return candidates.find((p) => existsSync(p)) || null;
+const candidates = [
+override,
+process.env.CHROME_PATH,
+process.env.CHROMIUM_PATH,
+"C:/Program Files/Google/Chrome/Application/chrome.exe",
+"C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+"C:/Program Files/Microsoft/Edge/Application/msedge.exe",
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+"/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+"/usr/bin/google-chrome",
+"/usr/bin/chromium",
+"/usr/bin/chromium-browser",
+].filter(Boolean);
+return candidates.find((p) => existsSync(p)) || null;
 }
-
 export function resolveServeTarget(absHtml) {
-  const dir = dirname(absHtml);
-  const parent = dirname(dir);
-  if (parent !== dir && existsSync(join(parent, "_runtime"))) {
-    return {
-      rootDir: parent,
-      urlPath: `/${encodeURIComponent(basename(dir))}/${encodeURIComponent(basename(absHtml))}`,
-    };
-  }
-  return { rootDir: dir, urlPath: `/${encodeURIComponent(basename(absHtml))}` };
+const dir = dirname(absHtml);
+const parent = dirname(dir);
+if (parent !== dir && existsSync(join(parent, "_runtime"))) {
+return {
+rootDir: parent,
+urlPath: `/${encodeURIComponent(basename(dir))}/${encodeURIComponent(basename(absHtml))}`,
+};
 }
-
+return { rootDir: dir, urlPath: `/${encodeURIComponent(basename(absHtml))}` };
+}
 export async function startStaticServer(rootDir) {
-  const absRoot = resolve(rootDir);
-  const server = http.createServer((req, res) => {
-    const clean = decodeURIComponent((req.url || "/").split(/[?#]/)[0]).replace(/^\/+/, "");
-    if (clean === "favicon.ico" && !existsSync(resolve(absRoot, clean))) {
-      res.writeHead(204);
-      res.end();
-      return;
-    }
-    const target = resolve(absRoot, clean || "index.html");
-    if (!target.startsWith(absRoot) || !existsSync(target) || statSync(target).isDirectory()) {
-      res.writeHead(404);
-      res.end("Not Found");
-      return;
-    }
-    res.writeHead(200, { "Content-Type": MIME[extname(target).toLowerCase()] || "application/octet-stream" });
-    res.end(readFileSync(target));
-  });
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  return { server, port: server.address().port };
+const absRoot = resolve(rootDir);
+const server = http.createServer((req, res) => {
+const clean = decodeURIComponent((req.url || "/").split(/[?#]/)[0]).replace(/^\/+/, "");
+if (clean === "favicon.ico" && !existsSync(resolve(absRoot, clean))) {
+res.writeHead(204);
+res.end();
+return;
 }
-
+const target = resolve(absRoot, clean || "index.html");
+if (!target.startsWith(absRoot) || !existsSync(target) || statSync(target).isDirectory()) {
+res.writeHead(404);
+res.end("Not Found");
+return;
+}
+res.writeHead(200, { "Content-Type": MIME[extname(target).toLowerCase()] || "application/octet-stream" });
+res.end(readFileSync(target));
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+return { server, port: server.address().port };
+}
 export async function openCdpSession({ chromePath = null, width = 1280, height = 900 } = {}) {
-  if (typeof WebSocket !== "function") {
-    throw new Error("Node 20+ global WebSocket is required for CDP browser automation.");
-  }
-  const bin = findChromeBinary(chromePath);
-  if (!bin) throw new Error("No Chrome/Chromium/Edge binary found (set CHROME_PATH to specify one).");
-
-  const cdpPort = 9400 + Math.floor(Math.random() * 400);
-  const profile = mkdtempSync(join(tmpdir(), "ps-cdp-"));
-  const proc = spawn(
-    bin,
-    [
-      `--remote-debugging-port=${cdpPort}`,
-      `--user-data-dir=${profile}`,
-      "--headless=new",
-      "--disable-gpu",
-      ...(process.platform === "linux" ? ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"] : []),
-      "--no-first-run",
-      "--no-default-browser-check",
-      `--window-size=${width},${height}`,
-      "about:blank",
-    ],
-    { stdio: "ignore" },
-  );
-
-  let wsUrl = null;
-  for (let i = 0; i < 100; i++) {
-    try {
-      const r = await fetch(`http://127.0.0.1:${cdpPort}/json/list`);
+if (typeof WebSocket !== "function") {
+throw new Error("Node 20+ global WebSocket is required for CDP browser automation.");
+}
+const bin = findChromeBinary(chromePath);
+if (!bin) throw new Error("No Chrome/Chromium/Edge binary found (set CHROME_PATH to specify one).");
+const cdpPort = 9400 + Math.floor(Math.random() * 400);
+const profile = mkdtempSync(join(tmpdir(), "ps-cdp-"));
+const proc = spawn(
+bin,
+[
+`--remote-debugging-port=${cdpPort}`,
+`--user-data-dir=${profile}`,
+"--headless=new",
+"--disable-gpu",
+...(process.platform === "linux" ? ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"] : []),
+"--no-first-run",
+"--no-default-browser-check",
+`--window-size=${width},${height}`,
+"about:blank",
+],
+{ stdio: "ignore" },
+);
+let wsUrl = null;
+for (let i = 0; i < 100; i++) {
+try {
+const r = await fetch(`http://127.0.0.1:${cdpPort}/json/list`);
       const list = await r.json();
       const page = list.find((t) => t.type === "page" && t.webSocketDebuggerUrl);
       if (page) {
@@ -193,36 +181,36 @@ async function composeContactSheet(cdp, shots, outPath) {
   const totalH = pad + rows * (tileH + headerH + pad);
 
   const b64 = await cdp.evaluate(`(async () => {
-    const shots = ${JSON.stringify(shots)};
-    const cols = ${cols}, tileW = ${tileW}, tileH = ${tileH}, headerH = ${headerH}, pad = ${pad};
-    const canvas = document.createElement("canvas");
-    canvas.width = ${totalW};
-    canvas.height = ${totalH};
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#18181B";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    for (let i = 0; i < shots.length; i++) {
-      const col = i % cols, row = Math.floor(i / cols);
-      const x = pad + col * (tileW + pad);
-      const y = pad + row * (tileH + headerH + pad);
-      ctx.fillStyle = "#27272A";
-      ctx.fillRect(x, y, tileW, headerH);
-      ctx.fillStyle = "#F4F4F5";
-      ctx.font = "600 13px ui-monospace, SFMono-Regular, Menlo, sans-serif";
-      ctx.fillText(shots[i].label, x + 10, y + 19);
-      const img = new Image();
-      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = "data:image/png;base64," + shots[i].b64; });
-      const scale = Math.min(tileW / img.width, tileH / img.height);
-      const dw = img.width * scale, dh = img.height * scale;
-      ctx.fillStyle = "#09090B";
-      ctx.fillRect(x, y + headerH, tileW, tileH);
-      ctx.drawImage(img, x + (tileW - dw) / 2, y + headerH + (tileH - dh) / 2, dw, dh);
-      ctx.strokeStyle = "#3F3F46";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x, y, tileW, tileH + headerH);
-    }
-    return canvas.toDataURL("image/png").split(",")[1];
-  })()`);
+const shots = ${JSON.stringify(shots)};
+const cols = ${cols}, tileW = ${tileW}, tileH = ${tileH}, headerH = ${headerH}, pad = ${pad};
+const canvas = document.createElement("canvas");
+canvas.width = ${totalW};
+canvas.height = ${totalH};
+const ctx = canvas.getContext("2d");
+ctx.fillStyle = "#18181B";
+ctx.fillRect(0, 0, canvas.width, canvas.height);
+for (let i = 0; i < shots.length; i++) {
+const col = i % cols, row = Math.floor(i / cols);
+const x = pad + col * (tileW + pad);
+const y = pad + row * (tileH + headerH + pad);
+ctx.fillStyle = "#27272A";
+ctx.fillRect(x, y, tileW, headerH);
+ctx.fillStyle = "#F4F4F5";
+ctx.font = "600 13px ui-monospace, SFMono-Regular, Menlo, sans-serif";
+ctx.fillText(shots[i].label, x + 10, y + 19);
+const img = new Image();
+await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = "data:image/png;base64," + shots[i].b64; });
+const scale = Math.min(tileW / img.width, tileH / img.height);
+const dw = img.width * scale, dh = img.height * scale;
+ctx.fillStyle = "#09090B";
+ctx.fillRect(x, y + headerH, tileW, tileH);
+ctx.drawImage(img, x + (tileW - dw) / 2, y + headerH + (tileH - dh) / 2, dw, dh);
+ctx.strokeStyle = "#3F3F46";
+ctx.lineWidth = 1;
+ctx.strokeRect(x, y, tileW, tileH + headerH);
+}
+return canvas.toDataURL("image/png").split(",")[1];
+})()`);
   await mkdir(dirname(resolve(outPath)), { recursive: true });
   await writeFile(resolve(outPath), Buffer.from(b64, "base64"));
   return resolve(outPath);
@@ -258,10 +246,10 @@ export async function auditPage(htmlPath, { outSheet = null, widths = [1280, 740
       await cdp.setViewport(w, 900);
       await sleep(220);
       const ov = await cdp.evaluate(`(() => ({
-        innerWidth: window.innerWidth,
-        scrollWidth: document.documentElement.scrollWidth,
-        title: document.title,
-      }))()`);
+innerWidth: window.innerWidth,
+scrollWidth: document.documentElement.scrollWidth,
+title: document.title,
+}))()`);
       metrics.widthsChecked.push({ width: w, scrollWidth: ov.scrollWidth });
       if (ov.scrollWidth > ov.innerWidth + 2) {
         failures.push(`Horizontal overflow at ${w}px: scrollWidth=${ov.scrollWidth} > innerWidth=${ov.innerWidth}`);
@@ -282,20 +270,20 @@ export async function auditPage(htmlPath, { outSheet = null, widths = [1280, 740
       await cdp.evaluate(`document.querySelector('.main-tab[data-tab="${tab.id}"]')?.click()`);
       await sleep(260);
       const check = await cdp.evaluate(`(() => {
-        const panel = document.getElementById("${tab.id}");
-        const imgs = [...(panel?.querySelectorAll("img") || [])].filter(i => !i.hidden);
-        const brokenImgs = imgs.filter(i => i.complete && i.naturalWidth === 0).map(i => i.getAttribute("src"));
-        const iframes = [...(panel?.querySelectorAll("iframe") || [])].map(f => ({
-          h: Math.round(f.getBoundingClientRect().height),
-          src: f.getAttribute("src") || (f.hasAttribute("srcdoc") ? "[srcdoc]" : ""),
-        }));
-        return {
-          active: panel?.classList.contains("active"),
-          textLen: (panel?.textContent || "").trim().length,
-          brokenImgs,
-          iframes,
-        };
-      })()`);
+const panel = document.getElementById("${tab.id}");
+const imgs = [...(panel?.querySelectorAll("img") || [])].filter(i => !i.hidden);
+const brokenImgs = imgs.filter(i => i.complete && i.naturalWidth === 0).map(i => i.getAttribute("src"));
+const iframes = [...(panel?.querySelectorAll("iframe") || [])].map(f => ({
+h: Math.round(f.getBoundingClientRect().height),
+src: f.getAttribute("src") || (f.hasAttribute("srcdoc") ? "[srcdoc]" : ""),
+}));
+return {
+active: panel?.classList.contains("active"),
+textLen: (panel?.textContent || "").trim().length,
+brokenImgs,
+iframes,
+};
+})()`);
       metrics.tabsVisited.push(tab.id);
       if (!check.active || check.textLen < 20) {
         failures.push(`Tab "${tab.id}" rendered empty or inactive (active=${check.active}, textLen=${check.textLen})`);
@@ -310,52 +298,51 @@ export async function auditPage(htmlPath, { outSheet = null, widths = [1280, 740
       // Tab 2 specific geometric & interactive exhaustion
       if (tab.id === "tab-flow") {
         const flowRes = await cdp.evaluate(`(() => {
-          const svg = document.getElementById("flowSvg");
-          const vb = (svg?.getAttribute("viewBox") || "0 0 760 400").trim().split(/\\s+/).map(Number);
-          const vbW = vb[2] || 760, vbH = vb[3] || 400;
-          const nodes = [...(svg?.querySelectorAll(".svg-node") || [])].map(g => {
-            const tr = g.getAttribute("transform") || "";
-            const m = /translate\\(([-\\d.]+)[,\\s]+([-\\d.]+)\\)/.exec(tr);
-            const r = g.querySelector("rect.node-box");
-            return {
-              id: g.dataset.node,
-              x: m ? Number(m[1]) : 0,
-              y: m ? Number(m[2]) : 0,
-              w: Number(r?.getAttribute("width") || 0),
-              h: Number(r?.getAttribute("height") || 0),
-            };
-          });
-          const outOfBounds = nodes.filter(n => n.x < -2 || n.y < -2 || n.x + n.w > vbW + 2 || n.y + n.h > vbH + 2).map(n => n.id);
-          const overlaps = [];
-          for (let i = 0; i < nodes.length; i++) {
-            for (let j = i + 1; j < nodes.length; j++) {
-              const a = nodes[i], b = nodes[j];
-              const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
-              const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
-              if (ox > 1 && oy > 1) overlaps.push(a.id + "<->" + b.id);
-            }
-          }
-          // Exhaust every scenario and env toggle
-          const scBtns = [...document.querySelectorAll("#scenarioPills button")];
-          const emptyOutputs = [];
-          for (const b of scBtns) {
-            b.click();
-            document.getElementById("btnNext")?.click();
-            const outTxt = (document.getElementById("outColumn")?.textContent || "").trim();
-            if (outTxt.length < 5) emptyOutputs.push(b.textContent.trim());
-          }
-          if (scBtns[0]) scBtns[0].click();
-          const toggles = [...document.querySelectorAll("#envTogglesHost button")];
-          for (const t of toggles) { t.click(); t.click(); }
-          return {
-            nodeCount: nodes.length,
-            outOfBounds,
-            overlaps,
-            scenarios: scBtns.length,
-            toggles: toggles.length,
-            emptyOutputs,
-          };
-        })()`);
+const svg = document.getElementById("flowSvg");
+const vb = (svg?.getAttribute("viewBox") || "0 0 760 400").trim().split(/\\s+/).map(Number);
+const vbW = vb[2] || 760, vbH = vb[3] || 400;
+const nodes = [...(svg?.querySelectorAll(".svg-node") || [])].map(g => {
+const tr = g.getAttribute("transform") || "";
+const m = /translate\\(([-\\d.]+)[,\\s]+([-\\d.]+)\\)/.exec(tr);
+const r = g.querySelector("rect.node-box");
+return {
+id: g.dataset.node,
+x: m ? Number(m[1]) : 0,
+y: m ? Number(m[2]) : 0,
+w: Number(r?.getAttribute("width") || 0),
+h: Number(r?.getAttribute("height") || 0),
+};
+});
+const outOfBounds = nodes.filter(n => n.x < -2 || n.y < -2 || n.x + n.w > vbW + 2 || n.y + n.h > vbH + 2).map(n => n.id);
+const overlaps = [];
+for (let i = 0; i < nodes.length; i++) {
+for (let j = i + 1; j < nodes.length; j++) {
+const a = nodes[i], b = nodes[j];
+const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+if (ox > 1 && oy > 1) overlaps.push(a.id + "<->" + b.id);
+}
+}
+const scBtns = [...document.querySelectorAll("#scenarioPills button")];
+const emptyOutputs = [];
+for (const b of scBtns) {
+b.click();
+document.getElementById("btnNext")?.click();
+const outTxt = (document.getElementById("outColumn")?.textContent || "").trim();
+if (outTxt.length < 5) emptyOutputs.push(b.textContent.trim());
+}
+if (scBtns[0]) scBtns[0].click();
+const toggles = [...document.querySelectorAll("#envTogglesHost button")];
+for (const t of toggles) { t.click(); t.click(); }
+return {
+nodeCount: nodes.length,
+outOfBounds,
+overlaps,
+scenarios: scBtns.length,
+toggles: toggles.length,
+emptyOutputs,
+};
+})()`);
         metrics.svgNodes = flowRes.nodeCount;
         metrics.scenariosChecked = flowRes.scenarios;
         metrics.togglesChecked = flowRes.toggles;
@@ -367,15 +354,15 @@ export async function auditPage(htmlPath, { outSheet = null, widths = [1280, 740
       // Tab 3 rule drawer smoke check
       if (tab.id === "tab-rules") {
         const drawerOk = await cdp.evaluate(`(() => {
-          const btn = document.querySelector("#tab-rules [data-open-src], #tab-rules .rule-src-btn, #btnInspectCurNode");
-          if (!btn) return { tested: false };
-          btn.click();
-          const drawer = document.getElementById("sourceDrawer");
-          const opened = Boolean(drawer && drawer.classList.contains("open"));
-          const codeLen = (document.getElementById("drawerCode")?.textContent || "").trim().length;
-          document.getElementById("drawerClose")?.click();
-          return { tested: true, opened, codeLen };
-        })()`);
+const btn = document.querySelector("#tab-rules [data-open-src], #tab-rules .rule-src-btn, #btnInspectCurNode");
+if (!btn) return { tested: false };
+btn.click();
+const drawer = document.getElementById("sourceDrawer");
+const opened = Boolean(drawer && drawer.classList.contains("open"));
+const codeLen = (document.getElementById("drawerCode")?.textContent || "").trim().length;
+document.getElementById("drawerClose")?.click();
+return { tested: true, opened, codeLen };
+})()`);
         if (drawerOk.tested && (!drawerOk.opened || drawerOk.codeLen === 0)) {
           failures.push("Source inspector drawer failed to open with snippet content.");
         }
@@ -407,3 +394,4 @@ export async function auditPage(htmlPath, { outSheet = null, widths = [1280, 740
     server.close();
   }
 }
+

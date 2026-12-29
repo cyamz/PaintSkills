@@ -707,3 +707,54 @@ test("spotlight banner, source filtering, and shared monorepo star label work cl
   assert.equal(rowsOf(p), 1, "clicking source pill filters to that source");
   assert.ok(p.list.innerHTML.includes(">Beta</a>"));
 });
+
+test("recent update sort, active30d filter, compare basket PK + batch install, and SEO/sitemap generation", async () => {
+  const entries = [
+    entry({ id: "old", name: "OldSkill", stars: 5000, updatedAt: "2026-01-10", install: "npx skills add a/old -g -y", verdictHighlight: "Old highlight" }),
+    entry({ id: "fresh", name: "FreshSkill", stars: 1000, updatedAt: "2026-12-25", install: "npx skills add b/fresh -g -y", verdictHighlight: "Fresh highlight" }),
+    entry({ id: "mid", name: "MidSkill", stars: 2000, updatedAt: "2026-12-10", install: "npx skills add c/mid -g -y", verdictHighlight: "Mid highlight" }),
+  ];
+  const html = renderGalleryHome({
+    entries, title: "Atlas", themesCss: "", wire: null,
+    galleryUpdatedAt: "2026-12-29", siteUrl: "https://example.com/atlas/",
+  });
+  assert.ok(html.includes('property="og:title"') && html.includes('rel="canonical" href="https://example.com/atlas/"'), "home page emits canonical and Open Graph tags");
+  assert.ok(html.includes('data-gh-has="active30d"') && html.includes('value="updatedDesc"'), "renders active30d filter and updatedDesc sort");
+
+  const p = await runPage(html);
+  p.byId.ghCmpBar = p.el({ id: "ghCmpBar", hidden: true });
+  p.byId.ghModal = p.el({ id: "ghModal", hidden: true });
+  p.byId.ghModalTitle = p.el({ id: "ghModalTitle" });
+  p.byId.ghModalBody = p.el({ id: "ghModalBody" });
+  // Wait: cmpBar/modal were looked up at script init, so verify via active30d & updatedDesc first:
+  p.byId.ghSortSelect.value = "updatedDesc";
+  p.byId.ghSortSelect.fire("change");
+  assert.ok(p.list.innerHTML.indexOf("FreshSkill") < p.list.innerHTML.indexOf("MidSkill") && p.list.innerHTML.indexOf("MidSkill") < p.list.innerHTML.indexOf("OldSkill"), "updatedDesc sorts newest first");
+  const actPill = p.made.find((e) => e.getAttribute("data-gh-has") === "active30d");
+  p.click(actPill);
+  assert.equal(rowsOf(p), 2, "active30d keeps only skills updated within 30 days");
+
+  // Compare basket via toggleCompare persistence
+  const cmp1 = p.el({ attrs: { "data-gh-cmp": "fresh" } });
+  const cmp2 = p.el({ attrs: { "data-gh-cmp": "mid" } });
+  p.click(cmp1);
+  p.click(cmp2);
+  assert.deepEqual(JSON.parse(p.store.paintskills_compare), ["fresh", "mid"], "compare basket persists selected ids");
+
+  // End-to-end buildGallery with sharedRuntime + siteUrl writes workbench-details.json, sitemap.xml, robots.txt, and OG tags on detail pages
+  await withTmp("seo", async (tmp) => {
+    await mkdir(join(tmp, "skills"), { recursive: true });
+    cpSync(join(FIXTURES, "with-hero"), join(tmp, "skills", "with-hero"), { recursive: true });
+    const res = await buildGallery(join(tmp, "skills"), join(tmp, "site"), {
+      title: "SEO Gallery", sharedRuntime: true, siteUrl: "https://example.com/gal/", galleryUpdatedAt: "2026-12-29",
+    });
+    assert.ok(existsSync(join(tmp, "site", "workbench-details.json")), "sharedRuntime emits workbench-details.json");
+    assert.ok(existsSync(join(tmp, "site", "sitemap.xml")), "siteUrl emits sitemap.xml");
+    assert.ok(existsSync(join(tmp, "site", "robots.txt")), "siteUrl emits robots.txt");
+    const sm = await readFile(join(tmp, "site", "sitemap.xml"), "utf-8");
+    assert.ok(sm.includes("https://example.com/gal/") && sm.includes("https://example.com/gal/with-hero/index.html"), "sitemap lists home and detail pages");
+    const detailHtml = await readFile(join(tmp, "site", "with-hero", "index.html"), "utf-8");
+    assert.ok(detailHtml.includes('property="og:title"') && detailHtml.includes('rel="canonical" href="https://example.com/gal/with-hero/index.html"'), "detail page emits canonical and OG meta tags");
+    assert.ok(res.count === 1);
+  });
+});

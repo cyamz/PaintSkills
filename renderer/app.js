@@ -1,208 +1,192 @@
-/* ==========================================================================
-   PaintSkills Generic Runtime — 100% Data-Driven Renderer
-   ========================================================================== */
 (function initPaintSkillsApp() {
-  const DATA = window.__PAINTSKILLS_DATA__ || {};
-  const IR = DATA.ir || {};
-  const LAYOUT = DATA.layout || { viewBox: "0 0 760 400", nodes: [], edges: [] };
-  const SNIPPETS = DATA.snippets || {};
-  const LIVE_CASE = DATA.liveCase || null;
-
-  const KIND_META = {
-    gate: { badge: "判断", title: "判断节点：在这里决定走哪条路", color: "var(--accent-ink)" },
-    llm: { badge: "AI 思考", title: "由 AI 完成的步骤", color: "var(--accent-ink)" },
-    script: { badge: "脚本", title: "由脚本自动完成", color: "var(--ok)" },
-    ref: { badge: "查资料", title: "查阅参考文件", color: "var(--accent-ink)" },
-    human: { badge: "人来定", title: "需要人来确认", color: "var(--accent-2-ink)" },
-    filter: { badge: "筛选", title: "过滤或筛选内容", color: "var(--accent-ink)" },
-    ext: { badge: "可选", title: "可选的外部能力", color: "var(--accent-2-ink)" },
-  };
-
-  // Single source of truth: renderer/builtin-glossary.json, injected by the builder or shared runtime.
-  const BUILTIN_GLOSSARY = DATA.builtinGlossary || window.__PAINTSKILLS_GLOSSARY__ || [];
-  let GLOSSARY_SPECIAL = [];
-  let GLOSSARY_GENERAL = [];
-  let GLOSSARY_MATCHERS = [];
-  let GLOSSARY_FILTER = "all";
-
-  const PERM_META = {
-    read_fs: { label: "读取文件", mapsTo: "零依赖基础", desc: "只读项目目录与参考文档，不会修改你的任何文件；纯提示词（零依赖）技能默认仅含此项。" },
-    write_fs: { label: "写入文件", mapsTo: "改动本地文件", desc: "允许新建或改写本地代码、文档或产出文件，执行时会实际修改磁盘内容。" },
-    exec_script: { label: "执行本地脚本", mapsTo: "对应：需脚本", desc: "调用技能自带的本地脚本（如 Node.js / Python）做校验或构建；对应外部门槛「需脚本」。" },
-    exec_browser: { label: "调用无头浏览器", mapsTo: "对应：需浏览器", desc: "拉起本机 Chrome / Edge 无头渲染真实页面并截图校验；对应外部门槛「需浏览器」。" },
-    network: { label: "访问外部网络", mapsTo: "对应：需外部服务", desc: "允许发起外部网络请求（如搜图、拉取图标或调用接口）；对应外部门槛「需外部服务」或可选联网。" },
-    optional_mcp: { label: "可选 MCP 工具", mapsTo: "对应：需外部服务", desc: "支持或可选接入外部 MCP 工具服务器；归入外部门槛「需外部服务」类别。" },
-  };
-
-  function escapeRegExp(str) {
-    return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  }
-
-  function termPattern(term) {
-    const escaped = escapeRegExp(term);
-    return /^[a-z0-9][a-z0-9 .+/#_-]*$/i.test(term)
-      ? `(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`
-      : escaped;
-  }
-
-  function buildGlossary() {
-    const generalMap = new Map();
-    const generalLookup = new Map();
-    BUILTIN_GLOSSARY.forEach((g) => {
-      if (!g || !g.term || !g.plain) return;
-      const term = String(g.term).trim();
-      const plain = String(g.plain).trim();
-      if (!term || !plain) return;
-      const aliases = Array.isArray(g.aliases) ? g.aliases.map((a) => String(a || "").trim()).filter(Boolean) : [];
-      const item = { term, plain, aliases, scope: "general" };
-      generalMap.set(term.toLowerCase(), item);
-      generalLookup.set(term.toLowerCase(), item);
-      aliases.forEach((a) => generalLookup.set(a.toLowerCase(), item));
-    });
-
-    const specialMap = new Map();
-    (IR.glossary || []).forEach((g) => {
-      if (!g || !g.term || !g.plain) return;
-      const term = String(g.term).trim();
-      const plain = String(g.plain).trim();
-      if (!term || !plain) return;
-      const key = term.toLowerCase();
-      // Skip redundant singular/plural/alias duplicates of a built-in general term (e.g. Skills vs Skill)
-      const built = generalLookup.get(key);
-      if (built) {
-        if (key !== built.term.toLowerCase() || norm(plain) === norm(built.plain)) return;
-        // Skill-specific refined definition replaces the general one in the special section
-        generalMap.delete(built.term.toLowerCase());
-      }
-      specialMap.set(key, { term, plain, aliases: [], scope: "special" });
-    });
-
-    GLOSSARY_SPECIAL = [...specialMap.values()];
-    GLOSSARY_GENERAL = [...generalMap.values()];
-
-    const matchMap = new Map();
-    const addMatcher = (item) => {
-      matchMap.set(item.term.toLowerCase(), { match: item.term, canonical: item.term, plain: item.plain, scope: item.scope });
-      (item.aliases || []).forEach((a) => {
-        if (!matchMap.has(a.toLowerCase())) {
-          matchMap.set(a.toLowerCase(), { match: a, canonical: item.term, plain: item.plain, scope: item.scope });
-        }
-      });
-    };
-    GLOSSARY_SPECIAL.forEach(addMatcher);
-    GLOSSARY_GENERAL.forEach(addMatcher);
-    GLOSSARY_MATCHERS = [...matchMap.values()].sort((a, b) => b.match.length - a.match.length);
-  }
-
-  function annotate(text) {
-    // IR 里的规则文本常常直接引用源文件的实体（&ldquo;、&nbsp;），
-    // 读者要看的是字符本身和它的用途，不是这串字母，所以先把已知实体换成可读写法。
-    const raw = decodeEntities(String(text ?? ""));
-    if (!raw || !GLOSSARY_MATCHERS.length) return esc(raw);
-    const re = new RegExp(`(${GLOSSARY_MATCHERS.map((g) => termPattern(g.match)).join("|")})`, "gi");
-    const byLower = new Map(GLOSSARY_MATCHERS.map((g) => [g.match.toLowerCase(), g]));
-    return raw
-      .split(re)
-      .map((part, idx) => {
-        if (idx % 2 === 0) return esc(part);
-        const hit = byLower.get(part.toLowerCase());
-        if (!hit) return esc(part);
-        const tag = hit.scope === "special" ? "本技能专用" : "通用术语";
-        return `<abbr class="term term-${hit.scope}" tabindex="0" data-tip-title="${esc(hit.canonical)}" data-tip-tag="${tag}" data-tip="${esc(hit.plain)}">${esc(part)}</abbr>`;
-      })
-      .join("");
-  }
-
-  const ENTITY_HINTS = {
-    "&ldquo;": "“", "&rdquo;": "”", "&lsquo;": "‘", "&rsquo;": "’",
-    "&mdash;": "—", "&ndash;": "–", "&hellip;": "…",
-    "&times;": "×", "&minus;": "−", "&copy;": "©", "&trade;": "™", "&reg;": "®",
-    "&sect;": "§", "&para;": "¶",
-  };
-
-  function decodeEntities(text) {
-    return text.replace(/&(ldquo|rdquo|lsquo|rsquo|mdash|ndash|hellip|times|minus|copy|trade|reg|sect|para|nbsp|thin sp?);/gi, (m) => {
-      const key = m.toLowerCase().replace(/\s+/g, "");
-      if (key === "&nbsp;") return "␠";
-      if (key === "&thinsp;") return "␣";
-      return ENTITY_HINTS[key] || m;
-    });
-  }
-
-  function esc(str) {
-    return String(str ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  // ---- v1.1 host: navigation, theme memory, URL lock (T2.1) ----
-  const THEME_KEY = "paintskills_theme";
-  const THEMES = ["paper", "archify", "blueprint", "swiss"];
-  // Short ids as they appear in the address bar (#tab=case); the panels are `tab-<id>`.
-  const TAB_IDS = ["overview", "flow", "rules", "presets", "case", "disclosure"];
-  const ARCHETYPE = {
-    taste_filter: "规范与审美滤镜", template_pack: "多模板库", skill_suite: "套件总纲", media_gen: "图像视频生成",
-    audit_critique: "评审诊断", tool_bridge: "工具流桥接", facilitator: "访谈引导",
-    workflow_sop: "标准流水线", reference_kb: "知识速查库",
-  };
-  const ARCHETYPE_DESC = {
-    taste_filter: "按明确红线与标准约束输出（代码规范、写作风格、安全底线、设计审美），挡掉廉价或错误写法。",
-    template_pack: "内置多套现成主题、版式或配方，选定方向后直接套用。",
-    skill_suite: "一个总入口拆成多个按阶段分工的子技能，按任务路由调用。",
-    media_gen: "把需求转成具体视觉或音视频产物（海报、图标、幻灯片、短片等）。",
-    audit_critique: "先诊后改或只审不改，按固定维度逐条挑错并给最小修正。",
-    tool_bridge: "把 AI 接到本地脚本、CLI、浏览器或外部 API 工具流里干活。",
-    facilitator: "先通过多轮追问理清模糊需求，再沉淀成可执行规格。",
-    workflow_sop: "按固定阶段门禁与状态顺序推进任务，前一步验过才进下一步，必要时回滚返工。",
-    reference_kb: "按版本、API 或模式组织的领域参考手册，用于按需检索写法与高频避坑。",
-  };
-  const CATEGORY = {
-    taste: "审美总纲与去 AI 味", web: "前端页面与落地页", mobile: "移动端与多端规范",
-    systems: "设计系统与组件架构", motion: "UI 交互动效与手势", critique: "设计评审与无障碍",
-    typecolor: "字体排版与色彩系统", brand: "品牌识别与 Logo", print: "平面海报与广告营销",
-    image: "插画视觉与 AI 生图", spatial: "3D 与空间视觉", dataviz: "图表与信息图解",
-    tools: "设计工具流与原型",
-    video_explainer: "口播与科普解说", video_promo: "产品宣传与 MG 短片", video_vfx: "特效、片头与视觉镜头",
-    video_engine: "前端视频引擎与框架", video_edit: "视频剪辑与后期工具",
-    video_storyboard: "分镜脚本与短剧漫剧", video_audio: "配乐、音效与字幕",
-    video_code: "代码视频与多画风",
-    slides_deck: "原生 PPTX 与演讲", slides_web: "网页与 MD 幻灯片", copy_office: "品牌文案与办公文档",
-    coding: "开发工程", data: "数据", workflow: "工作流", writing: "写作",
-    automation: "自动化", other: "其他",
-  };
-  const VARIANT_RELATION = {
-    enhanced: "高星衍生版",
-    fork: "社区高星分支",
-    sibling: "同题独立实现",
-    origin_note: "上游原版说明",
-  };
-  // [id, filter label, card badge] — in default sort order: redlines and machine checks first.
-  const RULE_LEVELS = [["redline", "红线禁令", "红线"], ["checked", "机检项", "机检"], ["required", "必做", "必做"], ["advice", "建议", "建议"]];
-  const RIGOR_TIERS = ["principles_only", "structured_rules", "script_checked", "verified_loop"];
-  const RIGOR_CAPTION = { principles_only: "仅原则", structured_rules: "结构化规则", script_checked: "带机检脚本", verified_loop: "自检闭环" };
-  const TOKEN_TIERS = ["light", "medium", "heavy"];
-  const TOKEN_CAPTION = { light: "轻", medium: "中", heavy: "重" };
-  const SETUP_CAPTION = { zero_dep: "零依赖", local_script: "需本地脚本", script_or_browser: "需浏览器或媒体引擎", external_service: "需外部服务" };
-  const SETUP_DESC = {
-    zero_dep: "纯提示词技能：不需要装脚本、浏览器或外部接口，安装后 AI 直接按规则执行。",
-    local_script: "自带本地脚本：执行时会调用本地运行环境（如 Node.js / Python）跑校验或生成脚本。",
-    script_or_browser: "需浏览器或本地引擎：会调用本机浏览器（如 Chrome/Edge 无头截图校验）或本地文档/媒体引擎。",
-    external_service: "需外部工具或接口：依赖外部 API、MCP 服务器或特定宿主能力。",
-  };
-  const HEX = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
-
-  function text(v) { return typeof v === "string" ? v : v == null ? "" : String(v); }
-  function norm(v) { return text(v).replace(/\s+/g, " ").trim(); }
-  function strList(v) { return Array.isArray(v) ? v.filter((x) => typeof x === "string" && x.trim()) : []; }
-  // Table lookup keyed by data: "constructor" / "__proto__" must miss instead of finding a function.
-  function pick(table, key) {
-    return typeof key === "string" && Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
-  }
-
-  const URL_CTRL = /[\u0000-\u001f\u007f]/;
-  const URL_JUNK = /["<>`]/;
+const DATA = window.__PAINTSKILLS_DATA__ || {};
+const IR = DATA.ir || {};
+const LAYOUT = DATA.layout || { viewBox: "0 0 760 400", nodes: [], edges: [] };
+const SNIPPETS = DATA.snippets || {};
+let snippetsReady = !DATA.buildMeta?.snippetsHref || Object.keys(SNIPPETS).length > 0;
+let snippetsLoading = null;
+function ensureSnippets() {
+if (snippetsReady || !DATA.buildMeta?.snippetsHref || typeof fetch !== "function") return Promise.resolve();
+if (!snippetsLoading) {
+snippetsLoading = fetch(DATA.buildMeta.snippetsHref)
+.then((r) => (r.ok ? r.json() : null))
+.then((json) => { if (json && typeof json === "object") Object.assign(SNIPPETS, json); snippetsReady = true; })
+.catch(() => { snippetsReady = true; });
+}
+return snippetsLoading;
+}
+const LIVE_CASE = DATA.liveCase || null;
+const KIND_META = {
+gate: { badge: "判断", title: "判断节点：在这里决定走哪条路", color: "var(--accent-ink)" },
+llm: { badge: "AI 思考", title: "由 AI 完成的步骤", color: "var(--accent-ink)" },
+script: { badge: "脚本", title: "由脚本自动完成", color: "var(--ok)" },
+ref: { badge: "查资料", title: "查阅参考文件", color: "var(--accent-ink)" },
+human: { badge: "人来定", title: "需要人来确认", color: "var(--accent-2-ink)" },
+filter: { badge: "筛选", title: "过滤或筛选内容", color: "var(--accent-ink)" },
+ext: { badge: "可选", title: "可选的外部能力", color: "var(--accent-2-ink)" },
+};
+const BUILTIN_GLOSSARY = DATA.builtinGlossary || window.__PAINTSKILLS_GLOSSARY__ || [];
+let GLOSSARY_SPECIAL = [];
+let GLOSSARY_GENERAL = [];
+let GLOSSARY_MATCHERS = [];
+let GLOSSARY_FILTER = "all";
+const PERM_META = {
+read_fs: { label: "读取文件", mapsTo: "零依赖基础", desc: "只读项目目录与参考文档，不会修改你的任何文件；纯提示词（零依赖）技能默认仅含此项。" },
+write_fs: { label: "写入文件", mapsTo: "改动本地文件", desc: "允许新建或改写本地代码、文档或产出文件，执行时会实际修改磁盘内容。" },
+exec_script: { label: "执行本地脚本", mapsTo: "对应：需脚本", desc: "调用技能自带的本地脚本（如 Node.js / Python）做校验或构建；对应外部门槛「需脚本」。" },
+exec_browser: { label: "调用无头浏览器", mapsTo: "对应：需浏览器", desc: "拉起本机 Chrome / Edge 无头渲染真实页面并截图校验；对应外部门槛「需浏览器」。" },
+network: { label: "访问外部网络", mapsTo: "对应：需外部服务", desc: "允许发起外部网络请求（如搜图、拉取图标或调用接口）；对应外部门槛「需外部服务」或可选联网。" },
+optional_mcp: { label: "可选 MCP 工具", mapsTo: "对应：需外部服务", desc: "支持或可选接入外部 MCP 工具服务器；归入外部门槛「需外部服务」类别。" },
+};
+function escapeRegExp(str) {
+return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function termPattern(term) {
+const escaped = escapeRegExp(term);
+return /^[a-z0-9][a-z0-9 .+/#_-]*$/i.test(term)
+? `(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`
+: escaped;
+}
+function buildGlossary() {
+const generalMap = new Map();
+const generalLookup = new Map();
+BUILTIN_GLOSSARY.forEach((g) => {
+if (!g || !g.term || !g.plain) return;
+const term = String(g.term).trim();
+const plain = String(g.plain).trim();
+if (!term || !plain) return;
+const aliases = Array.isArray(g.aliases) ? g.aliases.map((a) => String(a || "").trim()).filter(Boolean) : [];
+const item = { term, plain, aliases, scope: "general" };
+generalMap.set(term.toLowerCase(), item);
+generalLookup.set(term.toLowerCase(), item);
+aliases.forEach((a) => generalLookup.set(a.toLowerCase(), item));
+});
+const specialMap = new Map();
+(IR.glossary || []).forEach((g) => {
+if (!g || !g.term || !g.plain) return;
+const term = String(g.term).trim();
+const plain = String(g.plain).trim();
+if (!term || !plain) return;
+const key = term.toLowerCase();
+const built = generalLookup.get(key);
+if (built) {
+if (key !== built.term.toLowerCase() || norm(plain) === norm(built.plain)) return;
+generalMap.delete(built.term.toLowerCase());
+}
+specialMap.set(key, { term, plain, aliases: [], scope: "special" });
+});
+GLOSSARY_SPECIAL = [...specialMap.values()];
+GLOSSARY_GENERAL = [...generalMap.values()];
+const matchMap = new Map();
+const addMatcher = (item) => {
+matchMap.set(item.term.toLowerCase(), { match: item.term, canonical: item.term, plain: item.plain, scope: item.scope });
+(item.aliases || []).forEach((a) => {
+if (!matchMap.has(a.toLowerCase())) {
+matchMap.set(a.toLowerCase(), { match: a, canonical: item.term, plain: item.plain, scope: item.scope });
+}
+});
+};
+GLOSSARY_SPECIAL.forEach(addMatcher);
+GLOSSARY_GENERAL.forEach(addMatcher);
+GLOSSARY_MATCHERS = [...matchMap.values()].sort((a, b) => b.match.length - a.match.length);
+}
+function annotate(text) {
+const raw = decodeEntities(String(text ?? ""));
+if (!raw || !GLOSSARY_MATCHERS.length) return esc(raw);
+const re = new RegExp(`(${GLOSSARY_MATCHERS.map((g) => termPattern(g.match)).join("|")})`, "gi");
+const byLower = new Map(GLOSSARY_MATCHERS.map((g) => [g.match.toLowerCase(), g]));
+return raw
+.split(re)
+.map((part, idx) => {
+if (idx % 2 === 0) return esc(part);
+const hit = byLower.get(part.toLowerCase());
+if (!hit) return esc(part);
+const tag = hit.scope === "special" ? "本技能专用" : "通用术语";
+return `<abbr class="term term-${hit.scope}" tabindex="0" data-tip-title="${esc(hit.canonical)}" data-tip-tag="${tag}" data-tip="${esc(hit.plain)}">${esc(part)}</abbr>`;
+})
+.join("");
+}
+const ENTITY_HINTS = {
+"&ldquo;": "“", "&rdquo;": "”", "&lsquo;": "‘", "&rsquo;": "’",
+"&mdash;": "—", "&ndash;": "–", "&hellip;": "…",
+"&times;": "×", "&minus;": "−", "&copy;": "©", "&trade;": "™", "&reg;": "®",
+"&sect;": "§", "&para;": "¶",
+};
+function decodeEntities(text) {
+return text.replace(/&(ldquo|rdquo|lsquo|rsquo|mdash|ndash|hellip|times|minus|copy|trade|reg|sect|para|nbsp|thin sp?);/gi, (m) => {
+const key = m.toLowerCase().replace(/\s+/g, "");
+if (key === "&nbsp;") return "␠";
+if (key === "&thinsp;") return "␣";
+return ENTITY_HINTS[key] || m;
+});
+}
+function esc(str) {
+return String(str ?? "")
+.replace(/&/g, "&amp;")
+.replace(/</g, "&lt;")
+.replace(/>/g, "&gt;")
+.replace(/"/g, "&quot;");
+}
+const THEME_KEY = "paintskills_theme";
+const THEMES = ["paper", "archify", "blueprint", "swiss"];
+const TAB_IDS = ["overview", "flow", "rules", "presets", "case", "disclosure"];
+const ARCHETYPE = {
+taste_filter: "规范与审美滤镜", template_pack: "多模板库", skill_suite: "套件总纲", media_gen: "图像视频生成",
+audit_critique: "评审诊断", tool_bridge: "工具流桥接", facilitator: "访谈引导",
+workflow_sop: "标准流水线", reference_kb: "知识速查库",
+};
+const ARCHETYPE_DESC = {
+taste_filter: "按明确红线与标准约束输出（代码规范、写作风格、安全底线、设计审美），挡掉廉价或错误写法。",
+template_pack: "内置多套现成主题、版式或配方，选定方向后直接套用。",
+skill_suite: "一个总入口拆成多个按阶段分工的子技能，按任务路由调用。",
+media_gen: "把需求转成具体视觉或音视频产物（海报、图标、幻灯片、短片等）。",
+audit_critique: "先诊后改或只审不改，按固定维度逐条挑错并给最小修正。",
+tool_bridge: "把 AI 接到本地脚本、CLI、浏览器或外部 API 工具流里干活。",
+facilitator: "先通过多轮追问理清模糊需求，再沉淀成可执行规格。",
+workflow_sop: "按固定阶段门禁与状态顺序推进任务，前一步验过才进下一步，必要时回滚返工。",
+reference_kb: "按版本、API 或模式组织的领域参考手册，用于按需检索写法与高频避坑。",
+};
+const CATEGORY = {
+taste: "审美总纲与去 AI 味", web: "前端页面与落地页", mobile: "移动端与多端规范",
+systems: "设计系统与组件架构", motion: "UI 交互动效与手势", critique: "设计评审与无障碍",
+typecolor: "字体排版与色彩系统", brand: "品牌识别与 Logo", print: "平面海报与广告营销",
+image: "插画视觉与 AI 生图", spatial: "3D 与空间视觉", dataviz: "图表与信息图解",
+tools: "设计工具流与原型",
+video_explainer: "口播与科普解说", video_promo: "产品宣传与 MG 短片", video_vfx: "特效、片头与视觉镜头",
+video_engine: "前端视频引擎与框架", video_edit: "视频剪辑与后期工具",
+video_storyboard: "分镜脚本与短剧漫剧", video_audio: "配乐、音效与字幕",
+video_code: "代码视频与多画风",
+slides_deck: "原生 PPTX 与演讲", slides_web: "网页与 MD 幻灯片", copy_office: "品牌文案与办公文档",
+coding: "开发工程", data: "数据", workflow: "工作流", writing: "写作",
+automation: "自动化", other: "其他",
+};
+const VARIANT_RELATION = {
+enhanced: "高星衍生版",
+fork: "社区高星分支",
+sibling: "同题独立实现",
+origin_note: "上游原版说明",
+};
+const RULE_LEVELS = [["redline", "红线禁令", "红线"], ["checked", "机检项", "机检"], ["required", "必做", "必做"], ["advice", "建议", "建议"]];
+const RIGOR_TIERS = ["principles_only", "structured_rules", "script_checked", "verified_loop"];
+const RIGOR_CAPTION = { principles_only: "仅原则", structured_rules: "结构化规则", script_checked: "带机检脚本", verified_loop: "自检闭环" };
+const TOKEN_TIERS = ["light", "medium", "heavy"];
+const TOKEN_CAPTION = { light: "轻", medium: "中", heavy: "重" };
+const SETUP_CAPTION = { zero_dep: "零依赖", local_script: "需本地脚本", script_or_browser: "需浏览器或媒体引擎", external_service: "需外部服务" };
+const SETUP_DESC = {
+zero_dep: "纯提示词技能：不需要装脚本、浏览器或外部接口，安装后 AI 直接按规则执行。",
+local_script: "自带本地脚本：执行时会调用本地运行环境（如 Node.js / Python）跑校验或生成脚本。",
+script_or_browser: "需浏览器或本地引擎：会调用本机浏览器（如 Chrome/Edge 无头截图校验）或本地文档/媒体引擎。",
+external_service: "需外部工具或接口：依赖外部 API、MCP 服务器或特定宿主能力。",
+};
+const HEX = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+function text(v) { return typeof v === "string" ? v : v == null ? "" : String(v); }
+function norm(v) { return text(v).replace(/\s+/g, " ").trim(); }
+function strList(v) { return Array.isArray(v) ? v.filter((x) => typeof x === "string" && x.trim()) : []; }
+function pick(table, key) {
+return typeof key === "string" && Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
+}
+const URL_CTRL = /[\u0000-\u001f\u007f]/;
+const URL_JUNK = /["<>`]/;
   // Fail closed, never repair. The WHATWG parser reads a leading "\" as "/", so "\/\/host" and
   // "/\/host" would become cross-origin; a quote in the address becomes a garbage link.
   function safeUrl(u) {
@@ -464,8 +448,7 @@
     if (document.getElementById("pageFoot")) renderFooter();
   }
 
-  function openDrawer(keyOrRef) {
-    closeDrawer();
+  function resolveSnippet(keyOrRef) {
     let info = null;
     if (typeof keyOrRef === "string") {
       info = SNIPPETS[keyOrRef];
@@ -478,18 +461,40 @@
         info = SNIPPETS[node.source_ref.file];
       }
     }
-    if (!info) {
-      info = {
-        file: String(typeof keyOrRef === "string" ? keyOrRef : keyOrRef?.file || "SKILL.md"),
-        title: "源码切片",
-        note: "这一步没有单独保存原文片段（编译时可以加 --snippets 补上）。",
-        code: "// No snippet attached for this reference.",
-      };
-    }
+    return info;
+  }
+  function paintDrawer(info) {
     document.getElementById("drawerFile").textContent = info.file || "";
     document.getElementById("drawerTitle").textContent = info.title || "源码检查器";
     document.getElementById("drawerNote").textContent = info.note || "";
     document.getElementById("drawerCode").textContent = info.code || "";
+  }
+  function openDrawer(keyOrRef) {
+    closeDrawer();
+    const info = resolveSnippet(keyOrRef);
+    const fallbackFile = String(typeof keyOrRef === "string" ? keyOrRef : keyOrRef?.file || "SKILL.md");
+    if (!info && !snippetsReady) {
+      paintDrawer({ file: fallbackFile, title: "源码切片", note: "正在加载外置源码切片…", code: "// Loading snippets..." });
+      document.getElementById("drawerBackdrop").classList.add("open");
+      document.getElementById("sourceDrawer").classList.add("open");
+      ensureSnippets().then(() => {
+        if (!document.getElementById("sourceDrawer").classList.contains("open")) return;
+        const loaded = resolveSnippet(keyOrRef) || {
+          file: fallbackFile,
+          title: "源码切片",
+          note: "这一步没有单独保存原文片段（编译时可以加 --snippets 补上）。",
+          code: "// No snippet attached for this reference.",
+        };
+        paintDrawer(loaded);
+      });
+      return;
+    }
+    paintDrawer(info || {
+      file: fallbackFile,
+      title: "源码切片",
+      note: "这一步没有单独保存原文片段（编译时可以加 --snippets 补上）。",
+      code: "// No snippet attached for this reference.",
+    });
     document.getElementById("drawerBackdrop").classList.add("open");
     document.getElementById("sourceDrawer").classList.add("open");
   }
@@ -905,10 +910,10 @@
       : "";
     const rejectShieldMarkup = rEdge
       ? `<g id="rejectShield" transform="translate(${rEdge.shield.x}, ${rEdge.shield.y})" style="display:none;">
-           <rect x="0" y="0" width="${rEdge.shield.w}" height="${rEdge.shield.h}" rx="8" fill="var(--danger-soft)" stroke="var(--danger)" stroke-width="1.8" />
-           <text x="12" y="21" font-size="11.5" font-weight="700" fill="var(--danger)">⊘ 未触发拦截盾牌</text>
-           <text id="rejectShieldReason" x="12" y="38" font-size="10" fill="var(--ink-2)">超出本 Skill 作用域</text>
-         </g>`
+<rect x="0" y="0" width="${rEdge.shield.w}" height="${rEdge.shield.h}" rx="8" fill="var(--danger-soft)" stroke="var(--danger)" stroke-width="1.8" />
+<text x="12" y="21" font-size="11.5" font-weight="700" fill="var(--danger)">⊘ 未触发拦截盾牌</text>
+<text id="rejectShieldReason" x="12" y="38" font-size="10" fill="var(--ink-2)">超出本 Skill 作用域</text>
+</g>`
       : "";
 
     const nodesMarkup = (LAYOUT.nodes || [])
@@ -917,54 +922,54 @@
         const sub = (n.rules_preview && n.rules_preview[0]) || n.sublabel || "";
         const numPrefix = n.requires_env ? `可选 · ${n.requires_env.toUpperCase()}` : `${String(idx + 1).padStart(2, "0")} · ${km.badge}`;
         return `
-          <g class="svg-node" id="node_${esc(n.id)}" data-node="${esc(n.id)}" transform="translate(${n.x}, ${n.y})">
-            <title>${esc(n.label)}：${esc(km.title)}</title>
-            <rect class="node-box" width="${n.w}" height="${n.h}" />
-            <text x="10" y="20" class="mono" font-size="9.5" font-weight="700" fill="${km.color}">${esc(numPrefix)}</text>
-            <text id="ntitle_${esc(n.id)}" x="10" y="40" font-size="12" font-weight="700" fill="var(--ink-1)">${esc(n.label)}</text>
-            <text id="nsub_${esc(n.id)}" x="10" y="58" font-size="10.2" fill="var(--ink-2)">${esc(sub.slice(0, 18))}</text>
-          </g>
-        `;
+<g class="svg-node" id="node_${esc(n.id)}" data-node="${esc(n.id)}" transform="translate(${n.x}, ${n.y})">
+<title>${esc(n.label)}：${esc(km.title)}</title>
+<rect class="node-box" width="${n.w}" height="${n.h}" />
+<text x="10" y="20" class="mono" font-size="9.5" font-weight="700" fill="${km.color}">${esc(numPrefix)}</text>
+<text id="ntitle_${esc(n.id)}" x="10" y="40" font-size="12" font-weight="700" fill="var(--ink-1)">${esc(n.label)}</text>
+<text id="nsub_${esc(n.id)}" x="10" y="58" font-size="10.2" fill="var(--ink-2)">${esc(sub.slice(0, 18))}</text>
+</g>
+`;
       })
       .join("");
 
     const mascotType = IR.flow?.mascot || "cat";
     const mascotMarkup = mascotType === "none" ? "" : mascotType === "pulse"
       ? `<g id="patrolMascot" transform="translate(85, 160)">
-           <circle r="13" fill="var(--accent)" opacity="0.22"><animate attributeName="r" values="10;18;10" dur="1.4s" repeatCount="indefinite"/></circle>
-           <circle r="6" fill="var(--accent)" stroke="var(--bg-canvas)" stroke-width="2" />
-         </g>`
+<circle r="13" fill="var(--accent)" opacity="0.22"><animate attributeName="r" values="10;18;10" dur="1.4s" repeatCount="indefinite"/></circle>
+<circle r="6" fill="var(--accent)" stroke="var(--bg-canvas)" stroke-width="2" />
+</g>`
       : `<g id="patrolMascot" transform="translate(85, 160)">
-           <circle r="16" fill="var(--accent)" opacity="0.18">
-             <animate attributeName="r" values="12;20;12" dur="1.5s" repeatCount="indefinite" />
-             <animate attributeName="opacity" values="0.24;0.05;0.24" dur="1.5s" repeatCount="indefinite" />
-           </circle>
-           <polygon points="-8,-5 -10,-14 -2,-9" fill="#F59E0B" stroke="#0B0E14" stroke-width="1.2" />
-           <polygon points="8,-5 10,-14 2,-9" fill="#F59E0B" stroke="#0B0E14" stroke-width="1.2" />
-           <ellipse cx="0" cy="-1" rx="10" ry="8.5" fill="#FDE68A" stroke="#0B0E14" stroke-width="1.3" />
-           <circle cx="-3.5" cy="-2" r="1.4" fill="#0B0E14" />
-           <circle cx="3.5" cy="-2" r="1.4" fill="#0B0E14" />
-           <polygon points="-1.5,1 1.5,1 0,2.5" fill="#EA580C" />
-           <rect x="-5" y="6.5" width="10" height="2.4" rx="1" fill="var(--accent)" />
-         </g>`;
+<circle r="16" fill="var(--accent)" opacity="0.18">
+<animate attributeName="r" values="12;20;12" dur="1.5s" repeatCount="indefinite" />
+<animate attributeName="opacity" values="0.24;0.05;0.24" dur="1.5s" repeatCount="indefinite" />
+</circle>
+<polygon points="-8,-5 -10,-14 -2,-9" fill="#F59E0B" stroke="#0B0E14" stroke-width="1.2" />
+<polygon points="8,-5 10,-14 2,-9" fill="#F59E0B" stroke="#0B0E14" stroke-width="1.2" />
+<ellipse cx="0" cy="-1" rx="10" ry="8.5" fill="#FDE68A" stroke="#0B0E14" stroke-width="1.3" />
+<circle cx="-3.5" cy="-2" r="1.4" fill="#0B0E14" />
+<circle cx="3.5" cy="-2" r="1.4" fill="#0B0E14" />
+<polygon points="-1.5,1 1.5,1 0,2.5" fill="#EA580C" />
+<rect x="-5" y="6.5" width="10" height="2.4" rx="1" fill="var(--accent)" />
+</g>`;
 
     svg.innerHTML = `
-      <defs>
-        <marker id="arr-idle" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
-          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--edge-idle)" />
-        </marker>
-        <marker id="arr-active" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--accent)" />
-        </marker>
-        <marker id="arr-danger" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--danger)" />
-        </marker>
-      </defs>
-      <g id="edgesLayer">${edgesMarkup}${rejectEdgeMarkup}</g>
-      <g id="nodesLayer">${nodesMarkup}</g>
-      ${rejectShieldMarkup}
-      ${mascotMarkup}
-    `;
+<defs>
+<marker id="arr-idle" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+<path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--edge-idle)" />
+</marker>
+<marker id="arr-active" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+<path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--accent)" />
+</marker>
+<marker id="arr-danger" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+<path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--danger)" />
+</marker>
+</defs>
+<g id="edgesLayer">${edgesMarkup}${rejectEdgeMarkup}</g>
+<g id="nodesLayer">${nodesMarkup}</g>
+${rejectShieldMarkup}
+${mascotMarkup}
+`;
 
     svg.querySelectorAll(".svg-node").forEach((el) => {
       el.addEventListener("click", () => {
@@ -996,14 +1001,14 @@
       ? `${file} · L${lines[0]}–L${lines[1]}`
       : file;
     pop.innerHTML = `
-      <strong class="np-title">${esc(n.label)}</strong>
-      <span class="np-kind">${esc(km.title)}</span>
-      ${rules.length
-        ? `<ul class="np-rules">${rules.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>`
-        : `<p class="np-none">这个节点没有单独的规则条目。</p>`}
-      ${src ? `<span class="np-src mono">${esc(src)}</span>` : ""}
-      <span class="np-hint">点击节点可以看原文 ›</span>
-    `;
+<strong class="np-title">${esc(n.label)}</strong>
+<span class="np-kind">${esc(km.title)}</span>
+${rules.length
+? `<ul class="np-rules">${rules.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>`
+: `<p class="np-none">这个节点没有单独的规则条目。</p>`}
+${src ? `<span class="np-src mono">${esc(src)}</span>` : ""}
+<span class="np-hint">点击节点可以看原文 ›</span>
+`;
     pop.hidden = false;
     // Below the node, centred on it, and always inside the column (the column clips overflow).
     const c = col.getBoundingClientRect();
@@ -1065,9 +1070,9 @@
     const estTok = Math.max(Number(IR.meta?.token_budget?.entry) || 0, fullTok - savedTok);
     bar.hidden = false;
     bar.innerHTML = `
-      <span>What-If 实时推演：有效节点 <strong>${activeNodes}/${allNodes.length}</strong>${fullTok > 0 ? ` · 预计上下文 <strong>${estTok.toLocaleString("en-US")} tok</strong>` : ""}${savedTok > 0 ? ` <span class="whatif-saved">(已省 ${savedTok.toLocaleString("en-US")} tok)</span>` : ""}</span>
-      <span>${degraded.length ? `当前降级：${esc(degraded.join("；"))}` : "全能力开启"}</span>
-    `;
+<span>What-If 实时推演：有效节点 <strong>${activeNodes}/${allNodes.length}</strong>${fullTok > 0 ? ` · 预计上下文 <strong>${estTok.toLocaleString("en-US")} tok</strong>` : ""}${savedTok > 0 ? ` <span class="whatif-saved">(已省 ${savedTok.toLocaleString("en-US")} tok)</span>` : ""}</span>
+<span>${degraded.length ? `当前降级：${esc(degraded.join("；"))}` : "全能力开启"}</span>
+`;
   }
 
   function renderEnvToggles() {
@@ -1080,11 +1085,11 @@
     }
     host.innerHTML = toggles
       .map((t) => `
-        <button class="env-switch ${envState[t.id] ? "on" : ""}" data-env-toggle="${esc(t.id)}" role="switch" aria-checked="${Boolean(envState[t.id])}" title="${esc(t.hint || "")}">
-          <span>${esc(t.label)}</span>
-          <span class="sw-track"><span class="sw-thumb"></span></span>
-        </button>
-      `)
+<button class="env-switch ${envState[t.id] ? "on" : ""}" data-env-toggle="${esc(t.id)}" role="switch" aria-checked="${Boolean(envState[t.id])}" title="${esc(t.hint || "")}">
+<span>${esc(t.label)}</span>
+<span class="sw-track"><span class="sw-thumb"></span></span>
+</button>
+`)
       .join("");
     host.querySelectorAll("[data-env-toggle]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1169,14 +1174,14 @@
       const hasMutant = Boolean(bypass || rule?.do_dont);
       const mode = hasMutant && state.violationView === "mutant" ? "mutant" : "guard";
       col.innerHTML = `
-        <div class="col-kicker"><span>03 / 红线拦截与破坏推演</span><span class="tag tag-danger">${esc(out.badge || "⚡ 红线守卫")}</span></div>
-        ${hasMutant ? `
+<div class="col-kicker"><span>03 / 红线拦截与破坏推演</span><span class="tag tag-danger">${esc(out.badge || "⚡ 红线守卫")}</span></div>
+${hasMutant ? `
           <div style="display:flex;gap:4px;">
             <button class="sc-pill ${mode === "guard" ? "active" : ""}" style="flex:1;padding:4px 6px;font-size:11px;" data-vio-mode="guard">守卫拦截（默认）</button>
             <button class="sc-pill sc-pill-violation ${mode === "mutant" ? "active" : ""}" style="flex:1;padding:4px 6px;font-size:11px;" data-vio-mode="mutant">假设删掉红线 (Mutant)</button>
           </div>
         ` : ""}
-        ${mode === "guard" ? `
+${mode === "guard" ? `
           <div class="vio-box vio-guard">
             <strong style="color:var(--danger-ink);">⊘ 守卫当场拦下违规操作</strong>
             <p style="color:var(--ink-2);">${annotate(sc.guard_refusal || sc.reject_reason || out.summary || "")}</p>
@@ -1188,14 +1193,14 @@
             ${bypass?.title ? `<div style="font-weight:700;color:var(--ink-1);">${esc(bypass.title)}</div>` : ""}
             ${bypass?.symptom ? `<p style="color:var(--ink-2);">${annotate(bypass.symptom)}</p>` : ""}
             ${rule?.do_dont ? `
-              <div class="dd-strip">
-                <p class="dd-dont"><span>✗ 绕过后（违规反例）</span>${esc(rule.do_dont.dont)}</p>
-                <p class="dd-do"><span>✓ 守卫生效（正确做法）</span>${esc(rule.do_dont.do)}</p>
-              </div>
-            ` : ""}
+<div class="dd-strip">
+<p class="dd-dont"><span>✗ 绕过后（违规反例）</span>${esc(rule.do_dont.dont)}</p>
+<p class="dd-do"><span>✓ 守卫生效（正确做法）</span>${esc(rule.do_dont.do)}</p>
+</div>
+` : ""}
           </div>
         `}
-      `;
+`;
       col.querySelectorAll("[data-vio-mode]").forEach((b) => {
         b.addEventListener("click", () => {
           cancelAutoTour();
@@ -1223,12 +1228,12 @@
       const states = out.preview_states;
       const activeSt = states[state.previewStateIdx] || states[0];
       col.innerHTML = `
-        <div class="col-kicker"><span>03 / 你会得到什么</span><span class="tag tag-ok">${esc(out.badge || "代码 + 存证")}</span></div>
-        <div style="display:flex;gap:4px;">
-          <button class="sc-pill ${state.previewCmp === "after" ? "active" : ""}" style="flex:1;padding:4px 6px;font-size:11px;" data-cmp="after">${esc(out.after_label || "启用后")}</button>
-          <button class="sc-pill ${state.previewCmp === "before" ? "active" : ""}" style="flex:1;padding:4px 6px;font-size:11px;" data-cmp="before">${esc(out.before_label || "启用前")}</button>
-        </div>
-        ${state.previewCmp === "after" ? `
+<div class="col-kicker"><span>03 / 你会得到什么</span><span class="tag tag-ok">${esc(out.badge || "代码 + 存证")}</span></div>
+<div style="display:flex;gap:4px;">
+<button class="sc-pill ${state.previewCmp === "after" ? "active" : ""}" style="flex:1;padding:4px 6px;font-size:11px;" data-cmp="after">${esc(out.after_label || "启用后")}</button>
+<button class="sc-pill ${state.previewCmp === "before" ? "active" : ""}" style="flex:1;padding:4px 6px;font-size:11px;" data-cmp="before">${esc(out.before_label || "启用前")}</button>
+</div>
+${state.previewCmp === "after" ? `
           <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;">
             <div style="display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap;">
               ${states.map((st, idx) => `<button class="tag ${idx === state.previewStateIdx ? "tag-accent" : ""}" data-st="${idx}">${esc(st.label)}</button>`).join("")}
@@ -1243,9 +1248,9 @@
             <strong>${esc(out.before_title || "未启用 Skill 默认输出")}：</strong>${esc(out.before_desc || "")}
           </div>
         `}
-        ${(out.highlights && out.highlights.length) ? `<div style="display:flex;flex-wrap:wrap;gap:5px;">${out.highlights.map((h) => `<span class="tag tag-ok">✓ ${esc(h)}</span>`).join("")}</div>` : ""}
-        ${envBadges ? `<div style="font-size:11.5px;color:var(--ink-2);margin-top:auto;padding-top:8px;border-top:1px dashed var(--border);">当前开关状态：${envBadges}</div>` : ""}
-      `;
+${(out.highlights && out.highlights.length) ? `<div style="display:flex;flex-wrap:wrap;gap:5px;">${out.highlights.map((h) => `<span class="tag tag-ok">✓ ${esc(h)}</span>`).join("")}</div>` : ""}
+${envBadges ? `<div style="font-size:11.5px;color:var(--ink-2);margin-top:auto;padding-top:8px;border-top:1px dashed var(--border);">当前开关状态：${envBadges}</div>` : ""}
+`;
       col.querySelectorAll("[data-cmp]").forEach((b) => b.addEventListener("click", () => { state.previewCmp = b.dataset.cmp; renderOutputColumn(sc); }));
       col.querySelectorAll("[data-st]").forEach((b) => b.addEventListener("click", () => { state.previewStateIdx = Number(b.dataset.st); renderOutputColumn(sc); }));
       return;
@@ -1253,38 +1258,38 @@
 
     if (kind === "report") {
       col.innerHTML = `
-        <div class="col-kicker"><span>03 / 你会得到什么</span><span class="tag tag-accent">${esc(out.badge || "只读报告")}</span></div>
-        <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;display:flex;flex-direction:column;gap:8px;font-size:12px;">
-          ${(out.items || []).map((it) => `
+<div class="col-kicker"><span>03 / 你会得到什么</span><span class="tag tag-accent">${esc(out.badge || "只读报告")}</span></div>
+<div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;display:flex;flex-direction:column;gap:8px;font-size:12px;">
+${(out.items || []).map((it) => `
             <div>
               <span class="tag ${it.level === "P1" || it.level === "P0" ? "tag-danger" : "tag-accent"}">${esc(it.level)}</span>
               <strong>${esc(it.title)}</strong><br/>
               <span style="color:var(--ink-2);">${esc(it.detail)}</span>
             </div>
           `).join("")}
-        </div>
-        <p style="font-size:11.5px;color:var(--ink-3);margin-top:auto;">${esc(out.summary || "")}</p>
-      `;
+</div>
+<p style="font-size:11.5px;color:var(--ink-3);margin-top:auto;">${esc(out.summary || "")}</p>
+`;
       return;
     }
 
     if (kind === "code_diff") {
       col.innerHTML = `
-        <div class="col-kicker"><span>03 / 你会得到什么</span><span class="tag tag-ok">${esc(out.badge || "精准直改")}</span></div>
-        <pre class="code-excerpt" style="font-size:11px;padding:10px;">${esc(out.diff || "")}</pre>
-        <p style="font-size:12px;color:var(--ink-2);">${esc(out.summary || "")}</p>
-      `;
+<div class="col-kicker"><span>03 / 你会得到什么</span><span class="tag tag-ok">${esc(out.badge || "精准直改")}</span></div>
+<pre class="code-excerpt" style="font-size:11px;padding:10px;">${esc(out.diff || "")}</pre>
+<p style="font-size:12px;color:var(--ink-2);">${esc(out.summary || "")}</p>
+`;
       return;
     }
 
     // bypass / miss
     col.innerHTML = `
-      <div class="col-kicker"><span>03 / 你会得到什么</span><span class="tag tag-danger">${esc(out.badge || "Skill 未触发")}</span></div>
-      <div style="background:var(--danger-soft);border:1px solid var(--danger);border-radius:var(--radius-sm);padding:12px;font-size:12.5px;">
-        <strong style="color:var(--danger);">⊘ ${esc(out.title || "旁路放行 · 0 额外 Token 消耗")}</strong>
-        <p style="color:var(--ink-2);margin-top:5px;">${esc(sc.reject_reason || out.summary || "")}</p>
-      </div>
-    `;
+<div class="col-kicker"><span>03 / 你会得到什么</span><span class="tag tag-danger">${esc(out.badge || "Skill 未触发")}</span></div>
+<div style="background:var(--danger-soft);border:1px solid var(--danger);border-radius:var(--radius-sm);padding:12px;font-size:12.5px;">
+<strong style="color:var(--danger);">⊘ ${esc(out.title || "旁路放行 · 0 额外 Token 消耗")}</strong>
+<p style="color:var(--ink-2);margin-top:5px;">${esc(sc.reject_reason || out.summary || "")}</p>
+</div>
+`;
   }
 
   function syncStepVisuals(animateEdge) {
@@ -1375,11 +1380,11 @@
     document.getElementById("btnAllSteps").textContent = state.allStepsOpen ? `收起全部步骤 (${steps.length})` : `展开全部步骤 (${steps.length})`;
     tl.innerHTML = steps
       .map((s, idx) => `
-        <button class="tl-item ${idx === state.stepIdx ? "active" : ""}" data-jump="${idx}">
-          <strong style="font-size:12px;">${idx + 1}. ${annotate(s.title)}</strong>
-          <span style="font-size:11.5px;color:var(--ink-2);">${annotate(s.detail)}</span>
-        </button>
-      `)
+<button class="tl-item ${idx === state.stepIdx ? "active" : ""}" data-jump="${idx}">
+<strong style="font-size:12px;">${idx + 1}. ${annotate(s.title)}</strong>
+<span style="font-size:11.5px;color:var(--ink-2);">${annotate(s.detail)}</span>
+</button>
+`)
       .join("");
     tl.querySelectorAll("[data-jump]").forEach((b) => {
       b.addEventListener("click", () => {
@@ -1404,11 +1409,11 @@
     if (scenarioNoteEl) scenarioNoteEl.hidden = false;
     document.getElementById("inFilesList").innerHTML = (sc.context_files || [])
       .map((f) => `
-        <button class="file-chip" data-open-src="${esc(f)}">
-          <span class="mono">${esc(f)}</span>
-          <span style="font-size:11px;color:var(--accent-ink);">查看 ›</span>
-        </button>
-      `)
+<button class="file-chip" data-open-src="${esc(f)}">
+<span class="mono">${esc(f)}</span>
+<span style="font-size:11px;color:var(--accent-ink);">查看 ›</span>
+</button>
+`)
       .join("");
     document.querySelectorAll("[data-open-src]").forEach((b) => {
       b.addEventListener("click", () => openDrawer(b.dataset.openSrc));
@@ -1511,9 +1516,9 @@
     const tr = state.activeTrace;
     if (!tr) {
       host.innerHTML = `
-        <span>真实轨迹复盘（离线解析，不上传数据）：</span>
-        <label class="btn" style="cursor:pointer;">导入执行日志 (.jsonl)<input type="file" id="traceFileInput" accept=".jsonl,.json,.log,.txt" hidden></label>
-      `;
+<span>真实轨迹复盘（离线解析，不上传数据）：</span>
+<label class="btn" style="cursor:pointer;">导入执行日志 (.jsonl)<input type="file" id="traceFileInput" accept=".jsonl,.json,.log,.txt" hidden></label>
+`;
       const inp = document.getElementById("traceFileInput");
       if (inp) {
         inp.addEventListener("change", (ev) => {
@@ -1541,22 +1546,22 @@
       ? `<span class="tag">漏走必经节点 ${tr.missedRequiredNodes.length} 个</span>`
       : `<span class="tag tag-ok">必经节点全覆盖</span>`;
     host.innerHTML = `
-      <div style="width:100%;display:flex;flex-direction:column;gap:6px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <strong>真实执行轨迹复盘</strong>
-            <span class="tag">匹配 ${tr.matchedEvents}/${tr.totalEvents} 事件</span>
-            <span class="tag">经过 ${tr.visitedNodes.length} 节点</span>
-            ${missHtml}${vioHtml}
-          </div>
-          <button type="button" class="btn" id="btnClearTrace">退出复盘</button>
-        </div>
-        ${(tr.violations || []).length ? `<div style="font-size:11.5px;color:var(--danger-ink);">${tr.violations.map((v) => `• 第 ${v.step} 步：${esc(v.reason)}`).join("<br>")}</div>` : ""}
-        <div class="trace-pills">
-          ${(tr.steps || []).slice(0, 14).map((s) => `<button type="button" class="trace-step ${s.status === "violation" ? "is-vio" : ""}" data-trace-node="${esc(s.node)}" title="${esc(s.detail || "")}">${s.idx}. ${esc(s.action)}</button>`).join("")}
-        </div>
-      </div>
-    `;
+<div style="width:100%;display:flex;flex-direction:column;gap:6px;">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+<strong>真实执行轨迹复盘</strong>
+<span class="tag">匹配 ${tr.matchedEvents}/${tr.totalEvents} 事件</span>
+<span class="tag">经过 ${tr.visitedNodes.length} 节点</span>
+${missHtml}${vioHtml}
+</div>
+<button type="button" class="btn" id="btnClearTrace">退出复盘</button>
+</div>
+${(tr.violations || []).length ? `<div style="font-size:11.5px;color:var(--danger-ink);">${tr.violations.map((v) => `• 第 ${v.step} 步：${esc(v.reason)}`).join("<br>")}</div>` : ""}
+<div class="trace-pills">
+${(tr.steps || []).slice(0, 14).map((s) => `<button type="button" class="trace-step ${s.status === "violation" ? "is-vio" : ""}" data-trace-node="${esc(s.node)}" title="${esc(s.detail || "")}">${s.idx}. ${esc(s.action)}</button>`).join("")}
+</div>
+</div>
+`;
     document.getElementById("btnClearTrace")?.addEventListener("click", () => {
       state.activeTrace = null;
       syncStepVisuals(false);
@@ -1604,17 +1609,17 @@
     const section = (title, tag, items, cls) => {
       if (!items.length) return "";
       return `
-        <section class="gl-sec">
-          <div class="gl-sec-head"><strong>${esc(title)}</strong><span class="gl-sec-count">${items.length} 条</span></div>
-          <dl class="glossary-list">
-            ${items.map((g) => `
+<section class="gl-sec">
+<div class="gl-sec-head"><strong>${esc(title)}</strong><span class="gl-sec-count">${items.length} 条</span></div>
+<dl class="glossary-list">
+${items.map((g) => `
               <div class="glossary-item">
                 <dt><span>${esc(g.term)}</span><span class="gl-badge ${cls}">${esc(tag)}</span></dt>
                 <dd>${esc(g.plain)}</dd>
               </div>
             `).join("")}
-          </dl>
-        </section>`;
+</dl>
+</section>`;
     };
     const showSp = GLOSSARY_FILTER === "all" || GLOSSARY_FILTER === "special";
     const showGn = GLOSSARY_FILTER === "all" || GLOSSARY_FILTER === "general";
@@ -1687,18 +1692,18 @@
 
     host.hidden = false;
     host.innerHTML = `
-      <div class="source-main">
-        ${install ? `<div class="install-line"><span class="install-code">${esc(install)}</span><button class="btn" data-copy="${esc(install)}">复制安装命令</button></div>` : ""}
-        <div class="source-links">${links.join("")}${datesHtml}</div>
-      </div>
-      <div class="source-badges">
-        ${badges.join("")}
-        <div class="pv">
-          <button class="pv-badge" type="button" data-pv-toggle aria-expanded="false" title="本页的来历">ⓘ AI 解读</button>
-          <div class="pv-note" role="note">①–⑤ 五页都是 AI 读源技能文件后的改写，<strong>不是原文</strong>；③ 规则清单每条都标了源文件行号，可点开核对。</div>
-        </div>
-      </div>
-    `;
+<div class="source-main">
+${install ? `<div class="install-line"><span class="install-code">${esc(install)}</span><button class="btn" data-copy="${esc(install)}">复制安装命令</button></div>` : ""}
+<div class="source-links">${links.join("")}${datesHtml}</div>
+</div>
+<div class="source-badges">
+${badges.join("")}
+<div class="pv">
+<button class="pv-badge" type="button" data-pv-toggle aria-expanded="false" title="本页的来历">ⓘ AI 解读</button>
+<div class="pv-note" role="note">①–⑤ 五页都是 AI 读源技能文件后的改写，<strong>不是原文</strong>；③ 规则清单每条都标了源文件行号，可点开核对。</div>
+</div>
+</div>
+`;
     const realLink = host.querySelector("[data-open-real-source]");
     if (realLink) {
       realLink.addEventListener("click", (ev) => {
@@ -1788,19 +1793,19 @@
       } else if (c.id === "token") {
         const lit = TOKEN_TIERS.indexOf(c.tier) + 1;
         body = `<span class="vd-bar" role="img" aria-label="上下文负担：${esc(c.caption)}">${TOKEN_TIERS.map((t, i) => `<i class="${i < lit ? "is-on" : ""}"></i>`).join("")}</span>
-          <p class="vd-note">${esc(c.note)}</p>`;
+<p class="vd-note">${esc(c.note)}</p>`;
       } else if (c.id === "setup") {
         body = `<div class="vd-tags">${c.caption !== c.value ? `<span class="tag vd-tier">${esc(c.caption)}</span>` : ""}${c.readOnly ? `<span class="tag vd-ro">${shieldIcon()}只读安全</span>` : ""}${c.modifies ? `<span class="tag vd-write">${warnIcon()}会修改代码</span>` : ""}</div>
-          ${c.note ? `<p class="vd-note">${esc(c.note)}</p>` : ""}
-          ${c.requires.length ? `<div class="vd-req">${c.requires.map((r) => `<span class="vd-chip">${esc(r)}</span>`).join("")}</div>` : ""}`;
+${c.note ? `<p class="vd-note">${esc(c.note)}</p>` : ""}
+${c.requires.length ? `<div class="vd-req">${c.requires.map((r) => `<span class="vd-chip">${esc(r)}</span>`).join("")}</div>` : ""}`;
       }
       return `<div class="vd-cell vd-${c.id}"><span class="vd-kicker">${esc(c.label)}</span><strong class="vd-value">${c.id === "rigor" ? rigorIcon(c.tier) : ""}${esc(c.value)}</strong>${body}</div>`;
     }).join("");
     const pair = highlight || caveat
       ? `<div class="vd-pair">
-          ${highlight ? `<p class="vd-good"><span class="vd-mark">✓ 亮点</span><span>${esc(highlight)}</span></p>` : ""}
-          ${caveat ? `<p class="vd-warn"><span class="vd-mark">! 注意</span><span>${esc(caveat)}</span></p>` : ""}
-        </div>`
+${highlight ? `<p class="vd-good"><span class="vd-mark">✓ 亮点</span><span>${esc(highlight)}</span></p>` : ""}
+${caveat ? `<p class="vd-warn"><span class="vd-mark">! 注意</span><span>${esc(caveat)}</span></p>` : ""}
+</div>`
       : "";
     return `<div class="vd-grid">${html}</div>${pair}`;
   }
@@ -1838,27 +1843,27 @@
         ? window.PaintLiveCaseStatus.caseButtonLabel(heroCase)
         : "查看完整实战 →";
       return `
-        <div class="card hv-card">
-          <div class="hv-thumb${thumb ? "" : " is-blank"}">
-            ${thumb
-              ? `<img src="${esc(thumb)}" alt="${esc(norm(ir.meta?.name) || "Skill")} 实战案例缩略图" loading="lazy" decoding="async">`
-              : neutralFrame()}
-          </div>
-          <div class="hv-body">
-            <span class="hv-kicker">效果一瞥</span>
-            ${metric ? `<strong class="hv-metric">${esc(metric)}</strong>` : ""}
-            ${summary ? `<p class="hv-summary">${esc(summary)}</p>` : ""}
-            <button class="btn btn-primary" type="button" data-go-tab="case" data-go-case="${esc(caseId)}">${goLabel}</button>
-          </div>
-        </div>`;
+<div class="card hv-card">
+<div class="hv-thumb${thumb ? "" : " is-blank"}">
+${thumb
+? `<img src="${esc(thumb)}" alt="${esc(norm(ir.meta?.name) || "Skill")} 实战案例缩略图" loading="lazy" decoding="async">`
+: neutralFrame()}
+</div>
+<div class="hv-body">
+<span class="hv-kicker">效果一瞥</span>
+${metric ? `<strong class="hv-metric">${esc(metric)}</strong>` : ""}
+${summary ? `<p class="hv-summary">${esc(summary)}</p>` : ""}
+<button class="btn btn-primary" type="button" data-go-tab="case" data-go-case="${esc(caseId)}">${goLabel}</button>
+</div>
+</div>`;
     }
     if (presets.length) {
       return `
-        <div class="card hv-presets">
-          <span class="hv-kicker">效果一瞥 · 内置模板</span>
-          <div class="hv-row">${presets.slice(0, 4).map((item) => miniPreset(item, ir.presets.kind)).join("")}</div>
-          <button class="btn" type="button" data-go-tab="presets">浏览全部 ${presets.length} 个模板 →</button>
-        </div>`;
+<div class="card hv-presets">
+<span class="hv-kicker">效果一瞥 · 内置模板</span>
+<div class="hv-row">${presets.slice(0, 4).map((item) => miniPreset(item, ir.presets.kind)).join("")}</div>
+<button class="btn" type="button" data-go-tab="presets">浏览全部 ${presets.length} 个模板 →</button>
+</div>`;
     }
     return "";
   }
@@ -1873,13 +1878,13 @@
   // An abstract page frame in the theme's own colours: stands in for a missing hero thumbnail.
   function neutralFrame() {
     return `<svg class="hv-frame" viewBox="0 0 160 100" aria-hidden="true" focusable="false">
-      <rect x="8" y="8" width="144" height="84" rx="4" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.4"/>
-      <rect x="18" y="20" width="46" height="7" rx="2" fill="currentColor" fill-opacity=".55"/>
-      <rect x="18" y="34" width="94" height="4" rx="2" fill="currentColor" fill-opacity=".28"/>
-      <rect x="18" y="43" width="80" height="4" rx="2" fill="currentColor" fill-opacity=".28"/>
-      <rect x="18" y="58" width="30" height="11" rx="2" fill="currentColor" fill-opacity=".75"/>
-      <rect x="112" y="20" width="30" height="49" rx="2" fill="currentColor" fill-opacity=".14"/>
-    </svg>`;
+<rect x="8" y="8" width="144" height="84" rx="4" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.4"/>
+<rect x="18" y="20" width="46" height="7" rx="2" fill="currentColor" fill-opacity=".55"/>
+<rect x="18" y="34" width="94" height="4" rx="2" fill="currentColor" fill-opacity=".28"/>
+<rect x="18" y="43" width="80" height="4" rx="2" fill="currentColor" fill-opacity=".28"/>
+<rect x="18" y="58" width="30" height="11" rx="2" fill="currentColor" fill-opacity=".75"/>
+<rect x="112" y="20" width="30" height="49" rx="2" fill="currentColor" fill-opacity=".14"/>
+</svg>`;
   }
 
   // A thumb-sized tile for the hero row. The wireframe comes from the presets module when it is
@@ -1923,10 +1928,10 @@
     const needsPreflight = requires.length > 0 || hasActivePerms || setupNonZero || ir.meta?.archetype === "tool_bridge";
     if (!needsPreflight || (!requires.length && !perms.length && !deps)) return "";
     return `
-      <div class="pf-head"><span class="tag tag-accent">前置环境检查单</span><span class="pf-hint">出发前先确认，缺一项它就跑不起来</span></div>
-      ${requires.length ? `<ul class="pf-items">${requires.map((r) => `<li><span class="pf-box" aria-hidden="true"></span><span>${esc(r)}</span></li>`).join("")}</ul>` : ""}
-      ${perms.length ? `<div class="pf-perms"><span class="pf-sub">会用到的权限</span>${perms.map((p) => permTagHtml(p)).join("")}</div>` : ""}
-      ${deps ? `<p class="pf-deps">${esc(deps)}</p>` : ""}`;
+<div class="pf-head"><span class="tag tag-accent">前置环境检查单</span><span class="pf-hint">出发前先确认，缺一项它就跑不起来</span></div>
+${requires.length ? `<ul class="pf-items">${requires.map((r) => `<li><span class="pf-box" aria-hidden="true"></span><span>${esc(r)}</span></li>`).join("")}</ul>` : ""}
+${perms.length ? `<div class="pf-perms"><span class="pf-sub">会用到的权限</span>${perms.map((p) => permTagHtml(p)).join("")}</div>` : ""}
+${deps ? `<p class="pf-deps">${esc(deps)}</p>` : ""}`;
   }
 
   function renderPreflight() {
@@ -1952,14 +1957,14 @@
     const order = [...declared.filter((g) => counts.has(g)), ...[...counts.keys()].filter((g) => !declared.includes(g) && g !== OTHER)];
     if (counts.has(OTHER)) order.push(OTHER);
     return `
-      <span class="sq-kicker">子技能阶段导览</span>
-      <div class="sq-row">${order.map((g, i) => `
+<span class="sq-kicker">子技能阶段导览</span>
+<div class="sq-row">${order.map((g, i) => `
         <button class="sq-step" type="button" data-go-tab="presets" title="打开${esc(norm(p.tab_label) || "模板图鉴")}">
           <b class="mono">${String(i + 1).padStart(2, "0")}</b>
           <span>${esc(g)}</span>
           <span class="sq-n mono">${counts.get(g)}</span>
         </button>`).join("")}
-      </div>`;
+</div>`;
   }
 
   function renderSuiteNav() {
@@ -1990,11 +1995,11 @@
         : "这个 Skill 会直接改写你的文件：先看它的规则清单，并用版本管理留好退路。");
     const kicker = arch === "workflow_sop" ? "阶段门禁" : arch === "reference_kb" ? "速查主题" : "检查维度";
     return `
-      <div class="bb-main ${ro ? "is-ro" : "is-write"}">
-        <span class="bb-badge">${ro ? `${shieldIcon()}${badgeText}` : `${warnIcon()}${badgeText}`}</span>
-        <p>${bodyText}</p>
-      </div>
-      ${groups.length ? `
+<div class="bb-main ${ro ? "is-ro" : "is-write"}">
+<span class="bb-badge">${ro ? `${shieldIcon()}${badgeText}` : `${warnIcon()}${badgeText}`}</span>
+<p>${bodyText}</p>
+</div>
+${groups.length ? `
         <div class="bb-dims">
           <span class="bb-kicker">${kicker}</span>
           ${groups.map((g) => `<button class="bb-dim" type="button" data-rule-group="${esc(g.group_id)}" title="在规则清单里只看这一组">${esc(g.short_title || g.group_title)} <span class="mono">${g.items.length}</span></button>`).join("")}
@@ -2048,18 +2053,18 @@
     if (!variants.length && !related.length && !forks.length) return "";
     const list = (rows) => `<ul class="rel-list">${rows.join("")}</ul>`;
     const vars = variants.length ? `
-      <section class="rel-group rel-variants">
-        <span class="rel-kicker">优秀分支与上游原版</span>
-        <ul class="rel-var-list">${variants.map((v) => {
-          const st = fmtCompactStars(v.stars);
-          const primaryHref = v.href || v.gh;
-          const isExt = !v.href && Boolean(v.gh);
-          const nameEl = primaryHref
-            ? `<a class="rel-var-name" href="${esc(primaryHref)}"${isExt ? ' target="_blank" rel="noopener noreferrer"' : ""}>${esc(v.name)}${isExt ? " ↗" : " ›"}</a>`
-            : `<strong class="rel-var-name">${esc(v.name)}</strong>`;
-          const extGh = v.href && v.gh ? `<a class="rel-var-ext" href="${esc(v.gh)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>` : "";
-          const copyBtn = v.install ? `<button class="btn rel-var-copy" type="button" data-copy="${esc(v.install)}" title="${esc(v.install)}">复制安装</button>` : "";
-          return `
+<section class="rel-group rel-variants">
+<span class="rel-kicker">优秀分支与上游原版</span>
+<ul class="rel-var-list">${variants.map((v) => {
+const st = fmtCompactStars(v.stars);
+const primaryHref = v.href || v.gh;
+const isExt = !v.href && Boolean(v.gh);
+const nameEl = primaryHref
+? `<a class="rel-var-name" href="${esc(primaryHref)}"${isExt ? ' target="_blank" rel="noopener noreferrer"' : ""}>${esc(v.name)}${isExt ? " ↗" : " ›"}</a>`
+: `<strong class="rel-var-name">${esc(v.name)}</strong>`;
+const extGh = v.href && v.gh ? `<a class="rel-var-ext" href="${esc(v.gh)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>` : "";
+const copyBtn = v.install ? `<button class="btn rel-var-copy" type="button" data-copy="${esc(v.install)}" title="${esc(v.install)}">复制安装</button>` : "";
+return `
             <li class="rel-var-card">
               <div class="rel-var-head">
                 <span class="rel-var-tag is-${esc(v.relation)}">${esc(v.relationLabel)}</span>
@@ -2070,21 +2075,21 @@
               </div>
               ${v.note ? `<p class="rel-var-note">${esc(v.note)}</p>` : ""}
             </li>`;
-        }).join("")}</ul>
-      </section>` : "";
+}).join("")}</ul>
+</section>` : "";
     const rel = related.length ? `
-      <section class="rel-group">
-        <span class="rel-kicker">相关技能</span>
-        ${list(related.map((r) => `
+<section class="rel-group">
+<span class="rel-kicker">相关技能</span>
+${list(related.map((r) => `
           <li>${r.href
             ? `<a class="rel-link" href="${esc(r.href)}">${esc(r.name)} ›</a>`
             : `<span class="rel-chip">${esc(r.name)}</span>`}${r.note ? `<span class="rel-note">${esc(r.note)}</span>` : ""}</li>`))}
-      </section>` : "";
+</section>` : "";
     const fork = forks.length ? `
-      <section class="rel-group">
-        <span class="rel-kicker">同源分叉</span>
-        ${list(forks.map((f) => `<li><span class="rel-chip">${esc(f)}</span></li>`))}
-      </section>` : "";
+<section class="rel-group">
+<span class="rel-kicker">同源分叉</span>
+${list(forks.map((f) => `<li><span class="rel-chip">${esc(f)}</span></li>`))}
+</section>` : "";
     return vars + rel + fork;
   }
 
@@ -2115,14 +2120,14 @@
     const how = ov.how_to_use || {};
     document.getElementById("ovInputsList").innerHTML = (how.inputs || [])
       .map((inp) => `
-        <div>
-          <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;">
-            <strong>${esc(inp.name)}</strong>
-            <span class="tag ${inp.required ? "tag-accent" : ""}">${inp.required ? "必需" : "可选"}</span>
-          </div>
-          <p style="font-size:12.5px;color:var(--ink-2);">${esc(inp.desc)}</p>
-        </div>
-      `)
+<div>
+<div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;">
+<strong>${esc(inp.name)}</strong>
+<span class="tag ${inp.required ? "tag-accent" : ""}">${inp.required ? "必需" : "可选"}</span>
+</div>
+<p style="font-size:12.5px;color:var(--ink-2);">${esc(inp.desc)}</p>
+</div>
+`)
       .join("");
 
     const deps = ov.deps || "";
@@ -2132,11 +2137,11 @@
 
     document.getElementById("ovPromptsList").innerHTML = (how.prompts || [])
       .map((p) => `
-        <button class="copy-prompt-btn" data-copy="${esc(p)}">
-          <span>「${esc(p)}」</span>
-          <span class="tag">复制</span>
-        </button>
-      `)
+<button class="copy-prompt-btn" data-copy="${esc(p)}">
+<span>「${esc(p)}」</span>
+<span class="tag">复制</span>
+</button>
+`)
       .join("");
     if (how.usage_note) {
       document.getElementById("ovUsageNote").textContent = how.usage_note;
@@ -2211,21 +2216,21 @@
     const do_ = norm(r.do_dont?.do);
     const badge = RULE_LEVELS.find(([id]) => id === r.level);
     return `
-        <div class="card rule-card ${r.source_ref ? "clickable" : ""}" data-rule-idx="${idx}">
-          <div class="rule-top">
-            ${r.explicit ? `<span class="rl-badge rl-${r.level}">${levelIcon(r.level)}${badge ? badge[2] : ""}</span>` : ""}
-            <span class="tag tag-accent mono">${esc(r.code)}</span>
-            <span class="tag">${annotate(r.groupTitle)}</span>
-          </div>
-          <strong class="rule-title">${annotate(r.title)}</strong>
-          <p class="rule-sum">${annotate(r.summary)}</p>
-          ${dont || do_ ? `
+<div class="card rule-card ${r.source_ref ? "clickable" : ""}" data-rule-idx="${idx}">
+<div class="rule-top">
+${r.explicit ? `<span class="rl-badge rl-${r.level}">${levelIcon(r.level)}${badge ? badge[2] : ""}</span>` : ""}
+<span class="tag tag-accent mono">${esc(r.code)}</span>
+<span class="tag">${annotate(r.groupTitle)}</span>
+</div>
+<strong class="rule-title">${annotate(r.title)}</strong>
+<p class="rule-sum">${annotate(r.summary)}</p>
+${dont || do_ ? `
           <div class="dd-strip">
             ${dont ? `<p class="dd-dont"><span>× 别这么做</span>${esc(dont)}</p>` : ""}
             ${do_ ? `<p class="dd-do"><span>✓ 正确做法</span>${esc(do_)}</p>` : ""}
           </div>` : ""}
-        </div>
-      `;
+</div>
+`;
   }
 
   function renderRuleFilters() {
@@ -2337,44 +2342,44 @@
     const panel = (id, inner) => `<div class="rc-panel ${state.realTab === id ? "active" : ""}" data-rc-panel="${id}">${inner}</div>`;
 
     host.innerHTML = `
-      <div class="real-case">
-        ${allTags.length && list.length > 1 ? `<div class="sc-pills rc-tag-filter" id="rcTagFilter" role="group" aria-label="按标签筛选案例">
+<div class="real-case">
+${allTags.length && list.length > 1 ? `<div class="sc-pills rc-tag-filter" id="rcTagFilter" role="group" aria-label="按标签筛选案例">
           <button class="sc-pill ${state.realTag === "" ? "active" : ""}" data-rc-filter="">全部</button>
           ${allTags.map((t) => `<button class="sc-pill ${state.realTag === t ? "active" : ""}" data-rc-filter="${esc(t)}">${esc(t)}</button>`).join("")}
         </div>` : ""}
-        ${list.length > 1 ? `<div class="sc-pills rc-cases" id="rcCases">${shown
+${list.length > 1 ? `<div class="sc-pills rc-cases" id="rcCases">${shown
           .map((i) => `<button class="sc-pill ${i === state.realIdx ? "active" : ""}" data-rc-case="${i}">${esc(list[i].title || `案例 ${i + 1}`)}</button>`)
           .join("")}</div>` : ""}
-        <div class="subtab-bar" role="tablist">
-          ${tab("brief", "需求与依据")}
-          ${tab("page", medium === "image" ? "实际图片" : "实际页面")}
-          ${parts.map((p) => tab(`part:${p.id}`, p.label || "附页")).join("")}
-          ${tab("notes", "过程与注意点")}
-        </div>
-        ${panel(
-          "brief",
-          `<p class="real-brief-text">${annotate(real.brief || "")}</p>
+<div class="subtab-bar" role="tablist">
+${tab("brief", "需求与依据")}
+${tab("page", medium === "image" ? "实际图片" : "实际页面")}
+${parts.map((p) => tab(`part:${p.id}`, p.label || "附页")).join("")}
+${tab("notes", "过程与注意点")}
+</div>
+${panel(
+"brief",
+`<p class="real-brief-text">${annotate(real.brief || "")}</p>
            ${tags.length ? `<div class="rc-tags">${tags
-             .map((t) => `<button class="rc-tag ${t.warn ? "warn" : ""}" data-rc-tag="${t.id}" title="${esc(t.text)}">${esc(t.label)}</button>`)
-             .join("")}</div>
-           <div class="rc-detail" id="rcDetail" hidden></div>
-           <p class="rc-hint">角标：鼠标悬浮可预览，点击后固定显示在下方。</p>` : ""}`
-        )}
-        ${panel(
-          "page",
-          `${tools.length ? `<div class="real-tools">${tools.join("")}</div>` : ""}
+.map((t) => `<button class="rc-tag ${t.warn ? "warn" : ""}" data-rc-tag="${t.id}" title="${esc(t.text)}">${esc(t.label)}</button>`)
+.join("")}</div>
+<div class="rc-detail" id="rcDetail" hidden></div>
+<p class="rc-hint">角标：鼠标悬浮可预览，点击后固定显示在下方。</p>` : ""}`
+)}
+${panel(
+"page",
+`${tools.length ? `<div class="real-tools">${tools.join("")}</div>` : ""}
            <div id="rcMedia"></div>
            ${isHtml ? `<pre class="code-excerpt real-code" id="realCaseCode" hidden>${esc(real.html)}</pre>` : ""}`
-        )}
-        ${parts.map((p) => panel(`part:${p.id}`, `<div class="rc-part" id="rcPart-${esc(p.id)}"></div>`)).join("")}
-        ${panel(
-          "notes",
-          `<div class="real-col"><h3>实际怎么做、有哪些偏差</h3><p class="real-notes">${annotate(real.notes || "无")}</p></div>
+)}
+${parts.map((p) => panel(`part:${p.id}`, `<div class="rc-part" id="rcPart-${esc(p.id)}"></div>`)).join("")}
+${panel(
+"notes",
+`<div class="real-col"><h3>实际怎么做、有哪些偏差</h3><p class="real-notes">${annotate(real.notes || "无")}</p></div>
            ${real.limits ? `<div class="real-notice"><strong>限制与偏差：</strong>${annotate(real.limits)}</div>` : ""}
            ${prompts.length ? `<details class="prompt"><summary>提示词原文</summary><pre class="code-excerpt">${prompts.map(esc).join("\n\n")}</pre></details>` : ""}`
-        )}
-      </div>
-    `;
+)}
+</div>
+`;
 
     // The embedded page is mounted on first open only, so the default view stays light.
     const mountMedia = () => {
@@ -2386,10 +2391,10 @@
         box.innerHTML = `<iframe class="real-frame" id="realCaseFrame" title="${esc(real.title || "真实案例")}" sandbox="allow-scripts allow-same-origin allow-popups allow-forms" srcdoc="${esc(srcdoc)}"></iframe>`;
       } else if (images.length) {
         box.innerHTML = `
-          <div class="ex-gallery ${images.length === 1 ? "single" : ""}">
-            ${images.map((src, i) => {
-              const pic = safePic(src);
-              return `
+<div class="ex-gallery ${images.length === 1 ? "single" : ""}">
+${images.map((src, i) => {
+const pic = safePic(src);
+return `
               <figure class="ex-figure">
                 ${pic
                   ? `<a href="${esc(pic)}" target="_blank" rel="noopener noreferrer"><img class="ex-img" src="${esc(pic)}" alt="案例图片 ${i + 1}" loading="lazy" /></a>`
@@ -2397,8 +2402,8 @@
                 ${prompts[i] ? `<details class="prompt"><summary>第 ${i + 1} 张的提示词原文</summary><pre class="code-excerpt">${esc(prompts[i])}</pre></details>` : ""}
               </figure>
             `;
-            }).join("")}
-          </div>`;
+}).join("")}
+</div>`;
       }
     };
     if (state.realTab === "page") mountMedia();
@@ -2546,19 +2551,19 @@
     });
     document.getElementById("auditFindingsList").innerHTML = filtered
       .map((f) => `
-        <article class="card finding-item" id="finding_${esc(f.id)}">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="tag mono">#${esc(f.no)}</span>
-            <span class="tag ${f.priority === "P1" || f.priority === "P0" ? "tag-danger" : f.priority === "P2" ? "tag-accent" : ""}">${esc(f.priority)}</span>
-            <strong style="font-size:14px;">${annotate(f.title)}</strong>
-            <span style="font-size:11.5px;color:var(--ink-3);margin-left:auto;">位置：${esc(f.location)}</span>
-          </div>
-          <div class="finding-grid">
-            <div><strong>证据：</strong>${annotate(f.evidence)}<br/><strong>影响：</strong>${annotate(f.impact)}</div>
-            <div><strong>依据：</strong>${annotate(f.basis)}<br/><strong>最小修正：</strong>${annotate(f.fix)}</div>
-          </div>
-        </article>
-      `)
+<article class="card finding-item" id="finding_${esc(f.id)}">
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+<span class="tag mono">#${esc(f.no)}</span>
+<span class="tag ${f.priority === "P1" || f.priority === "P0" ? "tag-danger" : f.priority === "P2" ? "tag-accent" : ""}">${esc(f.priority)}</span>
+<strong style="font-size:14px;">${annotate(f.title)}</strong>
+<span style="font-size:11.5px;color:var(--ink-3);margin-left:auto;">位置：${esc(f.location)}</span>
+</div>
+<div class="finding-grid">
+<div><strong>证据：</strong>${annotate(f.evidence)}<br/><strong>影响：</strong>${annotate(f.impact)}</div>
+<div><strong>依据：</strong>${annotate(f.basis)}<br/><strong>最小修正：</strong>${annotate(f.fix)}</div>
+</div>
+</article>
+`)
       .join("") || `<p style="color:var(--ink-3);">无匹配问题条目。</p>`;
   }
 
@@ -2607,11 +2612,11 @@
     }
     document.getElementById("caseMetaGrid").innerHTML = (LIVE_CASE.meta_cards || [])
       .map((m) => `
-        <div class="card case-meta-box">
-          <div style="font-size:11px;color:var(--ink-3);margin-bottom:2px;">${esc(m.label)}</div>
-          <div style="font-size:12.5px;font-weight:600;">${esc(m.value)}</div>
-        </div>
-      `)
+<div class="card case-meta-box">
+<div style="font-size:11px;color:var(--ink-3);margin-bottom:2px;">${esc(m.label)}</div>
+<div style="font-size:12.5px;font-weight:600;">${esc(m.value)}</div>
+</div>
+`)
       .join("");
 
     const realList = realCaseList();
@@ -2639,14 +2644,14 @@
         const pop = document.getElementById("markerPopover");
         pop.classList.add("open");
         pop.innerHTML = `
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
-            <span class="tag tag-danger">${esc(f.priority)} · 标注 #${esc(f.no)}</span>
-            <strong>${esc(f.title)}</strong>
-            <span style="font-size:11.5px;color:var(--ink-3);margin-left:auto;">${esc(f.location)}</span>
-          </div>
-          <p style="font-size:12.5px;color:var(--ink-2);"><strong>证据：</strong>${esc(f.evidence)} &nbsp;|&nbsp; <strong>依据：</strong>${esc(f.basis)}</p>
-          <p style="font-size:12.5px;color:var(--ink-1);margin-top:4px;"><strong>最小修正：</strong>${esc(f.fix)}</p>
-        `;
+<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+<span class="tag tag-danger">${esc(f.priority)} · 标注 #${esc(f.no)}</span>
+<strong>${esc(f.title)}</strong>
+<span style="font-size:11.5px;color:var(--ink-3);margin-left:auto;">${esc(f.location)}</span>
+</div>
+<p style="font-size:12.5px;color:var(--ink-2);"><strong>证据：</strong>${esc(f.evidence)} &nbsp;|&nbsp; <strong>依据：</strong>${esc(f.basis)}</p>
+<p style="font-size:12.5px;color:var(--ink-1);margin-top:4px;"><strong>最小修正：</strong>${esc(f.fix)}</p>
+`;
       }
     );
 
@@ -2661,14 +2666,14 @@
     const metrics = sub.after?.metrics_table || [];
     document.getElementById("metricsTableBody").innerHTML = metrics
       .map((m) => `
-        <tr>
-          <td class="mono">${esc(m.metric)}</td>
-          <td>${esc(m.target)}</td>
-          <td style="color:var(--danger);font-weight:700;">${esc(m.before)}</td>
-          <td style="color:var(--ok);font-weight:700;">${esc(m.after)}</td>
-          <td>${esc(m.how)}</td>
-        </tr>
-      `)
+<tr>
+<td class="mono">${esc(m.metric)}</td>
+<td>${esc(m.target)}</td>
+<td style="color:var(--danger);font-weight:700;">${esc(m.before)}</td>
+<td style="color:var(--ok);font-weight:700;">${esc(m.after)}</td>
+<td>${esc(m.how)}</td>
+</tr>
+`)
       .join("");
 
     // Audit filters
@@ -2767,55 +2772,55 @@
 
     // Compact summary badges
     parts.push(`
-      <div class="disc-summary">
-        <span class="tag">${sims.length ? `模拟能力 ${sims.length} 项` : "无模拟能力"}</span>
-        <span class="tag">${omits.length ? `省略演示 ${omits.length} 项` : "无省略演示"}</span>
-        <span class="tag ${LIVE_CASE ? "tag-ok" : "tag-accent"}">${LIVE_CASE ? "已附实战包" : "默认未附实战包"}</span>
-      </div>
-    `);
+<div class="disc-summary">
+<span class="tag">${sims.length ? `模拟能力 ${sims.length} 项` : "无模拟能力"}</span>
+<span class="tag">${omits.length ? `省略演示 ${omits.length} 项` : "无省略演示"}</span>
+<span class="tag ${LIVE_CASE ? "tag-ok" : "tag-accent"}">${LIVE_CASE ? "已附实战包" : "默认未附实战包"}</span>
+</div>
+`);
 
     if (sims.length) {
       parts.push(`
-        <section class="disc-sec">
-          <h3 class="disc-sec-title">模拟的外部能力 <span>${sims.length}</span></h3>
-          <div class="disc-cards">
-            ${sims.map((s) => `
+<section class="disc-sec">
+<h3 class="disc-sec-title">模拟的外部能力 <span>${sims.length}</span></h3>
+<div class="disc-cards">
+${sims.map((s) => `
               <div class="disc-row">
                 <strong class="disc-item">${annotate(s.item)}</strong>
                 <p class="disc-note">${annotate(s.note)}</p>
               </div>
             `).join("")}
-          </div>
-        </section>
-      `);
+</div>
+</section>
+`);
     }
 
     if (omits.length) {
       const renderOmitRow = (o) => `
-        <div class="disc-omit-row">
-          <span class="disc-omit-item">${annotate(o.item)}</span>
-          ${norm(o.where_documented) ? `<span class="disc-omit-where">见：${annotate(o.where_documented)}</span>` : ""}
-        </div>`;
+<div class="disc-omit-row">
+<span class="disc-omit-item">${annotate(o.item)}</span>
+${norm(o.where_documented) ? `<span class="disc-omit-where">见：${annotate(o.where_documented)}</span>` : ""}
+</div>`;
       const visible = omits.slice(0, 6);
       const rest = omits.slice(6);
       parts.push(`
-        <section class="disc-sec">
-          <h3 class="disc-sec-title">未单独演示的分支（原文已收录） <span>${omits.length}</span></h3>
-          <div class="disc-omit-list">${visible.map(renderOmitRow).join("")}</div>
-          ${rest.length ? `<details class="disc-more"><summary>展开其余 ${rest.length} 项未演示分支</summary><div class="disc-omit-list">${rest.map(renderOmitRow).join("")}</div></details>` : ""}
-        </section>
-      `);
+<section class="disc-sec">
+<h3 class="disc-sec-title">未单独演示的分支（原文已收录） <span>${omits.length}</span></h3>
+<div class="disc-omit-list">${visible.map(renderOmitRow).join("")}</div>
+${rest.length ? `<details class="disc-more"><summary>展开其余 ${rest.length} 项未演示分支</summary><div class="disc-omit-list">${rest.map(renderOmitRow).join("")}</div></details>` : ""}
+</section>
+`);
     }
 
     parts.push(`
-      <details class="disc-meta">
-        <summary><span>实战状态与数据来源</span><em>${LIVE_CASE ? "已挂载实测" : "省 Token 模式"}</em></summary>
-        <div class="disc-meta-body">
-          <p><strong>实战状态：</strong>${esc(statusLine)}</p>
-          ${disc.imported_from ? `<p><strong>来源说明（${esc(disc.imported_from.source || "导入")}）：</strong>${annotate(disc.imported_from.note || "")}</p>` : ""}
-        </div>
-      </details>
-    `);
+<details class="disc-meta">
+<summary><span>实战状态与数据来源</span><em>${LIVE_CASE ? "已挂载实测" : "省 Token 模式"}</em></summary>
+<div class="disc-meta-body">
+<p><strong>实战状态：</strong>${esc(statusLine)}</p>
+${disc.imported_from ? `<p><strong>来源说明（${esc(disc.imported_from.source || "导入")}）：</strong>${annotate(disc.imported_from.note || "")}</p>` : ""}
+</div>
+</details>
+`);
 
     document.getElementById("disclosureList").innerHTML = parts.join("");
 
@@ -2854,13 +2859,13 @@
     const fileRow = (f) => {
       const pct = Math.min(100, Math.round(((f.tokens || 0) / totalTok) * 100));
       return `
-        <div>
-          <div style="display:flex;justify-content:space-between;font-size:12px;gap:8px;">
-            <span class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(f.path)}</span>
-            <span style="color:var(--ink-3);white-space:nowrap;">${esc(roleNames[f.role] || f.role)} · ${fmtTok(f.tokens || 0)} tok (${pct}%)</span>
-          </div>
-          <div class="token-bar-bg"><div class="token-bar-fill" style="width:${Math.max(3, pct)}%"></div></div>
-        </div>`;
+<div>
+<div style="display:flex;justify-content:space-between;font-size:12px;gap:8px;">
+<span class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(f.path)}</span>
+<span style="color:var(--ink-3);white-space:nowrap;">${esc(roleNames[f.role] || f.role)} · ${fmtTok(f.tokens || 0)} tok (${pct}%)</span>
+</div>
+<div class="token-bar-bg"><div class="token-bar-fill" style="width:${Math.max(3, pct)}%"></div></div>
+</div>`;
     };
     const topFiles = sortedFiles.slice(0, 10);
     const moreFiles = sortedFiles.slice(10, 50);
@@ -3212,16 +3217,16 @@
     box.id = "compactRulesBox";
     box.className = "compact-rules-box";
     box.innerHTML = `
-      <h3>核心规则速览（${allRules.length} 条）</h3>
-      <div class="compact-rules-list">
-        ${allRules.slice(0, 8).map((r) => `
+<h3>核心规则速览（${allRules.length} 条）</h3>
+<div class="compact-rules-list">
+${allRules.slice(0, 8).map((r) => `
           <div class="compact-rule-row">
             <span class="rl-badge rl-${esc(ruleLevel(r))}">${esc(r.code || r.id || "规则")}</span>
             <span><strong>${esc(r.title)}</strong>：${esc(r.summary || "")}</span>
           </div>
         `).join("")}
-      </div>
-    `;
+</div>
+`;
     const grid = ov.querySelector(".overview-grid");
     if (grid) grid.insertAdjacentElement("afterend", box);
   }
@@ -3301,6 +3306,7 @@
     tabs.applyHash();
     initEmbedBridge();
     initFilmProtocol();
+    if (!snippetsReady) setTimeout(ensureSnippets, 600);
   });
 
   // Pure helpers, frozen: the tests (and later other pages of the site) reuse the host's
@@ -3313,3 +3319,4 @@
     ARCHETYPE: Object.freeze({ ...ARCHETYPE }), CATEGORY: Object.freeze({ ...CATEGORY }),
   });
 })();
+

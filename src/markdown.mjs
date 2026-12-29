@@ -1,115 +1,44 @@
-/**
- * 零依赖小型 Markdown 渲染器（T5.0）。
- *
- * 只服务 `import-design --source`：把目标技能目录的 SKILL.md 渲染成页面
- * 「SKILL.md 原文」折叠条里的 HTML。输出只允许白名单标签
- * （h1-h6/p/ul/ol/li/strong/em/code/pre/blockquote/hr/a/table/thead/tbody/tr/
- * th/td/del/br/span），所有文本先做 HTML 转义，源文件里的裸 HTML 一律当
- * 文字显示，不透传任何标签。
- *
- * 支持的写法（契约 T5.0 §2）：front matter 剥离、ATX/setext 标题、围栏代码块、
- * 有序/无序列表（2 空格一级嵌套、续行并项、松/紧凑列表、任务列表原文保留）、
- * 引用块（递归支持嵌套）、分隔线、管道表格、行内 code/bold/em/del/链接/自动
- * 链接/图片占位/硬换行。链接只允许 http://、https://、mailto:，其余降级为
- * 「text (href)」纯文字；图片不输出 <img>，输出 doc-image-note 占位 span。
- * 任何输入都不能让 renderMarkdown 抛错或返回非字符串。
- *
- * @author cy
- * @since 1.1.0
- */
-
-// ---------------------------------------------------------------------------
-// 基础工具
-// ---------------------------------------------------------------------------
-
 const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-
-/**
- * HTML 转义（& < > " ' 五个字符）。
- *
- * @param {string} s 任意文本
- * @returns {string} 转义后的文本
- */
 function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ESCAPES[c]);
+return String(s).replace(/[&<>"']/g, (c) => ESCAPES[c]);
 }
-
-/**
- * 归一化：去 BOM、CRLF/CR 统一成 LF。
- *
- * @param {string} s 原始文本
- * @returns {string} 归一化后的文本
- */
 function normalizeText(s) {
-  let t = String(s ?? "");
-  if (t.charCodeAt(0) === 0xfeff) t = t.slice(1);
-  return t.replace(/\r\n?/g, "\n");
+let t = String(s ?? "");
+if (t.charCodeAt(0) === 0xfeff) t = t.slice(1);
+return t.replace(/\r\n?/g, "\n");
 }
-
-// ---------------------------------------------------------------------------
-// Front matter（文件开头的 --- 块）：整体剥离，不进正文；键值供 doc.title /
-// doc.description 使用（name、description）。
-// ---------------------------------------------------------------------------
-
-/**
- * 解析 front matter 块的键值（纯文本行式解析，非完整 YAML）：
- * `key: value` 单行标量（去掉包裹引号），`>` / `>-` 折叠块与 `|` / `|-` 字面块
- * 收集更缩进的后续行。不认识的行原样跳过。
- *
- * @param {string} block --- 之间的内容
- * @returns {Record<string, string>} 键值表
- */
 function parseFrontMatterLines(block) {
-  const fm = {};
-  const lines = block.split("\n");
-  for (let i = 0; i < lines.length; i++) {
-    const kv = lines[i].match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/);
-    if (!kv) continue;
-    const key = kv[1];
-    let val = kv[2].trim();
-    if (/^[>|][+-]?$/.test(val)) {
-      // 块标量：收集更缩进（或空白）的后续行，直到第一条顶格内容行。
-      const parts = [];
-      let j = i + 1;
-      for (; j < lines.length; j++) {
-        const l = lines[j];
-        if (!l.trim()) { parts.push(""); continue; }
-        if (/^\s/.test(l)) { parts.push(l.trim()); continue; }
-        break;
-      }
-      while (parts.length && !parts[parts.length - 1]) parts.pop();
-      val = val.startsWith("|") ? parts.join("\n") : parts.join(" ").trim();
-      i = j - 1;
-    } else if (val.length >= 2 && ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'")))) {
-      val = val.slice(1, -1);
-    }
-    fm[key] = val;
-  }
-  return fm;
+const fm = {};
+const lines = block.split("\n");
+for (let i = 0; i < lines.length; i++) {
+const kv = lines[i].match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/);
+if (!kv) continue;
+const key = kv[1];
+let val = kv[2].trim();
+if (/^[>|][+-]?$/.test(val)) {
+const parts = [];
+let j = i + 1;
+for (; j < lines.length; j++) {
+const l = lines[j];
+if (!l.trim()) { parts.push(""); continue; }
+if (/^\s/.test(l)) { parts.push(l.trim()); continue; }
+break;
 }
-
-/**
- * 剥离文件开头的 front matter（`---` 块），返回其键值与剩余正文。
- *
- * T5.0 修复轮起不再在内部做 BOM/CRLF 归一化：调用方（renderMarkdown、
- * loadSourceDoc）必须先传归一化（去 BOM、LF）的文本——这样每一层的归一化
- * 都是唯一防线，各自有测试钉住。
- *
- * @param {string} text 已归一化（去 BOM、LF）的文本
- * @returns {{ frontMatter: Record<string, string>, body: string }}
- * @author cy
- * @since 1.1.0
- */
+while (parts.length && !parts[parts.length - 1]) parts.pop();
+val = val.startsWith("|") ? parts.join("\n") : parts.join(" ").trim();
+i = j - 1;
+} else if (val.length >= 2 && ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'")))) {
+val = val.slice(1, -1);
+}
+fm[key] = val;
+}
+return fm;
+}
 export function extractFrontMatter(text) {
-  const m = text.match(/^---\n([\s\S]*?)\n---(?=\n|$)/);
-  if (!m) return { frontMatter: {}, body: text };
-  return { frontMatter: parseFrontMatterLines(m[1]), body: text.slice(m[0].length).replace(/^\n/, "") };
+const m = text.match(/^---\n([\s\S]*?)\n---(?=\n|$)/);
+if (!m) return { frontMatter: {}, body: text };
+return { frontMatter: parseFrontMatterLines(m[1]), body: text.slice(m[0].length).replace(/^\n/, "") };
 }
-
-// ---------------------------------------------------------------------------
-// 块级解析
-// ---------------------------------------------------------------------------
-
 const FENCE_OPEN_RE = /^ {0,3}(`{3,}|~{3,})/;
 const HR_RE = /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/;
 const ATX_RE = /^ {0,3}(#{1,6})(\s+|$)(.*)$/;
@@ -558,7 +487,7 @@ function renderInline(s) {
 
     // 行内代码：反引号串包裹，内容只做 HTML 转义。
     if (c === "`") {
-      const run = s.slice(i).match(/^`+/)[0];
+const run = s.slice(i).match(/^`+/)[0];
       const close = s.indexOf(run, i + run.length);
       if (close !== -1) {
         let content = s.slice(i + run.length, close);
@@ -683,3 +612,4 @@ export function renderMarkdown(text) {
     return "";
   }
 }
+
