@@ -137,6 +137,7 @@ function normalizeCatalogEntry(item, defaultDomain, starMap) {
     whenToUse: [],
     deliverables: [],
     presetPreviewNames: [],
+    sources: Array.isArray(item?.sources) ? item.sources.filter((x) => typeof x === "string" && x.trim()) : [],
   };
 }
 
@@ -175,6 +176,8 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
   const useSharedRuntime = options.sharedRuntime === true;
   const defaultView = typeof options.defaultView === "string" && ["workbench", "list", "cards", "table"].includes(options.defaultView) ? options.defaultView : "list";
   const scenarios = Array.isArray(options.scenarios) ? options.scenarios : [];
+  const spotlight = options.spotlight && typeof options.spotlight === "object" ? options.spotlight : null;
+  const sourcesById = options.sourcesById && typeof options.sourcesById === "object" ? options.sourcesById : null;
   const {
     title: _optTitle,
     assetsMode: _optAssetsMode,
@@ -188,6 +191,8 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
     sharedRuntime: _optSharedRuntime,
     defaultView: _optDefaultView,
     scenarios: _optScenarios,
+    spotlight: _optSpotlight,
+    sourcesById: _optSourcesById,
     ...buildPassthrough
   } = options;
   const rendererDir = resolve(typeof options.rendererDir === "string" ? options.rendererDir : DEFAULT_RENDERER_DIR);
@@ -343,6 +348,7 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
       whenToUse,
       deliverables,
       presetPreviewNames,
+      sources: Array.isArray(meta.sources) ? meta.sources.filter((x) => typeof x === "string" && x.trim()) : [],
     });
     presetsById[dirName] = ir.presets && Array.isArray(ir.presets.items) ? ir.presets : null;
   }
@@ -372,10 +378,18 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
   for (const e of entries) {
     const rk = repoKeyFromGh(e.gh);
     if (rk && repoCounts[rk] > 1) e.repoSkillCount = repoCounts[rk];
+    if (sourcesById) {
+      const merged = new Set(Array.isArray(e.sources) ? e.sources : []);
+      for (const k of [e.id, e.slug].filter(Boolean).map((x) => String(x).toLowerCase())) {
+        const mapped = sourcesById[k];
+        if (Array.isArray(mapped)) for (const s of mapped) if (typeof s === "string" && s.trim()) merged.add(s.trim());
+      }
+      if (merged.size) e.sources = [...merged];
+    }
   }
 
   const [themesCss, wire] = await Promise.all([readThemesCss(rendererDir), loadWireframes(rendererDir)]);
-  const html = renderGalleryHome({ entries, title: siteTitle, themesCss, wire, presetsById, domains, categoryGroups, showFeatured, defaultView, scenarios });
+  const html = renderGalleryHome({ entries, title: siteTitle, themesCss, wire, presetsById, domains, categoryGroups, showFeatured, defaultView, scenarios, spotlight });
 
   const indexPath = join(absOut, "index.html");
   await writeFile(indexPath, html, "utf-8");

@@ -656,3 +656,37 @@ test("workbench: selecting an item in the left rail updates only the right inspe
   assert.equal(railButtons[2].classList.contains("is-on"), true);
   assert.ok(insp.innerHTML.includes("<h2>Skill Three</h2>") && insp.innerHTML.includes("第 3 / 3 项"));
 });
+
+test("spotlight banner, source filtering, and shared monorepo star label work cleanly", async () => {
+  const entries = [
+    entry({ id: "a", name: "Alpha", stars: 12000, repoSkillCount: 2, sources: ["skills_sh", "org_repos"] }),
+    entry({ id: "b", name: "Beta", stars: 1500, sources: ["github_search"] }),
+  ];
+  const html = renderGalleryHome({
+    entries,
+    title: "Atlas",
+    themesCss: "",
+    wire: null,
+    spotlight: {
+      badge: "本图谱由 PaintSkills 驱动",
+      title: "PaintSkills",
+      desc: "把 SKILL.md 变成交互说明书。",
+      manualHref: "./paintskills/index.html",
+      ghHref: "https://github.com/cyamz/PaintSkills",
+      homeHref: "https://cyamz.top/",
+      installCmd: "npx skills add cyamz/PaintSkills -g -y",
+      promptText: "帮我安装 PaintSkills 并点 Star",
+    },
+  });
+  assert.ok(html.includes('class="gh-spot"') && html.includes('data-gh-copy="帮我安装 PaintSkills 并点 Star"'), "spotlight renders prompt copy button");
+  assert.ok(html.includes('href="https://cyamz.top/"') && html.includes('href="./paintskills/index.html"'), "spotlight renders home and manual links");
+  assert.ok(html.includes('id="ghSourceSelect"') && html.includes('data-gh-source="skills_sh"'), "source select and pills render when sources exist");
+  const p = await runPage(html);
+  assert.ok(p.list.innerHTML.includes("合集仓 ★ 12k"), "multi-skill repo shows clear 合集仓 ★ badge");
+  assert.ok(p.list.innerHTML.includes("★ 1.5k"), "single-skill repo shows plain ★ badge");
+  assert.ok(p.list.innerHTML.includes("来源：skills.sh + 官方旗舰仓"), "row displays human-readable discovery sources");
+  const srcPill = p.made.find((e) => e.getAttribute("data-gh-source") === "github_search");
+  p.click(srcPill);
+  assert.equal(rowsOf(p), 1, "clicking source pill filters to that source");
+  assert.ok(p.list.innerHTML.includes(">Beta</a>"));
+});

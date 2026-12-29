@@ -3,13 +3,10 @@ name: paintskills
 description: >-
   Turn any Agent Skill directory (SKILL.md + references/ + scripts/) into a
   plain-language, single-file offline interactive HTML guide and a static README
-  SVG card. The AI reads the Skill and explains in everyday words what it is
-  for, how to use it, how it works, and what it produces; local scripts only
-  scan, validate, and render. The page opens with plain-language overview cards
-  and a fact-backed five-dimension quality verdict, adapts to one of nine
-  capability archetypes, shows the Skill's own themes / templates / sub-commands
-  as a visual catalogue (a standalone templates.html when there are more than
-  12), and presents optional live cases split into clean deliverable, brief, and
+  SVG card. Opens with plain-language overview cards and a fact-backed
+  five-dimension verdict, adapts to nine capability archetypes, renders themes /
+  templates / sub-commands as a visual catalogue (standalone templates.html past
+  12 items), and splits optional live cases into clean deliverable, brief, and
   process sub-tabs. Use when the user asks to visualize, explain, diagram, or
   create a showcase page for an Agent Skill. Default mode is token-saving (no
   live-case execution); only run a live case when the user explicitly requests
@@ -121,9 +118,10 @@ verified?".
 
 ## Step-by-Step Workflow
 
-> **Running the CLI (`paintskills`):** From a local PaintSkills checkout,
-> substitute `node <paintskills-repo>/bin/paintskills.mjs` (or
-> `$PAINTSKILLS_BIN`) for `npx paintskills` in all commands below.
+> **Running the CLI (`paintskills`):** Run zero-install via
+> `npx --yes github:cyamz/PaintSkills <command>` (or substitute
+> `node <paintskills-repo>/bin/paintskills.mjs` / `$PAINTSKILLS_BIN` from a local
+> PaintSkills checkout) wherever `npx paintskills` appears below.
 
 ### Step 1 — Deterministic Static Scan
 Run the local scanner against the target Skill directory first:

@@ -106,6 +106,30 @@ export const SETUP_DESC = {
 export const TOKEN_LABEL = { light: "轻", medium: "中", heavy: "重" };
 export const RIGOR_LABEL = { principles_only: "仅原则", structured_rules: "硬规则", script_checked: "机检脚本", verified_loop: "自检闭环" };
 export const SETUP_RANK = { zero_dep: 0, local_script: 1, script_or_browser: 2, external_service: 3 };
+export const SOURCE_LABEL = {
+  skills_sh: "skills.sh (find-skills)",
+  github_search: "GitHub 搜索",
+  org_repos: "官方旗舰仓",
+  design_skills: "design-skills 精选",
+  video_curated: "视频技能精选库",
+  official_self: "PaintSkills 本体",
+};
+export const SOURCE_SHORT = {
+  skills_sh: "skills.sh",
+  github_search: "GitHub 搜索",
+  org_repos: "官方旗舰仓",
+  design_skills: "design-skills",
+  video_curated: "视频精选库",
+  official_self: "PaintSkills 本体",
+};
+export const SOURCE_DESC = {
+  skills_sh: "通过 npx skills find（skills.sh 开放技能索引与安装榜）按 15 组领域关键词检索收录",
+  github_search: "通过 GitHub Search API 按高星（≥ 500 ★）与 SKILL.md 结构核验检索收录",
+  org_repos: "直接扫描开源官方多技能旗舰仓目录树（anthropics/skills、vercel-labs/agent-skills、heygen-com/hyperframes、remotion-dev/skills、greensock/gsap-skills 等）",
+  design_skills: "来自 design-skills 公开设计审美技能目录（经 ≥ 500 ★ 门槛与去镜像清洗）",
+  video_curated: "来自开放 AI 视频技能精选库（仅收开源 GitHub 仓库，不含任何个人私有素材）",
+  official_self: "PaintSkills 引擎与 Skill 本体自举说明书",
+};
 export const SORT_LABEL = {
   default: "默认排序",
   starsDesc: "Stars 高→低",
@@ -344,6 +368,20 @@ export function archetypeCounts(entries) {
 export function topologyCounts(entries) {
   return countBy(entries, (e) => e.topology, TOPOLOGY_LABEL);
 }
+export function sourceCounts(entries) {
+  const out = Object.create(null);
+  for (const e of entries) {
+    const arr = Array.isArray(e?.sources) ? e.sources : [];
+    const seen = new Set();
+    for (const k of arr) {
+      if (typeof k === "string" && Object.prototype.hasOwnProperty.call(SOURCE_LABEL, k) && !seen.has(k)) {
+        seen.add(k);
+        out[k] = (out[k] || 0) + 1;
+      }
+    }
+  }
+  return Object.keys(SOURCE_LABEL).filter((k) => out[k]).map((k) => ({ id: k, label: SOURCE_LABEL[k], count: out[k] }));
+}
 
 const hasCases = (e) => Boolean(e.hasLiveCase) && Number(e.caseCount) > 0 && e.evidenceTier !== "source_verified";
 const hasPresets = (e) => Number(e.presetCount) > 0;
@@ -383,6 +421,30 @@ body.gh { display: flex; flex-direction: column; min-height: 100vh; min-height: 
 .gh-header { position: sticky; top: 0; z-index: 40; background: var(--bg-glass); border-bottom: var(--border-w) solid var(--border); }
 .gh-header-in { max-width: 1420px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap; }
 .gh-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.gh-home-link { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--ink-2); font-size: 11.5px; font-weight: 600; white-space: nowrap; transition: border-color 0.14s, color 0.14s; }
+.gh-home-link:hover { border-color: var(--accent-border); color: var(--accent-ink); }
+
+/* Prominent self-skill spotlight banner (optional via spotlight config) */
+.gh-spot { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 14px 18px; align-items: center; padding: 14px 16px; border: var(--border-w) solid var(--accent-border); border-left: 4px solid var(--accent); border-radius: var(--radius-card); background: var(--bg-surface); box-shadow: var(--shadow-card); }
+.gh-spot-left { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.gh-spot-kicker { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.gh-spot-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--radius-sm); background: var(--accent); color: var(--bg-surface); font-size: 11px; font-weight: 700; letter-spacing: 0.02em; }
+.gh-spot-sub { font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
+.gh-spot-title { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 18px; line-height: 1.25; font-weight: 800; color: var(--ink-1); margin: 0; }
+.gh-spot-desc { font-size: 12.5px; line-height: 1.6; color: var(--ink-2); margin: 0; }
+.gh-spot-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 2px; }
+.gh-spot-prompt { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-subtle); min-width: 0; }
+.gh-spot-phead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 11.5px; font-weight: 700; color: var(--ink-2); }
+.gh-spot-pbox { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; line-height: 1.55; color: var(--ink-1); white-space: pre-wrap; word-break: break-word; max-height: 82px; overflow-y: auto; }
+.gh-spot-copy { display: inline-flex; align-items: center; gap: 4px; padding: 4px 11px; border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--accent); color: var(--bg-surface); font-size: 11.5px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: opacity 0.14s; }
+.gh-spot-copy:hover { opacity: 0.9; }
+.gh-spot-copy.is-done { background: var(--ok, var(--ink-1)); border-color: var(--ok, var(--ink-1)); }
+.gh-sources-strip { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 2px; font-size: 11.5px; color: var(--ink-3); }
+.gh-src-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--ink-2); font-size: 11.5px; font-weight: 600; cursor: pointer; transition: border-color 0.14s, color 0.14s, background-color 0.14s; }
+.gh-src-pill:hover { border-color: var(--accent-border); color: var(--accent-ink); }
+.gh-src-pill.is-on { background: var(--ink-1); border-color: var(--ink-1); color: var(--bg-surface); }
+.gh-src-pill.is-on .gh-n { color: inherit; opacity: 0.85; }
+@media (max-width: 960px) { .gh-spot { grid-template-columns: minmax(0, 1fr); } }
 .gh-logo { width: 30px; height: 30px; border-radius: var(--radius-sm); background: var(--accent); color: var(--bg-canvas); display: grid; place-items: center; flex-shrink: 0; }
 .gh-brand strong { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
 .gh-brand-sub { font-size: 12px; color: var(--ink-2); }
@@ -491,7 +553,7 @@ body.gh { display: flex; flex-direction: column; min-height: 100vh; min-height: 
 .gh-legend summary { cursor: pointer; font-weight: 600; color: var(--ink-2); user-select: none; list-style: none; display: inline-flex; align-items: center; gap: 6px; }
 .gh-legend summary::-webkit-details-marker { display: none; }
 .gh-legend summary:hover { color: var(--accent-ink); }
-.gh-legend-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 18px; margin-top: 8px; padding: 10px 12px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-subtle); }
+.gh-legend-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin-top: 8px; padding: 10px 12px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-subtle); }
 .gh-legend-col h4 { font-size: 11.5px; font-weight: 700; color: var(--ink-1); margin-bottom: 5px; }
 .gh-legend-col ul { list-style: none; display: grid; gap: 3px; font-size: 11.5px; line-height: 1.5; color: var(--ink-2); }
 .gh-legend-col strong { color: var(--ink-1); }
@@ -712,7 +774,7 @@ const SCRIPT = String.raw`
   var L = LABELS;
   var RET_KEY = "paintskills_gallery_return";
   var DEF_VIEW = (typeof DEFAULT_VIEW === "string" && (DEFAULT_VIEW === "workbench" || DEFAULT_VIEW === "list" || DEFAULT_VIEW === "cards" || DEFAULT_VIEW === "table")) ? DEFAULT_VIEW : "list";
-  var state = { q: "", domain: "all", cat: "all", has: "all", arch: "all", topo: "all", starMin: 0, sort: "default", view: DEF_VIEW, selected: "", scenario: "" };
+  var state = { q: "", domain: "all", cat: "all", has: "all", arch: "all", topo: "all", source: "all", starMin: 0, sort: "default", view: DEF_VIEW, selected: "", scenario: "" };
   var list = document.getElementById("ghList");
   var search = document.getElementById("ghSearch");
   var count = document.getElementById("ghCount");
@@ -721,6 +783,7 @@ const SCRIPT = String.raw`
   var starSel = document.getElementById("ghStarSelect");
   var archSel = document.getElementById("ghArchSelect");
   var topoSel = document.getElementById("ghTopoSelect");
+  var sourceSel = document.getElementById("ghSourceSelect");
   var sortSel = document.getElementById("ghSortSelect");
   var resetBtn = document.getElementById("ghResetBtn");
   var modal = document.getElementById("ghModal");
@@ -792,9 +855,19 @@ const SCRIPT = String.raw`
     if (!s) return "";
     var rc = num(e && e.repoSkillCount);
     if (rc > 1) {
-      return '<span class="gh-star gh-star-shared" title="GitHub 仓库总 Stars：' + esc(fmt(e.stars)) + '&#10;同仓共收录 ' + rc + ' 个技能共享此仓星（不代表单个子技能独立获星），请结合单技能安装量判断">仓★ ' + esc(s) + "</span>";
+      return '<span class="gh-star gh-star-shared" title="多技能合集仓总 Stars：' + esc(fmt(e.stars)) + '&#10;说明：同仓库共收录 ' + rc + ' 个技能共享此仓星（GitHub 仅统计整仓总星数，不单独统计单个子技能星数），请结合单技能安装量判断">合集仓 ★ ' + esc(s) + "</span>";
     }
-    return '<span class="gh-star" title="GitHub Stars: ' + esc(fmt(e.stars)) + '">★ ' + esc(s) + "</span>";
+    return '<span class="gh-star" title="独立仓库 GitHub Stars：' + esc(fmt(e.stars)) + '（当前仅收录此仓库中的这 1 个技能）">★ ' + esc(s) + "</span>";
+  }
+  function sourceBadge(e) {
+    var arr = Array.isArray(e && e.sources) ? e.sources.filter(function (k) { return typeof k === "string" && Object.prototype.hasOwnProperty.call(L.source || {}, k); }) : [];
+    if (!arr.length) return "";
+    var shortNames = arr.map(function (k) { return label(L.sourceShort || {}, k) || label(L.source || {}, k); });
+    var fullTip = arr.map(function (k) {
+      var nm = label(L.source || {}, k), ds = label(L.sourceDesc || {}, k);
+      return nm + (ds ? "：" + ds : "");
+    }).join("\n");
+    return '<span class="gh-chip gh-chip-info" title="搜索与收录来源&#10;' + esc(fullTip) + '">来源：' + esc(shortNames.slice(0, 2).join(" + ") + (shortNames.length > 2 ? " 等" + shortNames.length + "处" : "")) + "</span>";
   }
   function statusBadge(e) {
     if (!HAS_MIX) return "";
@@ -888,10 +961,12 @@ const SCRIPT = String.raw`
         s += '<span class="gh-chip gh-chip-info"' + (sTip ? ' title="' + esc(sTip) + '"' : "") + ">" + esc(setup) + "</span>";
       }
       if ((state.sort === "installsDesc" || num(e.repoSkillCount) > 1) && text(e.installsText)) {
-        s += '<span class="gh-chip gh-chip-info" title="单技能安装量遥测（来自 skills.sh，可与共享仓星对照参考）">' + esc(text(e.installsText)) + " 安装</span>";
+        s += '<span class="gh-chip gh-chip-info" title="单技能安装量遥测（来自 skills.sh，可与合集仓共享星数对照参考）">' + esc(text(e.installsText)) + " 安装</span>";
       }
+      s += sourceBadge(e);
     } else {
       if (text(e.installsText)) s += '<span class="gh-chip gh-chip-info" title="安装量遥测：来自 skills.sh 匿名遥测，易受刷量影响，请结合 Stars 与源码核验判断">' + esc(text(e.installsText)) + " 安装</span>";
+      s += sourceBadge(e);
       var catLbl = label(L.cat, e.category);
       if (catLbl && state.cat === "all") s += '<span class="gh-chip">' + esc(catLbl) + "</span>";
       if (Array.isArray(e.tags)) {
@@ -1041,11 +1116,13 @@ const SCRIPT = String.raw`
     var tagsCard = tagItems.length ? '<div class="gh-wb-card is-full"><h3>' + (presets.length ? "内置风格 / 模板预设（共 " + num(cur.presetCount) + " 项）" : "能力标签") + '</h3><div class="gh-wb-tags">' +
       tagItems.map(function (tg) { return '<span class="gh-wb-tag">' + esc(tg) + "</span>"; }).join("") + "</div></div>" : "";
 
+    var skillsShUrl = extUrl(cur.url) && extUrl(cur.url).indexOf("skills.sh") >= 0 ? extUrl(cur.url) : "";
     var actionsHtml = '<div class="gh-wb-actions">' +
       (manual ? '<a class="gh-open" href="' + esc(d) + '">打开完整交互说明书 ›</a><a class="gh-btn" href="' + esc(detail(cur, "#tab=flow")) + '">怎么运转流程图</a><a class="gh-btn" href="' + esc(detail(cur, "#tab=rules")) + '">规则红线 (' + num(cur.rules) + ")</a>" : "") +
       (num(cur.presetCount) > 0 && manual ? '<a class="gh-btn" href="' + esc(templates(cur)) + '">模板图鉴 (' + num(cur.presetCount) + ")</a>" : "") +
       copyBtnHtml(cur) +
       (out ? '<a class="gh-open gh-open-ext" href="' + esc(out) + '" target="_blank" rel="noopener noreferrer">' + (extUrl(cur.gh) ? "GitHub 仓库 ↗" : "官方主页 ↗") + "</a>" : "") +
+      (skillsShUrl && skillsShUrl !== out ? '<a class="gh-open gh-open-ext" href="' + esc(skillsShUrl) + '" target="_blank" rel="noopener noreferrer">skills.sh ↗</a>' : "") +
       "</div>";
 
     return '<div class="gh-wb-nav"><span class="gh-wb-pos">第 ' + (idx + 1) + " / " + items.length + " 项 · " + esc(posCat) + '</span>' +
@@ -1168,9 +1245,10 @@ const SCRIPT = String.raw`
     return '<li class="gh-empty"><p>' + esc(msg) + '</p><button type="button" class="gh-btn" data-gh-clear>清除筛选</button></li>';
   }
   var haystacks = ENTRIES.map(function (e) {
+    var srcWords = Array.isArray(e.sources) ? e.sources.map(function (k) { return k + " " + label(L.source || {}, k); }).join(" ") : "";
     return [text(e.name), text(e.slug), text(e.lead), text(e.summary), text(e.tagline), text(e.verdictHighlight), e.archetype, label(L.arch, e.archetype),
       e.domain, label(L.domain || {}, e.domain), e.category, label(L.cat, e.category),
-      e.topology, label(L.topo, e.topology), words(e.tags), words(e.caseTags), words(e.ruleHighlights)].join("\n").toLowerCase();
+      e.topology, label(L.topo, e.topology), srcWords, words(e.tags), words(e.caseTags), words(e.ruleHighlights)].join("\n").toLowerCase();
   });
   function matches(e, index) {
     var i, h, terms;
@@ -1184,6 +1262,7 @@ const SCRIPT = String.raw`
     if (state.starMin > 0 && num(e.stars) < state.starMin) return false;
     if (state.arch !== "all" && e.archetype !== state.arch) return false;
     if (state.topo !== "all" && e.topology !== state.topo) return false;
+    if (state.source !== "all" && (!Array.isArray(e.sources) || e.sources.indexOf(state.source) < 0)) return false;
     if (state.q) {
       h = haystacks[index];
       terms = state.q.split(/\s+/);
@@ -1201,6 +1280,7 @@ const SCRIPT = String.raw`
     if (state.starMin > 0) parts.push("starMin=" + String(state.starMin));
     if (state.arch !== "all") parts.push("arch=" + encodeURIComponent(state.arch));
     if (state.topo !== "all") parts.push("topo=" + encodeURIComponent(state.topo));
+    if (state.source !== "all") parts.push("source=" + encodeURIComponent(state.source));
     if (state.sort !== "default") parts.push("sort=" + encodeURIComponent(state.sort));
     if (state.view !== DEF_VIEW) parts.push("view=" + encodeURIComponent(state.view));
     if (state.view === "workbench" && state.selected) parts.push("skill=" + encodeURIComponent(state.selected));
@@ -1248,6 +1328,7 @@ const SCRIPT = String.raw`
       else if (k === "has" && v) { state.has = v; applied = true; }
       else if (k === "arch" && v) { state.arch = v; applied = true; }
       else if (k === "topo" && v) { state.topo = v; applied = true; }
+      else if (k === "source" && v) { state.source = v; applied = true; }
       else if (k === "starMin") { var n = Number(v); if (isFinite(n) && n >= 0) { state.starMin = n; applied = true; } }
       else if (k === "sort" && Object.prototype.hasOwnProperty.call(L.sort, v)) { state.sort = v; applied = true; }
       else if (k === "view" && (v === "workbench" || v === "list" || v === "cards" || v === "table")) { state.view = v; applied = true; }
@@ -1257,7 +1338,7 @@ const SCRIPT = String.raw`
     return applied;
   }
   function isDirty() {
-    return Boolean(state.q || state.domain !== "all" || state.cat !== "all" || state.has !== "all" || state.arch !== "all" || state.topo !== "all" || state.starMin > 0 || state.sort !== "default");
+    return Boolean(state.q || state.domain !== "all" || state.cat !== "all" || state.has !== "all" || state.arch !== "all" || state.topo !== "all" || state.source !== "all" || state.starMin > 0 || state.sort !== "default");
   }
 
   function render() {
@@ -1284,9 +1365,11 @@ const SCRIPT = String.raw`
     press("[data-gh-has]", "data-gh-has", state.has);
     press("[data-gh-view]", "data-gh-view", state.view);
     press("[data-gh-scenario]", "data-gh-scenario", state.scenario);
+    press("[data-gh-source]", "data-gh-source", state.source);
     if (starSel) starSel.value = String(state.starMin);
     if (archSel) archSel.value = state.arch;
     if (topoSel) topoSel.value = state.topo;
+    if (sourceSel) sourceSel.value = state.source;
     if (sortSel) sortSel.value = state.sort;
     if (resetBtn) resetBtn.hidden = !isDirty();
     var descEl = document.getElementById("ghDomainDesc");
@@ -1323,7 +1406,7 @@ const SCRIPT = String.raw`
   }
   function clearAll() {
     state.q = "";
-    state.domain = state.cat = state.has = state.arch = state.topo = "all";
+    state.domain = state.cat = state.has = state.arch = state.topo = state.source = "all";
     state.starMin = 0;
     state.sort = "default";
     state.scenario = "";
@@ -1387,6 +1470,7 @@ const SCRIPT = String.raw`
   if (starSel) starSel.addEventListener("change", function () { state.starMin = Number(starSel.value) || 0; commitState(); });
   if (archSel) archSel.addEventListener("change", function () { state.arch = archSel.value || "all"; commitState(); });
   if (topoSel) topoSel.addEventListener("change", function () { state.topo = topoSel.value || "all"; commitState(); });
+  if (sourceSel) sourceSel.addEventListener("change", function () { state.source = sourceSel.value || "all"; commitState(); });
   if (sortSel) sortSel.addEventListener("change", function () { state.sort = sortSel.value || "default"; commitState(); });
 
   // ---- filters, views, copy, workbench, modal, row navigation ----
@@ -1447,7 +1531,7 @@ const SCRIPT = String.raw`
       saveReturn(typeof window.scrollY === "number" ? window.scrollY : 0);
       return;
     }
-    var t = ev.target.closest ? ev.target.closest("[data-gh-domain],[data-gh-cat],[data-gh-has],[data-gh-view],[data-gh-clear],[data-gh-nav-toggle]") : null;
+    var t = ev.target.closest ? ev.target.closest("[data-gh-domain],[data-gh-cat],[data-gh-has],[data-gh-source],[data-gh-view],[data-gh-clear],[data-gh-nav-toggle]") : null;
     if (!t) { rowNavigate(ev); return; }
     if (t.hasAttribute("data-gh-domain")) {
       state.domain = t.getAttribute("data-gh-domain");
@@ -1458,6 +1542,11 @@ const SCRIPT = String.raw`
       state.scenario = "";
       if (narrow && narrow.matches) setNav(false);
     } else if (t.hasAttribute("data-gh-has")) { state.has = t.getAttribute("data-gh-has"); state.scenario = ""; }
+    else if (t.hasAttribute("data-gh-source")) {
+      var nextSrc = t.getAttribute("data-gh-source") || "all";
+      state.source = state.source === nextSrc ? "all" : nextSrc;
+      state.scenario = "";
+    }
     else if (t.hasAttribute("data-gh-view")) state.view = t.getAttribute("data-gh-view");
     else if (t.hasAttribute("data-gh-clear")) { clearAll(); return; }
     else if (t.hasAttribute("data-gh-nav-toggle")) { setNav(app.classList.contains("is-nav-collapsed")); return; }
@@ -1502,7 +1591,7 @@ const SCRIPT = String.raw`
     }
   });
   window.addEventListener("hashchange", function () {
-    state.q = ""; state.domain = state.cat = state.has = state.arch = state.topo = "all"; state.starMin = 0; state.sort = "default"; state.view = DEF_VIEW; state.selected = ""; state.scenario = "";
+    state.q = ""; state.domain = state.cat = state.has = state.arch = state.topo = state.source = "all"; state.starMin = 0; state.sort = "default"; state.view = DEF_VIEW; state.selected = ""; state.scenario = "";
     if (search) search.value = "";
     applyHashToState(window.location && window.location.hash);
     syncAll();
@@ -1525,7 +1614,7 @@ const SCRIPT = String.raw`
     tipEl.hidden = true;
     document.body.appendChild(tipEl);
     var tipTarget = null;
-    var TIP_SEL = ".gh-badge[title], .gh-chip-info[title], .gh-topo[title], .gh-status[title], .gh-star[title], .gh-copy-btn[title], .gh-nav-item[title], [data-gh-orig-title]";
+    var TIP_SEL = ".gh-badge[title], .gh-chip-info[title], .gh-topo[title], .gh-status[title], .gh-star[title], .gh-copy-btn[title], .gh-nav-item[title], .gh-src-pill[title], [data-gh-orig-title]";
     hideTip = function () {
       if (tipTarget && tipTarget.getAttribute("data-gh-orig-title")) {
         tipTarget.setAttribute("title", tipTarget.getAttribute("data-gh-orig-title"));
@@ -1546,6 +1635,7 @@ const SCRIPT = String.raw`
       }
       var tag = el.classList.contains("gh-badge") ? "能力原型"
         : el.classList.contains("gh-nav-item") ? "分类范围"
+        : el.classList.contains("gh-src-pill") ? "搜索来源"
         : el.classList.contains("gh-chip-info") ? "指标说明"
         : el.classList.contains("gh-topo") ? "执行结构"
         : el.classList.contains("gh-status") ? "收录状态"
@@ -1639,7 +1729,7 @@ const SCRIPT = String.raw`
  * @param {object[]} [args.domains]       top-level domain tabs (e.g. design, video)
  * @param {boolean} [args.showFeatured=false] opt-in featured card strip (disabled by default)
  */
-export function renderGalleryHome({ entries, title, themesCss, wire = null, presetsById = Object.create(null), domains = [], categoryGroups = [], showFeatured = false, defaultView = "list", scenarios = [] }) {
+export function renderGalleryHome({ entries, title, themesCss, wire = null, presetsById = Object.create(null), domains = [], categoryGroups = [], showFeatured = false, defaultView = "list", scenarios = [], spotlight = null }) {
   const safeView = ["workbench", "list", "cards", "table"].includes(defaultView) ? defaultView : "list";
   const safeEntries = JSON.stringify(entries).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
   const t = esc(title);
@@ -1655,6 +1745,7 @@ export function renderGalleryHome({ entries, title, themesCss, wire = null, pres
   const cats = categoryCounts(entries);
   const archs = archetypeCounts(entries);
   const topos = topologyCounts(entries);
+  const sources = sourceCounts(entries);
   const stats = statsOf(entries);
   const manualCount = entries.filter(isManualEntry).length;
   const catalogCount = entries.length - manualCount;
@@ -1664,6 +1755,52 @@ export function renderGalleryHome({ entries, title, themesCss, wire = null, pres
   const starChoices = anyStars ? STAR_THRESHOLDS.filter((x) => entries.some((e) => hasStars(e) && e.stars >= x.min)) : [];
   const featured = showFeatured ? pickFeatured(entries, presetsById, wire) : [];
   const hasNav = cats.length > 0;
+
+  const safeHref = (u) => {
+    const s = str(u);
+    if (!s || /[\u0000-\u001f\u007f"<>`\s]/.test(s)) return "";
+    if (/^https?:\/\//i.test(s) || /^\.\//.test(s) || /^\//.test(s)) return s;
+    return "";
+  };
+  const spotHomeHref = spotlight ? safeHref(spotlight.homeHref) : "";
+  const spotHomeHtml = spotHomeHref
+    ? `<a class="gh-home-link" href="${esc(spotHomeHref)}">${esc(str(spotlight.homeLabel) || "← 返回主页")}</a>`
+    : "";
+  const spotlightHtml = spotlight && str(spotlight.title) ? (() => {
+    const manualHref = safeHref(spotlight.manualHref);
+    const ghHref = safeHref(spotlight.ghHref);
+    const shHref = safeHref(spotlight.skillsShHref);
+    const installCmd = str(spotlight.installCmd);
+    const promptTxt = str(spotlight.promptText);
+    return `<section class="gh-spot" aria-label="关于 ${esc(str(spotlight.title))}">
+        <div class="gh-spot-left">
+          <div class="gh-spot-kicker">
+            ${str(spotlight.badge) ? `<span class="gh-spot-badge">${esc(str(spotlight.badge))}</span>` : ""}
+            ${str(spotlight.subtitle) ? `<span class="gh-spot-sub">${esc(str(spotlight.subtitle))}</span>` : ""}
+          </div>
+          <h2 class="gh-spot-title">${esc(str(spotlight.title))}</h2>
+          ${str(spotlight.desc) ? `<p class="gh-spot-desc">${esc(str(spotlight.desc))}</p>` : ""}
+          <div class="gh-spot-actions">
+            ${manualHref ? `<a class="gh-open" href="${esc(manualHref)}">${esc(str(spotlight.manualLabel) || "查看交互说明书 ›")}</a>` : ""}
+            ${installCmd ? `<button type="button" class="gh-copy-btn" data-gh-copy="${esc(installCmd)}" title="${esc(installCmd)}">复制 npx 安装命令</button>` : ""}
+            ${ghHref ? `<a class="gh-open gh-open-ext" href="${esc(ghHref)}" target="_blank" rel="noopener noreferrer">${esc(str(spotlight.ghLabel) || "GitHub / 点 Star ★")}</a>` : ""}
+            ${shHref ? `<a class="gh-open gh-open-ext" href="${esc(shHref)}" target="_blank" rel="noopener noreferrer">skills.sh ↗</a>` : ""}
+          </div>
+        </div>
+        ${promptTxt ? `<div class="gh-spot-prompt">
+          <div class="gh-spot-phead">
+            <span>${esc(str(spotlight.promptLabel) || "复制给 AI 助手的一键安装 Prompt")}</span>
+            <button type="button" class="gh-spot-copy" data-gh-copy="${esc(promptTxt)}">复制 AI 安装 Prompt</button>
+          </div>
+          <pre class="gh-spot-pbox">${esc(promptTxt)}</pre>
+        </div>` : ""}
+      </section>`;
+  })() : "";
+
+  const sourcesStripHtml = sources.length ? `<div class="gh-sources-strip" role="group" aria-label="搜索与收录来源">
+          <span>搜索与收录来源（点击可筛选）：</span>
+          ${sources.map((s) => `<button type="button" class="gh-src-pill" data-gh-source="${esc(s.id)}" aria-pressed="false" title="${esc(pick(SOURCE_DESC, s.id))}">${esc(pick(SOURCE_SHORT, s.id) || s.label)}<span class="gh-n">${s.count}</span></button>`).join("")}
+        </div>` : "";
 
   const pills = (attr, items, allLabel, cls = "gh-pill") =>
     [{ id: "all", label: allLabel, count: entries.length }, ...items]
@@ -1731,13 +1868,14 @@ export function renderGalleryHome({ entries, title, themesCss, wire = null, pres
   const starSelHtml = starChoices.length ? `<label class="gh-sel-wrap"><span>Stars</span><select class="gh-sel" id="ghStarSelect" data-gh-star-select aria-label="按 Star 数筛选"><option value="0">全部 Stars</option>${starChoices.map((s) => `<option value="${s.min}">${esc(s.label)}</option>`).join("")}</select></label>` : "";
   const archSelHtml = archs.length ? `<label class="gh-sel-wrap"><span>原型</span><select class="gh-sel" id="ghArchSelect" data-gh-arch-select aria-label="按能力原型筛选"><option value="all">全部原型</option>${archs.map((a) => `<option value="${esc(a.id)}">${esc(a.label)} (${a.count})</option>`).join("")}</select></label>` : "";
   const topoSelHtml = topos.length > 1 ? `<label class="gh-sel-wrap"><span>拓扑</span><select class="gh-sel" id="ghTopoSelect" data-gh-topo-select aria-label="按拓扑筛选"><option value="all">全部拓扑</option>${topos.map((tp) => `<option value="${esc(tp.id)}">${esc(tp.label)} (${tp.count})</option>`).join("")}</select></label>` : "";
+  const sourceSelHtml = sources.length > 0 ? `<label class="gh-sel-wrap"><span>来源</span><select class="gh-sel" id="ghSourceSelect" data-gh-source-select aria-label="按搜索来源筛选"><option value="all">全部来源</option>${sources.map((s) => `<option value="${esc(s.id)}">${esc(s.label)} (${s.count})</option>`).join("")}</select></label>` : "";
   const sortKeys = Object.keys(SORT_LABEL).filter((k) => {
     if ((k === "starsDesc" || k === "starsAsc") && !anyStars) return false;
     if (k === "installsDesc" && !anyInstalls) return false;
     return true;
   });
   const sortSelHtml = entries.length > 1 ? `<label class="gh-sel-wrap"><span>排序</span><select class="gh-sel" id="ghSortSelect" data-gh-sort-select aria-label="排序方式">${sortKeys.map((k) => `<option value="${esc(k)}">${esc(SORT_LABEL[k])}</option>`).join("")}</select></label>` : "";
-  const hasFilterRow2 = Boolean(starSelHtml || archSelHtml || topoSelHtml || sortSelHtml);
+  const hasFilterRow2 = Boolean(starSelHtml || archSelHtml || topoSelHtml || sourceSelHtml || sortSelHtml);
 
   const themeButtons = THEMES.map((id) => `<button type="button" class="gh-theme" data-gh-theme="${id}" aria-pressed="${id === "paper"}"><span class="gh-dot" style="background:${THEME_DOT[id]}"></span>${THEME_NAME[id]}</button>`).join("");
   const featuredHtml = featured.length ? `<section class="gh-featured" aria-labelledby="ghFeatTitle">
@@ -1766,6 +1904,7 @@ ${CSS}
         <span class="gh-logo" aria-hidden="true">${LOGO_SVG}</span>
         <strong>${t}</strong>
         <span class="gh-brand-sub">Agent Skills 可视化说明书画廊</span>
+        ${spotHomeHtml}
       </div>
       <label class="gh-search">
         <span class="gh-sr-only">搜索技能</span>
@@ -1787,8 +1926,10 @@ ${CSS}
             ${stat("收录技能", stats.total)}${hasMix ? stat("交互说明书", manualCount) : ""}${stat("含真实实战", stats.cases)}${stat("含模板图鉴", stats.presets)}${stat("覆盖分类", stats.fields)}
           </dl>
         </div>
+        ${spotlightHtml}
         ${domainsHtml}
         ${scenariosHtml}
+        ${sourcesStripHtml}
       </section>
       ${featuredHtml}
       <section class="gh-index" aria-label="全部技能">
@@ -1807,12 +1948,20 @@ ${CSS}
             </div>
           </div>
           ${hasFilterRow2 ? `<div class="gh-controls-row">
-            <div class="gh-selects">${starSelHtml}${archSelHtml}${topoSelHtml}</div>
+            <div class="gh-selects">${starSelHtml}${sourceSelHtml}${archSelHtml}${topoSelHtml}</div>
             <div class="gh-tools">${sortSelHtml}<button type="button" class="gh-btn gh-reset-btn" id="ghResetBtn" data-gh-clear hidden>重置筛选</button></div>
           </div>` : ""}
           <details class="gh-legend">
-            <summary>ⓘ 标签、门槛与状态说明（悬停任意标签也可看解释）</summary>
+            <summary>ⓘ 星标含义（★ vs 合集仓 ★）、搜索来源与标签说明（悬停任意标签也可看解释）</summary>
             <div class="gh-legend-grid">
+              <div class="gh-legend-col">
+                <h4>★ 与 虚线框「合集仓 ★」的区别</h4>
+                <ul>
+                  <li><strong>★ 12.3k（实线框）</strong>：独立仓库技能，该 GitHub 仓库当前只收录这 1 个技能，星数即本技能热度</li>
+                  <li><strong>合集仓 ★ 330.2k（虚线框）</strong>：多技能合集仓（Monorepo，如 anthropics/skills、impeccable 等）整仓总星数；GitHub 不统计单个子技能独立星数，请结合单技能安装量判断</li>
+                  <li><strong>搜索来源</strong>：画廊通过 skills.sh（find-skills）、GitHub 高星搜索、官方旗舰仓树扫描、design-skills 与开放视频精选库多源聚合，统一执行 ≥ 500 ★ 准入与去纯镜像清洗</li>
+                </ul>
+              </div>
               <div class="gh-legend-col">
                 <h4>能力原型（PaintSkills 归纳的 9 类机制角色）</h4>
                 <ul>
@@ -1866,6 +2015,7 @@ const LABELS = ${JSON.stringify({
     topo: TOPOLOGY_LABEL, topoShort: TOPOLOGY_SHORT, topoDesc: TOPOLOGY_DESC,
     setup: SETUP_LABEL, setupDesc: SETUP_DESC, token: TOKEN_LABEL,
     rigor: RIGOR_LABEL, setupRank: SETUP_RANK, sort: SORT_LABEL,
+    source: SOURCE_LABEL, sourceShort: SOURCE_SHORT, sourceDesc: SOURCE_DESC,
     rank: TOKEN_RANK, themes: THEMES, themeKey: THEME_KEY,
   })};
 ${SCRIPT}

@@ -42,7 +42,7 @@ test("gallery-home distinguishes shared monorepo stars via repoSkillCount", () =
     { id: "b", name: "b", stars: 34200, topology: "router", hasLiveCase: false, caseCount: 0, presetCount: 0 },
   ];
   const html = renderGalleryHome({ entries, title: "Atlas", themesCss: "" });
-  assert.ok(html.includes("gh-star-shared") && html.includes("仓★ "));
+  assert.ok(html.includes("gh-star-shared") && html.includes("合集仓 ★ "));
 });
 
 test("variants[] validation & renderer output", async () => {

@@ -43,7 +43,17 @@ npm test
 
 ## 作为 Agent Skill 安装使用
 
-将本仓库的 `skill/` 目录软链接或复制到你的 Agent Skills 目录（如 `~/.claude/skills/paintskills` 或项目 `.cursor/skills/paintskills`），然后直接对 Agent 说：
+通过 `skills` CLI（[skills.sh](https://skills.sh/cyamz/PaintSkills/paintskills)）一行安装到本机 Claude Code / Cursor / Codex / Antigravity 等 Agent：
+
+```bash
+# 一键全局安装 PaintSkills 技能
+npx skills add cyamz/PaintSkills -g -y
+
+# 零安装直接调用 CLI 引擎（Node.js 18+）
+npx --yes github:cyamz/PaintSkills --help
+```
+
+也可直接将本仓库的 `skill/` 目录软链接或复制到你的 Agent Skills 目录（如 `~/.claude/skills/paintskills` 或项目 `.cursor/skills/paintskills`），然后对 Agent 说：
 
 * 默认省 Token 模式：`用 PaintSkills 把 ./path/to/my-skill 编译成可视化介绍页和 README 卡片`
 * 附带实战表现模式：`用 PaintSkills 解析 ./path/to/my-skill，开启 --with-case 附带一个真实执行对比案例`
