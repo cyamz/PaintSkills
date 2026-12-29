@@ -585,8 +585,8 @@ a.gh-chip:hover { border-color: var(--accent); color: var(--accent-ink); }
 /* Split Workbench mode (Master-Detail, inspired by demos.html) */
 .gh-list.gh-as-workbench { display: block; overflow: visible; border: var(--border-w) solid var(--border); border-radius: var(--radius-card); background: var(--bg-surface); box-shadow: var(--shadow-card); }
 .gh-wb-wrap { list-style: none; padding: 0; margin: 0; }
-.gh-wb { display: grid; grid-template-columns: 312px minmax(0, 1fr); min-height: 580px; }
-.gh-wb-rail { border-right: 1px solid var(--border); background: var(--bg-subtle); display: flex; flex-direction: column; max-height: calc(100vh - 170px); position: sticky; top: 68px; }
+.gh-wb { display: grid; grid-template-columns: 312px minmax(0, 1fr); min-height: max(580px, calc(100vh - 110px)); }
+.gh-wb-rail { border-right: 1px solid var(--border); background: var(--bg-subtle); display: flex; flex-direction: column; max-height: calc(100vh - 170px); position: sticky; top: 68px; align-self: start; }
 .gh-wb-rail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 11.5px; color: var(--ink-3); background: var(--bg-surface); }
 .gh-wb-rail-list { flex: 1; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 3px; }
 .gh-wb-item { width: 100%; text-align: left; padding: 9px 10px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--ink-1); cursor: pointer; display: grid; gap: 3px; transition: background-color 0.12s, border-color 0.12s; }
@@ -601,7 +601,7 @@ a.gh-chip:hover { border-color: var(--accent); color: var(--accent-ink); }
 .gh-wb-pill.is-vid { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent-ink); }
 .gh-wb-pill.is-case { border-color: var(--ok, var(--accent-border)); color: var(--ok, var(--accent-ink)); background: var(--bg-surface); }
 
-.gh-wb-insp { padding: 18px 22px 26px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.gh-wb-insp { padding: 18px 22px 26px; min-width: 0; display: flex; flex-direction: column; gap: 14px; overflow-anchor: none; }
 .gh-wb-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
 .gh-wb-pos { font-size: 12px; color: var(--ink-3); font-weight: 600; }
 .gh-wb-steps { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -729,6 +729,7 @@ const SCRIPT = String.raw`
   var narrow = window.matchMedia ? window.matchMedia("(max-width: 900px)") : null;
   var timer = 0;
   var lastItems = [];
+  var hideTip = function () {};
   var FRAME = '${FRAME}';
   var HAS_MIX = ENTRIES.some(function (e) { return e && e.hasManual === false; }) && ENTRIES.some(function (e) { return e && e.hasManual !== false; });
   var HAS_STARS = ENTRIES.some(function (e) { return typeof e.stars === "number" && isFinite(e.stars) && e.stars > 0; });
@@ -987,33 +988,10 @@ const SCRIPT = String.raw`
       (HAS_STARS ? "<th>Stars</th>" : "") +
       "<th>原型 / 状态</th><th>领域</th><th>" + (HAS_MIX ? "Token / 安装量" : "全量 Token") + "</th><th>规则 · 严谨度</th><th>门槛</th><th>实战 / 操作</th><th>一句话亮点</th></tr></thead><tbody>" + rows + "</tbody></table></li>";
   }
-  function workbenchHtml(items) {
-    if (!items.length) return emptyHtml();
-    var idx = -1, i;
-    for (i = 0; i < items.length; i++) {
-      if (idOf(items[i]) === state.selected) { idx = i; break; }
-    }
-    if (idx < 0) { idx = 0; state.selected = idOf(items[0]); }
+  function workbenchInspInnerHtml(items, idx) {
     var cur = items[idx];
     var prevId = idx > 0 ? idOf(items[idx - 1]) : "";
     var nextId = idx < items.length - 1 ? idOf(items[idx + 1]) : "";
-    var railHtml = items.map(function (e, k) {
-      var on = k === idx;
-      var s = fmtStars(e.stars);
-      var vid = videoOf(e);
-      var pill = vid ? '<span class="gh-wb-pill is-vid">视频样片</span>'
-        : isRealCase(e) ? '<span class="gh-wb-pill is-case">真实实战</span>'
-        : isDemoCase(e) ? '<span class="gh-wb-pill">旁证示意</span>'
-        : isManual(e) ? '<span class="gh-wb-pill">说明书</span>'
-        : '<span class="gh-wb-pill">仅目录</span>';
-      var catLbl = label(L.cat, e.category);
-      var sub = text(e.verdictHighlight) || leadOf(e);
-      return '<button type="button" class="gh-wb-item' + (on ? " is-on" : "") + '" data-gh-select="' + esc(idOf(e)) + '" aria-pressed="' + (on ? "true" : "false") + '">' +
-        '<div class="gh-wb-itop"><span class="gh-wb-iname">' + esc(text(e.name)) + '</span>' + starBadge(e) + "</div>" +
-        (sub ? '<div class="gh-wb-isub">' + esc(sub) + "</div>" : "") +
-        '<div class="gh-wb-itags">' + pill + (catLbl ? '<span class="gh-wb-pill">' + esc(catLbl) + "</span>" : "") + "</div></button>";
-    }).join("");
-
     var manual = isManual(cur);
     var d = manual ? detail(cur) : "";
     var out = extUrl(cur.gh) || extUrl(cur.url);
@@ -1070,8 +1048,7 @@ const SCRIPT = String.raw`
       (out ? '<a class="gh-open gh-open-ext" href="' + esc(out) + '" target="_blank" rel="noopener noreferrer">' + (extUrl(cur.gh) ? "GitHub 仓库 ↗" : "官方主页 ↗") + "</a>" : "") +
       "</div>";
 
-    var inspHtml = '<div class="gh-wb-insp">' +
-      '<div class="gh-wb-nav"><span class="gh-wb-pos">第 ' + (idx + 1) + " / " + items.length + " 项 · " + esc(posCat) + '</span>' +
+    return '<div class="gh-wb-nav"><span class="gh-wb-pos">第 ' + (idx + 1) + " / " + items.length + " 项 · " + esc(posCat) + '</span>' +
       '<div class="gh-wb-steps"><button type="button" class="gh-btn" data-gh-select="' + esc(prevId) + '"' + (prevId ? "" : " disabled") + '>← 上一项</button>' +
       '<button type="button" class="gh-btn" data-gh-select="' + esc(nextId) + '"' + (nextId ? "" : " disabled") + '>下一项 →</button></div></div>' +
       '<div class="gh-wb-title"><h2>' + esc(text(cur.name)) + "</h2>" + slugNote(cur) + "</div>" +
@@ -1079,9 +1056,77 @@ const SCRIPT = String.raw`
       (lead ? '<div class="gh-wb-lead">' + esc(lead) + "</div>" : "") +
       stageHtml +
       actionsHtml +
-      '<div class="gh-wb-grid">' + leftCard + rightCard + tagsCard + "</div></div>";
+      '<div class="gh-wb-grid">' + leftCard + rightCard + tagsCard + "</div>";
+  }
+  function workbenchHtml(items) {
+    if (!items.length) return emptyHtml();
+    var idx = -1, i;
+    for (i = 0; i < items.length; i++) {
+      if (idOf(items[i]) === state.selected) { idx = i; break; }
+    }
+    if (idx < 0) { idx = 0; state.selected = idOf(items[0]); }
+    var railHtml = items.map(function (e, k) {
+      var on = k === idx;
+      var vid = videoOf(e);
+      var pill = vid ? '<span class="gh-wb-pill is-vid">视频样片</span>'
+        : isRealCase(e) ? '<span class="gh-wb-pill is-case">真实实战</span>'
+        : isDemoCase(e) ? '<span class="gh-wb-pill">旁证示意</span>'
+        : isManual(e) ? '<span class="gh-wb-pill">说明书</span>'
+        : '<span class="gh-wb-pill">仅目录</span>';
+      var catLbl = label(L.cat, e.category);
+      var sub = text(e.verdictHighlight) || leadOf(e);
+      return '<button type="button" class="gh-wb-item' + (on ? " is-on" : "") + '" data-gh-select="' + esc(idOf(e)) + '" aria-pressed="' + (on ? "true" : "false") + '">' +
+        '<div class="gh-wb-itop"><span class="gh-wb-iname">' + esc(text(e.name)) + '</span>' + starBadge(e) + "</div>" +
+        (sub ? '<div class="gh-wb-isub">' + esc(sub) + "</div>" : "") +
+        '<div class="gh-wb-itags">' + pill + (catLbl ? '<span class="gh-wb-pill">' + esc(catLbl) + "</span>" : "") + "</div></button>";
+    }).join("");
 
-    return '<li class="gh-wb-wrap"><div class="gh-wb"><div class="gh-wb-rail"><div class="gh-wb-rail-head"><span>点选或按 ↑↓ 快速连切</span><span>' + items.length + ' 项</span></div><div class="gh-wb-rail-list" id="ghWbRail">' + railHtml + "</div></div>" + inspHtml + "</div></li>";
+    return '<li class="gh-wb-wrap"><div class="gh-wb"><div class="gh-wb-rail"><div class="gh-wb-rail-head"><span>点选或按 ↑↓ 快速连切</span><span>' + items.length + ' 项</span></div><div class="gh-wb-rail-list" id="ghWbRail">' + railHtml + '</div></div><div class="gh-wb-insp" id="ghWbInsp">' + workbenchInspInnerHtml(items, idx) + "</div></div></li>";
+  }
+  function scrollRailToActive(rail, btn, center) {
+    if (!rail || !btn || typeof rail.scrollTop !== "number") return;
+    var rRect = typeof rail.getBoundingClientRect === "function" ? rail.getBoundingClientRect() : null;
+    var bRect = typeof btn.getBoundingClientRect === "function" ? btn.getBoundingClientRect() : null;
+    if (!rRect || !bRect || !rRect.height) return;
+    var topDiff = bRect.top - rRect.top;
+    var botDiff = bRect.bottom - rRect.bottom;
+    if (center) {
+      rail.scrollTop = Math.max(0, rail.scrollTop + topDiff - (rRect.height - bRect.height) / 2);
+    } else if (topDiff < 4) {
+      rail.scrollTop = Math.max(0, rail.scrollTop + topDiff - 6);
+    } else if (botDiff > -4) {
+      rail.scrollTop = Math.max(0, rail.scrollTop + botDiff + 6);
+    }
+  }
+  function selectWorkbenchItem(sid, opts) {
+    if (!sid) return;
+    state.selected = sid;
+    var idx = -1, i;
+    for (i = 0; i < lastItems.length; i++) {
+      if (idOf(lastItems[i]) === sid) { idx = i; break; }
+    }
+    var rail = document.getElementById ? document.getElementById("ghWbRail") : null;
+    var insp = document.getElementById ? document.getElementById("ghWbInsp") : null;
+    if (state.view === "workbench" && idx >= 0 && rail && insp) {
+      stopVideos();
+      hideTip();
+      var activeBtn = null;
+      if (rail.querySelectorAll) {
+        Array.prototype.forEach.call(rail.querySelectorAll(".gh-wb-item"), function (b) {
+          var on = b.getAttribute("data-gh-select") === sid;
+          b.classList.toggle("is-on", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+          if (on) activeBtn = b;
+        });
+      }
+      insp.innerHTML = workbenchInspInnerHtml(lastItems, idx);
+      if (opts && opts.ensureRailVisible && activeBtn) {
+        scrollRailToActive(rail, activeBtn, false);
+      }
+    } else {
+      render();
+    }
+    saveReturn(typeof window.scrollY === "number" ? window.scrollY : 0);
   }
   function sortItems(items) {
     if (state.sort === "default") return items;
@@ -1175,7 +1220,9 @@ const SCRIPT = String.raw`
   }
   function saveReturn(scrollY) {
     var hash = serializeHash();
-    var payload = JSON.stringify({ hash: hash, scrollY: typeof scrollY === "number" && isFinite(scrollY) ? Math.max(0, Math.round(scrollY)) : 0 });
+    var rail = document.getElementById ? document.getElementById("ghWbRail") : null;
+    var railTop = rail && typeof rail.scrollTop === "number" && isFinite(rail.scrollTop) ? Math.max(0, Math.round(rail.scrollTop)) : 0;
+    var payload = JSON.stringify({ hash: hash, scrollY: typeof scrollY === "number" && isFinite(scrollY) ? Math.max(0, Math.round(scrollY)) : 0, railTop: railTop });
     try { if (typeof sessionStorage !== "undefined") sessionStorage.setItem(RET_KEY, payload); } catch (e) {}
     try { window.name = RET_KEY + ":" + payload; } catch (e) {}
     try {
@@ -1365,9 +1412,8 @@ const SCRIPT = String.raw`
     if (sel) {
       var sid = sel.getAttribute("data-gh-select") || "";
       if (sid) {
-        state.selected = sid;
-        render();
-        saveReturn(0);
+        var fromRail = Boolean(sel.closest && sel.closest("#ghWbRail"));
+        selectWorkbenchItem(sid, { ensureRailVisible: !fromRail });
       }
       return;
     }
@@ -1451,11 +1497,7 @@ const SCRIPT = String.raw`
       var nextIdx = ev.key === "ArrowDown" ? Math.min(lastItems.length - 1, curIdx + 1) : Math.max(0, curIdx - 1);
       if (nextIdx >= 0 && nextIdx !== curIdx) {
         ev.preventDefault();
-        state.selected = idOf(lastItems[nextIdx]);
-        render();
-        saveReturn(0);
-        var activeBtn = list && list.querySelector ? list.querySelector(".gh-wb-item.is-on") : null;
-        if (activeBtn && typeof activeBtn.scrollIntoView === "function") activeBtn.scrollIntoView({ block: "nearest" });
+        selectWorkbenchItem(idOf(lastItems[nextIdx]), { ensureRailVisible: true });
       }
     }
   });
@@ -1484,7 +1526,7 @@ const SCRIPT = String.raw`
     document.body.appendChild(tipEl);
     var tipTarget = null;
     var TIP_SEL = ".gh-badge[title], .gh-chip-info[title], .gh-topo[title], .gh-status[title], .gh-star[title], .gh-copy-btn[title], .gh-nav-item[title], [data-gh-orig-title]";
-    var hideTip = function () {
+    hideTip = function () {
       if (tipTarget && tipTarget.getAttribute("data-gh-orig-title")) {
         tipTarget.setAttribute("title", tipTarget.getAttribute("data-gh-orig-title"));
         tipTarget.removeAttribute("data-gh-orig-title");
@@ -1566,8 +1608,21 @@ const SCRIPT = String.raw`
   if (initHash) applyHashToState(initHash);
   syncAll();
   render();
-  if (savedRet && typeof savedRet.scrollY === "number" && savedRet.scrollY > 0 && savedRet.hash === serializeHash() && typeof window.scrollTo === "function") {
+  var sameRetHash = Boolean(savedRet && savedRet.hash === serializeHash());
+  if (sameRetHash && typeof savedRet.scrollY === "number" && savedRet.scrollY > 0 && typeof window.scrollTo === "function") {
     setTimeout(function () { try { window.scrollTo(0, savedRet.scrollY); } catch (e) {} }, 0);
+  }
+  if (state.view === "workbench") {
+    setTimeout(function () {
+      var rail = document.getElementById ? document.getElementById("ghWbRail") : null;
+      if (!rail) return;
+      if (sameRetHash && typeof savedRet.railTop === "number" && savedRet.railTop > 0) {
+        rail.scrollTop = savedRet.railTop;
+      } else if (state.selected && rail.querySelector) {
+        var activeBtn = rail.querySelector(".gh-wb-item.is-on");
+        if (activeBtn) scrollRailToActive(rail, activeBtn, true);
+      }
+    }, 0);
   }
 })();
 `;

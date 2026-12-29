@@ -608,3 +608,51 @@ test("buildGallery honours a custom renderer directory for the home page", async
     assert.ok(html.includes(".gh-test-marker") && (html.match(/\.gh-test-marker/g) || []).length === 1, "the home page inlines the themes.css it was pointed at, once");
   });
 });
+
+test("workbench: selecting an item in the left rail updates only the right inspector without resetting rail scrollTop", async () => {
+  const entries = [
+    entry({ id: "sk-1", name: "Skill One", lead: "Lead 1" }),
+    entry({ id: "sk-2", name: "Skill Two", lead: "Lead 2" }),
+    entry({ id: "sk-3", name: "Skill Three", lead: "Lead 3" }),
+  ];
+  const html = renderGalleryHome({ entries, title: "P", themesCss: "", wire: null, defaultView: "workbench" });
+  const p = await runPage(html);
+  assert.ok(p.list.innerHTML.includes('id="ghWbRail"') && p.list.innerHTML.includes('id="ghWbInsp"'), "workbench mounts both rail and inspector with stable IDs");
+
+  // Attach stub #ghWbRail and #ghWbInsp to simulate live browser DOM after initial render
+  const initialListHtml = p.list.innerHTML;
+  const railButtons = entries.map((e, i) => p.el({
+    attrs: { "data-gh-select": e.id, "aria-pressed": i === 0 ? "true" : "false" },
+  }));
+  railButtons[0].classList.add("is-on");
+  const rail = p.el({
+    id: "ghWbRail",
+    scrollTop: 1450,
+    querySelectorAll: (sel) => (sel === ".gh-wb-item" ? railButtons : []),
+    getBoundingClientRect: () => ({ top: 100, bottom: 500, height: 400 }),
+  });
+  const insp = p.el({ id: "ghWbInsp", innerHTML: "" });
+  p.byId.ghWbRail = rail;
+  p.byId.ghWbInsp = insp;
+
+  // Click item 2 inside #ghWbRail: list.innerHTML must NOT be rewritten and rail.scrollTop must stay 1450
+  const targetInRail = {
+    closest(sel) {
+      if (sel === "[data-gh-select]") return { getAttribute: (k) => (k === "data-gh-select" ? "sk-2" : null), closest: (s) => (s === "#ghWbRail" ? rail : null) };
+      return null;
+    },
+  };
+  for (const fn of [...p.doc.listeners.click]) fn({ button: 0, defaultPrevented: false, target: targetInRail });
+  assert.equal(p.list.innerHTML, initialListHtml, "rail DOM is preserved in place (list.innerHTML untouched)");
+  assert.equal(rail.scrollTop, 1450, "left rail scrollTop stays untouched when clicking inside the rail");
+  assert.equal(railButtons[0].classList.contains("is-on"), false);
+  assert.equal(railButtons[1].classList.contains("is-on"), true);
+  assert.equal(railButtons[1].getAttribute("aria-pressed"), "true");
+  assert.ok(insp.innerHTML.includes("<h2>Skill Two</h2>") && insp.innerHTML.includes("第 2 / 3 项"), "right inspector updates to clicked skill");
+
+  // ArrowDown updates inspector in place without wiping list.innerHTML
+  for (const fn of [...p.doc.listeners.keydown]) fn({ key: "ArrowDown", preventDefault() {}, target: { tagName: "BODY" } });
+  assert.equal(p.list.innerHTML, initialListHtml, "keyboard navigation also updates inspector in place");
+  assert.equal(railButtons[2].classList.contains("is-on"), true);
+  assert.ok(insp.innerHTML.includes("<h2>Skill Three</h2>") && insp.innerHTML.includes("第 3 / 3 项"));
+});
