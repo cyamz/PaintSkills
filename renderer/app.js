@@ -160,12 +160,14 @@
   };
   const CATEGORY = {
     taste: "审美总纲与去 AI 味", web: "前端页面与落地页", mobile: "移动端与多端规范",
-    systems: "设计系统与组件架构", motion: "界面动效与手势", critique: "设计评审与无障碍",
+    systems: "设计系统与组件架构", motion: "UI 交互动效与手势", critique: "设计评审与无障碍",
     typecolor: "字体排版与色彩系统", brand: "品牌识别与 Logo", print: "平面海报与广告营销",
     image: "插画视觉与 AI 生图", spatial: "3D 与空间视觉", dataviz: "图表与信息图解",
     tools: "设计工具流与原型",
-    video_code: "代码视频与多画风", video_promo: "产品片与实拍精剪",
-    video_storyboard: "分镜脚本与镜头词典", video_audio: "音效配乐与字幕对齐",
+    video_explainer: "口播与科普解说", video_promo: "产品宣传与 MG 短片", video_vfx: "特效、片头与视觉镜头",
+    video_engine: "前端视频引擎与框架", video_edit: "视频剪辑与后期工具",
+    video_storyboard: "分镜脚本与短剧漫剧", video_audio: "配乐、音效与字幕",
+    video_code: "代码视频与多画风",
     slides_deck: "原生 PPTX 与演讲", slides_web: "网页与 MD 幻灯片", copy_office: "品牌文案与办公文档",
     coding: "开发工程", data: "数据", workflow: "工作流", writing: "写作",
     automation: "自动化", other: "其他",

@@ -23,12 +23,26 @@ async function loadHost() {
 
 test("3-layer taxonomy categories are consistent across validator, gallery-home and renderer", async () => {
   const H = await loadHost();
-  for (const cat of ["dataviz", "spatial", "video_code", "video_promo", "video_storyboard", "video_audio", "slides_deck", "slides_web", "copy_office"]) {
+  for (const cat of [
+    "dataviz", "spatial",
+    "video_explainer", "video_promo", "video_vfx", "video_engine", "video_edit", "video_storyboard", "video_audio", "video_code",
+    "slides_deck", "slides_web", "copy_office",
+  ]) {
     assert.ok(ENUMS.category.has(cat), `validator ENUMS.category has ${cat}`);
     assert.ok(CATEGORY_LABEL[cat], `gallery-home CATEGORY_LABEL has ${cat}`);
     assert.ok(CATEGORY_DESC[cat], `gallery-home CATEGORY_DESC has ${cat}`);
     assert.ok(H.CATEGORY[cat], `renderer CATEGORY has ${cat}`);
   }
+  assert.equal(CATEGORY_LABEL.motion, "UI 交互动效与手势");
+});
+
+test("gallery-home distinguishes shared monorepo stars via repoSkillCount", () => {
+  const entries = [
+    { id: "a", name: "a", stars: 130000, repoSkillCount: 4, installsText: "79.5K", topology: "router", hasLiveCase: false, caseCount: 0, presetCount: 0 },
+    { id: "b", name: "b", stars: 34200, topology: "router", hasLiveCase: false, caseCount: 0, presetCount: 0 },
+  ];
+  const html = renderGalleryHome({ entries, title: "Atlas", themesCss: "" });
+  assert.ok(html.includes("gh-star-shared") && html.includes("仓★ "));
 });
 
 test("variants[] validation & renderer output", async () => {

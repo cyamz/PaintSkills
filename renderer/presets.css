@@ -195,6 +195,7 @@
 }
 .pz-stage-thumb:hover::after { opacity: 1; }
 .pz-stage-wire { padding: 12px; color: var(--ink-2); background-image: radial-gradient(var(--edge-idle) 1px, transparent 1px); background-size: 14px 14px; }
+.pz-wire-badge { position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border: var(--border-w) dashed var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-glass); font-size: 10.5px; font-weight: 600; color: var(--ink-2); pointer-events: none; }
 .pz-wire-svg { width: 100%; height: 100%; }
 .pz-stage-empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: var(--ink-2); }
 

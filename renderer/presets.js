@@ -404,7 +404,7 @@
       return '<div class="pz-stage pz-stage-thumb"' + (wire ? ' data-pz-fallback="' + wire + '"' : "") + '><img class="pz-thumb" src="' + esc(thumb) + '" alt="' + esc(norm(item.name) || "模板") + ' 样图" loading="lazy" decoding="async"' + (zoom ? ' data-pz-zoom="1"' : "") + "></div>";
     }
     if (wire) {
-      return '<div class="pz-stage pz-stage-wire" data-pz-wire="' + wire + '">' + wireframeSvg(wire) + "</div>";
+      return '<div class="pz-stage pz-stage-wire" data-pz-wire="' + wire + '">' + wireframeSvg(wire) + '<span class="pz-wire-badge">版式线框示意 · 非实拍图</span></div>';
     }
     return '<div class="pz-stage"><span class="pz-stage-empty">未提供样图</span></div>';
   }

@@ -364,6 +364,15 @@ export async function buildGallery(examplesDir, outDir, options = {}) {
     extraEntries.sort(cmpStars);
   }
   const entries = [...manualEntries, ...extraEntries];
+  const repoCounts = Object.create(null);
+  for (const e of entries) {
+    const rk = repoKeyFromGh(e.gh);
+    if (rk) repoCounts[rk] = (repoCounts[rk] || 0) + 1;
+  }
+  for (const e of entries) {
+    const rk = repoKeyFromGh(e.gh);
+    if (rk && repoCounts[rk] > 1) e.repoSkillCount = repoCounts[rk];
+  }
 
   const [themesCss, wire] = await Promise.all([readThemesCss(rendererDir), loadWireframes(rendererDir)]);
   const html = renderGalleryHome({ entries, title: siteTitle, themesCss, wire, presetsById, domains, categoryGroups, showFeatured, defaultView, scenarios });

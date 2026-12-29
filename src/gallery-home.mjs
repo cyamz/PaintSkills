@@ -37,19 +37,21 @@ export const DOMAIN_LABEL = {
 export const CATEGORY_DOMAIN = {
   taste: "design", web: "design", mobile: "design", systems: "design", motion: "design", critique: "design",
   typecolor: "design", brand: "design", print: "design", image: "design", spatial: "design", dataviz: "design", tools: "design",
-  video_code: "video", video_promo: "video", video_storyboard: "video", video_audio: "video",
+  video_explainer: "video", video_promo: "video", video_vfx: "video", video_engine: "video", video_edit: "video", video_storyboard: "video", video_audio: "video", video_code: "video",
   slides_deck: "office", slides_web: "office", copy_office: "office",
   coding: "tools", data: "tools", workflow: "tools", writing: "tools", automation: "tools",
   other: "other",
 };
 export const CATEGORY_LABEL = {
   taste: "审美总纲与去 AI 味", web: "前端页面与落地页", mobile: "移动端与多端规范",
-  systems: "设计系统与组件架构", motion: "界面动效与手势", critique: "设计评审与无障碍",
+  systems: "设计系统与组件架构", motion: "UI 交互动效与手势", critique: "设计评审与无障碍",
   typecolor: "字体排版与色彩系统", brand: "品牌识别与 Logo", print: "平面海报与广告营销",
   image: "插画视觉与 AI 生图", spatial: "3D 与空间视觉", dataviz: "图表与信息图解",
   tools: "设计工具流与原型",
-  video_code: "代码视频与多画风", video_promo: "产品片与实拍精剪",
-  video_storyboard: "分镜脚本与镜头词典", video_audio: "音效配乐与字幕对齐",
+  video_explainer: "口播与科普解说", video_promo: "产品宣传与 MG 短片", video_vfx: "特效、片头与视觉镜头",
+  video_engine: "前端视频引擎与框架", video_edit: "视频剪辑与后期工具",
+  video_storyboard: "分镜脚本与短剧漫剧", video_audio: "配乐、音效与字幕",
+  video_code: "代码视频与多画风",
   slides_deck: "原生 PPTX 与演讲", slides_web: "网页与 MD 幻灯片", copy_office: "品牌文案与办公文档",
   coding: "开发工程", data: "数据", workflow: "工作流", writing: "写作",
   automation: "自动化", other: "其他",
@@ -59,7 +61,7 @@ export const CATEGORY_DESC = {
   web: "营销落地页、产品官网、Web 应用页面与交互前端界面的布局与代码实现",
   mobile: "iOS、Android、HIG、Liquid Glass 及跨端移动端界面规范与交互体验",
   systems: "Design Tokens、组件库架构、设计语言文档与 Tailwind/CSS 系统规范",
-  motion: "界面微交互、View Transitions、弹簧动画与手势动效实现",
+  motion: "Web/App 界面的实时微交互、跟手拖拽、弹簧物理、View Transitions 与动效无障碍规范（面向交互界面，非导出视频）",
   critique: "界面诊断评审、WCAG 无障碍审计、CLS 布局抖动修复与视觉压测",
   typecolor: "字体选配、排版标尺、配色体系、暗黑模式与对比度管理",
   brand: "品牌识别体系、Logo 构思、品牌规范手册与统一视觉资产",
@@ -68,10 +70,14 @@ export const CATEGORY_DESC = {
   spatial: "Three.js、WebGL、Blender 3D 建模、材质着色的空间视觉与产品拆解",
   dataviz: "数据图表、KPI 仪表盘、信息图、架构图与交互式原理图解",
   tools: "Figma、Google Stitch、Penpot、Excalidraw 等设计工具桥接与高保真原型",
+  video_explainer: "15–60 秒中文口播配画、财经/技术长文解说、数学公式推导与火柴人/剪纸科普动画",
+  video_promo: "产品发布与版本更新宣传片、品牌短片、多画风 MG 动态图形与艺术短片制作",
+  video_vfx: "聚光灯扫字、流体与辉光片头片尾、粒子转场特效、3D 地球、地图飞越与主体抠像",
+  video_engine: "Hyperframes、Remotion、OpenMotion、MoviePy 等用前端或代码逐帧合成视频的底层框架与运行时契约",
+  video_edit: "对话式粗剪、自动去静音与去口误、FFmpeg 批处理、剪映/CapCut 与 Blender 剪辑自动化",
+  video_storyboard: "短剧/漫剧连戏分镜、角色设定、Seedance/可灵首尾帧提示词、运镜词典与前制脚本",
+  video_audio: "电影声音设计、拟音 Foley、商业配乐监制、AI 音效/歌曲生成、原曲动画 MV 与词级字幕",
   video_code: "Remotion、Hyperframes、Canvas/WebGL、Manim 等用代码编排渲染的动态短片与多画风动画包",
-  video_promo: "产品宣传短片、网页捕获成片、实拍/录屏去废话精剪与 FFmpeg 声明式剪辑工作流",
-  video_storyboard: "短剧与 AI 生视频连戏分镜表、AV 脚本规划、运镜与动效编号可视词典",
-  video_audio: "电影声音设计、拟音与环境音层叠、配乐规划、节拍对齐与语音语义断句字幕",
   slides_deck: "原生 PowerPoint (.pptx) 生成、学术会议汇报与商业演示文稿设计",
   slides_web: "Slidev、HTML/CSS 网页演示稿与 Markdown 驱动的交互式幻灯片",
   copy_office: "品牌命名、界面文案、营销话术与 Word/PDF 等办公文档排版",
@@ -492,6 +498,7 @@ body.gh { display: flex; flex-direction: column; min-height: 100vh; min-height: 
 
 /* Skill identity, Stars, status badges & copy button */
 .gh-star { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-subtle); color: var(--warn, var(--accent-ink)); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gh-star-shared { border-style: dashed; color: var(--ink-2); }
 .gh-status { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: var(--radius-sm); font-size: 10.5px; font-weight: 700; white-space: nowrap; }
 .gh-status-manual { background: var(--accent-soft); color: var(--accent-ink); border: 1px solid var(--accent-border); }
 .gh-status-cat { background: var(--bg-elevated); color: var(--ink-3); border: 1px dashed var(--border-strong); }
@@ -781,7 +788,12 @@ const SCRIPT = String.raw`
   }
   function starBadge(e) {
     var s = fmtStars(e && e.stars);
-    return s ? '<span class="gh-star" title="GitHub Stars: ' + esc(fmt(e.stars)) + '">★ ' + esc(s) + "</span>" : "";
+    if (!s) return "";
+    var rc = num(e && e.repoSkillCount);
+    if (rc > 1) {
+      return '<span class="gh-star gh-star-shared" title="GitHub 仓库总 Stars：' + esc(fmt(e.stars)) + '&#10;同仓共收录 ' + rc + ' 个技能共享此仓星（不代表单个子技能独立获星），请结合单技能安装量判断">仓★ ' + esc(s) + "</span>";
+    }
+    return '<span class="gh-star" title="GitHub Stars: ' + esc(fmt(e.stars)) + '">★ ' + esc(s) + "</span>";
   }
   function statusBadge(e) {
     if (!HAS_MIX) return "";
@@ -874,8 +886,8 @@ const SCRIPT = String.raw`
         var sTip = setupTitle(e, v.setup);
         s += '<span class="gh-chip gh-chip-info"' + (sTip ? ' title="' + esc(sTip) + '"' : "") + ">" + esc(setup) + "</span>";
       }
-      if (state.sort === "installsDesc" && text(e.installsText)) {
-        s += '<span class="gh-chip gh-chip-info" title="安装量遥测：来自 skills.sh 匿名遥测，易受刷量影响，请结合 Stars 与源码核验判断">' + esc(text(e.installsText)) + " 安装</span>";
+      if ((state.sort === "installsDesc" || num(e.repoSkillCount) > 1) && text(e.installsText)) {
+        s += '<span class="gh-chip gh-chip-info" title="单技能安装量遥测（来自 skills.sh，可与共享仓星对照参考）">' + esc(text(e.installsText)) + " 安装</span>";
       }
     } else {
       if (text(e.installsText)) s += '<span class="gh-chip gh-chip-info" title="安装量遥测：来自 skills.sh 匿名遥测，易受刷量影响，请结合 Stars 与源码核验判断">' + esc(text(e.installsText)) + " 安装</span>";
@@ -962,7 +974,7 @@ const SCRIPT = String.raw`
       var setupTip = setup ? setupTitle(e, v.setup) : "";
       return "<tr" + (manual ? ' data-gh-href="' + esc(d) + '"' : ' class="gh-tr-cat"' + (d ? ' data-gh-ext="' + esc(d) + '"' : "")) + ">" +
         '<td class="gh-td-name">' + nameCell + (repoTxt ? '<span class="gh-td-sub">' + esc(repoTxt) + "</span>" : "") + "</td>" +
-        (HAS_STARS ? '<td class="gh-td-num">' + (starTxt ? '<span class="gh-star">★ ' + esc(starTxt) + "</span>" : "—") + "</td>" : "") +
+        (HAS_STARS ? '<td class="gh-td-num">' + (starBadge(e) || "—") + "</td>" : "") +
         "<td>" + (manual ? (badge(e) || statusBadge(e) || "—") : statusBadge(e)) + "</td>" +
         '<td style="white-space:nowrap">' + esc(fieldTxt) + "</td>" +
         '<td class="gh-td-num">' + esc(tokTxt) + "</td>" +
@@ -997,7 +1009,7 @@ const SCRIPT = String.raw`
       var catLbl = label(L.cat, e.category);
       var sub = text(e.verdictHighlight) || leadOf(e);
       return '<button type="button" class="gh-wb-item' + (on ? " is-on" : "") + '" data-gh-select="' + esc(idOf(e)) + '" aria-pressed="' + (on ? "true" : "false") + '">' +
-        '<div class="gh-wb-itop"><span class="gh-wb-iname">' + esc(text(e.name)) + '</span>' + (s ? '<span class="gh-star">★ ' + esc(s) + "</span>" : "") + "</div>" +
+        '<div class="gh-wb-itop"><span class="gh-wb-iname">' + esc(text(e.name)) + '</span>' + starBadge(e) + "</div>" +
         (sub ? '<div class="gh-wb-isub">' + esc(sub) + "</div>" : "") +
         '<div class="gh-wb-itags">' + pill + (catLbl ? '<span class="gh-wb-pill">' + esc(catLbl) + "</span>" : "") + "</div></button>";
     }).join("");
