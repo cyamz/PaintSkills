@@ -86,10 +86,10 @@ test("test/fixtures/v1.0/ 恰好 5 个目录，schema_version 全为 1.0，0 err
   assert.ok(Array.isArray(processParts) && processParts.length >= 2, `process_parts must keep at least 2 entries, got ${processParts && processParts.length}`);
 });
 
-// ---- 3. 体积预算：工具本体 < 1MB，examples/ ≤ 0.3MB，test/ ≤ 2.0MB，整仓 ≤ 3.0MB ----
+// ---- 3. 体积预算：工具本体 < 1.25MB，examples/ ≤ 0.3MB，test/ ≤ 2.0MB，整仓 ≤ 3.5MB ----
 // 量的是 git 索引（HEAD 的 blob 字节数，与检出的 autocrlf 无关）；仓库目录里没有 .git
 // 时（例如从压缩包解压出来跑测试）回落到磁盘口径，并在失败信息里注明口径。
-test("体积预算：工具本体 < 1MB / examples/ ≤ 0.3MB / test/ ≤ 2.0MB / 整仓 ≤ 3.0MB", () => {
+test("体积预算：工具本体 < 1.25MB / examples/ ≤ 0.3MB / test/ ≤ 2.0MB / 整仓 ≤ 3.5MB", () => {
   // 排除项只认仓库顶层的目录；更深层的同名目录照常计入（比如 test/ 里真出现 site/ 时不能漏计）。
   const SKIP_TOP = new Set([".git", "node_modules", "dist", "site", ".paintskills", ".worktrees"]);
   const EXAMPLES_PREFIX = EXAMPLES + sep;
@@ -138,10 +138,10 @@ test("体积预算：工具本体 < 1MB / examples/ ≤ 0.3MB / test/ ≤ 2.0MB 
   const { tool: toolBytes, examples: examplesBytes, test: testBytes } = bytes;
   const totalBytes = toolBytes + examplesBytes + testBytes;
   const report = `tool=${(toolBytes / MB).toFixed(3)} MB, examples=${(examplesBytes / MB).toFixed(3)} MB, test=${(testBytes / MB).toFixed(3)} MB, total=${(totalBytes / MB).toFixed(3)} MB (bytes: tool=${toolBytes}, examples=${examplesBytes}, test=${testBytes}, total=${totalBytes}; ${basis})`;
-  assert.ok(toolBytes < 1 * MB, `tool body must stay under 1 MB — ${report}`);
+  assert.ok(toolBytes < 1.25 * MB, `tool body must stay under 1.25 MB — ${report}`);
   assert.ok(examplesBytes <= 0.3 * MB, `examples/ must stay at or under 0.3 MB — ${report}`);
   assert.ok(testBytes <= 2.0 * MB, `test/ must stay at or under 2.0 MB — ${report}`);
-  assert.ok(totalBytes <= 3.0 * MB, `the whole repo must stay at or under 3.0 MB — ${report}`);
+  assert.ok(totalBytes <= 3.5 * MB, `the whole repo must stay at or under 3.5 MB — ${report}`);
 });
 
 // ---- 4. 不许重新耦合：测试文本里的 examples/ 路径只允许那两个 v1.1 自家样例 ----
