@@ -35,6 +35,7 @@ is not `yes` may be omitted, but if it is written it must have the shape given.
 | `related` | array | no | Section 10. |
 | `forks` | array | no | Section 10. |
 | `variants` | array | no | Section 10. High-star derivative branches or upstream origin notes nested inside the subpage. |
+| `i18n` | object | no | Section 10b. Optional multi-language output (`1..N` languages). Omit for Chinese-only default; renders a header language switcher when `languages` has 2+ entries. |
 | `doc` | object | never by hand | Written by `import-design`; with `--source <skill-dir>` the strip is rendered from the target directory's SKILL.md instead of the design cache. |
 | `design_guide` | object | never by hand | Written by `import-design`: an archive of the design cache's own guide, never rendered on the page. When the cached text is wrong, fix what readers see (`overview.*`, `verdict.*`) and leave the archive; if you do bring an archive field in line with the corrected `overview`, note it in the change log. |
 
@@ -47,7 +48,7 @@ is not `yes` may be omitted, but if it is written it must have the shape given.
 | `archetype` | one of the 9 archetypes | yes | First verdict cell (能力原型). Decide it in `archetype-playbook.md`. |
 | `secondary_archetypes` | array of archetype names, max 3, no repeat of the primary | no | "兼 …" tags beside the archetype. |
 | `domain` | string | no | Top-level gallery domain (e.g. `design`, `video`, `office`, `tools`); groups subcategories in multi-domain galleries. |
-| `category` | one of the 30 categories | no | Gallery classification. |
+| `category` | one of the 53 categories | no | Gallery classification. |
 | `nested_under` | string | no | Parent skill id when this compiled subpage is folded under a primary skill's `variants[]` instead of listing as a separate top-level row. |
 | `profile` | `compact` / `standard` / `suite` | no | Layout density profile (`scanner` suggests `recommended_profile`; default `standard`). |
 | `stars` | integer ≥ 0 | no | GitHub repository stargazer count shown on the source strip and gallery list. |
@@ -359,6 +360,19 @@ strings only (the page prints a fork as it is, so an object would read
 "[object Object]"). `variants` is an array of `{ name, relation, note, id?, slug?, gh?, stars?, href?, install? }`
 rendered as the structured "优秀分支与上游原版" block ahead of `related`/`forks`.
 Shown as the exit strip on Tab 1. `import-design` fills `related`/`forks` only when yours are empty.
+
+## 10b. `i18n` — Optional Multi-Language Output
+
+Omit `i18n` when the user does not specify output languages (the page defaults
+to Chinese `zh` only and hides the language switcher). When `languages` lists 2
+or more BCP-47 language codes, the header displays a live language switcher.
+
+| Field | Shape | Required | Where it shows |
+| :--- | :--- | :--- | :--- |
+| `languages` | non-empty array of unique BCP-47 codes (e.g. `["zh", "en"]`) | yes | Declares all implemented languages of this guide. With 2+ codes, renders the header switcher buttons. |
+| `default` | language code in `languages` | no | Initial active language on load (defaults to `languages[0]`). Root IR prose is written in this language. |
+| `labels` | `{ "<lang>": "<display label>" }` | no | Optional custom button text per language (defaults: `zh` → `中文`, `en` → `English`, `ja` → `日本語`, etc.). |
+| `locales` | `{ "<lang>": { meta?, verdict?, overview?, flow?, catalog?, env_toggles?, presets?, glossary?, disclosure?, related? } }` | yes (when 2+ languages) | Translated overlay objects for every non-default language in `languages`. `flow.nodes`/`edges`/`scenarios`, `catalog.groups`/`items`, `env_toggles`, and `presets.items` are keyed by their stable ids. |
 
 ## 11. Enums in one table
 

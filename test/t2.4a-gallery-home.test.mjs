@@ -86,21 +86,25 @@ async function runPage(html, { narrow = false, stored = {} } = {}) {
   byId.ghSortSelect.value = "default";
   byId.ghApp.classList.add("gh-app");
   byId.ghSearch.focus = () => { byId.ghSearch.focused = true; byId.ghSearch.focusedTimes = (byId.ghSearch.focusedTimes || 0) + 1; };
-  // The page's real buttons (directory, pills, views, themes) become stubs carrying their attributes.
+  // The page's real buttons (directory, pills, views, themes, toggles) become stubs carrying their attributes.
   for (const m of html.matchAll(/<button\b([^>]*)>/g)) {
     const attrs = {};
     for (const a of m[1].trim().split(/\s+/)) {
       const [k, ...rest] = a.split("=");
       attrs[k] = rest.length ? rest.join("=").replace(/^"|"$/g, "") : "";
     }
-    if (Object.keys(attrs).some((k) => k.startsWith("data-gh-"))) el({ attrs });
+    if (Object.keys(attrs).some((k) => k.startsWith("data-gh-"))) {
+      const btn = el({ id: attrs.id || "", attrs });
+      if (attrs.id && !byId[attrs.id]) byId[attrs.id] = btn;
+    }
   }
   // A click target: closest() answers for the element's own data-gh-* attribute, nothing else.
   const targetOf = (wanted) => ({ closest: (sel) => (wanted && sel.includes(`[${Object.keys(wanted.attrs).find((k) => k.startsWith("data-gh-"))}]`) ? wanted : null) });
   const store = Object.create(null);
   Object.assign(store, stored);
   const win = {
-    location: { href: "" }, listeners: {},
+    location: { href: "" }, listeners: {}, opened: [],
+    open(url, target, feat) { win.opened.push({ url, target, feat }); },
     addEventListener(type, fn) { (win.listeners[type] ||= []).push(fn); },
     getSelection: () => "",
     matchMedia: () => ({ matches: narrow, addEventListener() {} }),
@@ -793,4 +797,66 @@ test("filter box defaults (quick collapsed, controls expanded with domains & tog
   const linksInInsp = inspHtml.match(/<a\b[^>]*>/g) || [];
   assert.equal(linksInInsp.length, 1, "workbench preview has exactly ONE jump link (the title entry CTA)");
   assert.ok(linksInInsp[0].includes('class="gh-wb-enter"') && linksInInsp[0].includes('href="./sk-a/index.html"'), "the sole link is the prominent .gh-wb-enter button in the title row");
+});
+
+test("gallery prefs: subtle detailNewTab toggle defaults ON when configured, updates links & row navigation, and persists", async () => {
+  const entries = [
+    entry({ id: "sk-1", name: "SkillOne", category: "web", hasLiveCase: true, caseCount: 2, presetCount: 3 }),
+  ];
+  const html = renderGalleryHome({ entries, title: "Atlas", themesCss: "", wire: null, detailNewTab: true });
+  assert.ok(html.includes('id="ghNewTabToggle"') && html.includes('data-gh-newtab'), "renders subtle new-tab icon toggle");
+
+  const p = await runPage(html);
+  const btn = p.byId.ghNewTabToggle;
+  assert.ok(btn, "#ghNewTabToggle button exists");
+  assert.equal(btn.getAttribute("aria-pressed"), "true", "detailNewTab: true starts enabled");
+  assert.equal(btn.classList.contains("is-on"), true);
+  assert.ok(p.list.innerHTML.includes('href="./sk-1/index.html" target="_blank" rel="noopener noreferrer"'), "detail links open in a new tab");
+  assert.ok(p.list.innerHTML.includes('href="./sk-1/index.html#tab=case" target="_blank" rel="noopener noreferrer"'), "deep links also open in a new tab");
+
+  // Row surface click uses window.open(..., "_blank", "noopener,noreferrer")
+  const onRow = { closest: (sel) => (sel.includes("[data-gh-href]") ? { getAttribute: (k) => (k === "data-gh-href" ? "./sk-1/index.html" : null) } : null) };
+  p.doc.listeners.click.forEach((fn) => fn({ button: 0, target: onRow }));
+  assert.equal(p.win.opened.length, 1);
+  assert.deepEqual(p.win.opened[0], { url: "./sk-1/index.html", target: "_blank", feat: "noopener,noreferrer" });
+  assert.equal(p.win.location.href, "", "does not navigate current tab when new-tab mode is ON");
+
+  // Toggle OFF -> persists "0", removes target="_blank", navigates in same tab
+  p.click(btn);
+  assert.equal(p.store.paintskills_detail_new_tab, "0");
+  assert.equal(btn.getAttribute("aria-pressed"), "false");
+  assert.equal(btn.classList.contains("is-on"), false);
+  assert.ok(!p.list.innerHTML.includes('target="_blank"'), "toggling OFF removes target=_blank from detail links");
+  p.doc.listeners.click.forEach((fn) => fn({ button: 0, target: onRow }));
+  assert.equal(p.win.location.href, "./sk-1/index.html", "toggling OFF navigates in current tab");
+});
+
+test("gallery language switcher: defaults to Chinese, switches live to English and back, and persists preference", async () => {
+  const entries = [
+    entry({ id: "sk-1", name: "SkillOne", domain: "design", category: "web", archetype: "tool_bridge", topology: "router", hasLiveCase: true, caseCount: 2, verdict: { tokenCost: "light", setup: "zero_dep" } }),
+  ];
+  const html = renderGalleryHome({
+    entries, title: "Atlas", themesCss: "", wire: null,
+    domains: [{ id: "design", label: "设计审美", labelEn: "Design & Aesthetics" }],
+  });
+  assert.ok(html.includes('id="ghLangToggle"') && html.includes('data-gh-lang'), "renders gallery language toggle");
+
+  const p = await runPage(html);
+  const langBtn = p.byId.ghLangToggle;
+  assert.ok(langBtn, "#ghLangToggle exists");
+  assert.equal(p.count.textContent, "显示 1 / 1 个技能", "starts in Chinese by default");
+  assert.ok(p.list.innerHTML.includes("工具流桥接") && p.list.innerHTML.includes("含 2 个实战"));
+
+  // Switch to English
+  p.click(langBtn);
+  assert.equal(p.store.paintskills_gallery_lang, "en");
+  assert.equal(p.doc.documentElement.getAttribute("lang"), "en");
+  assert.equal(p.count.textContent, "Showing 1 / 1 skills");
+  assert.ok(p.list.innerHTML.includes("Tool Bridge") && p.list.innerHTML.includes("2 Live Cases") && p.list.innerHTML.includes("Zero-Dep"), "renders English badges and chips");
+
+  // Switch back to Chinese
+  p.click(langBtn);
+  assert.equal(p.store.paintskills_gallery_lang, "zh");
+  assert.equal(p.doc.documentElement.getAttribute("lang"), "zh-CN");
+  assert.equal(p.count.textContent, "显示 1 / 1 个技能");
 });

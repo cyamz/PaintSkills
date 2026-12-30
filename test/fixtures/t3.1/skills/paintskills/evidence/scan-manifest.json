@@ -1,17 +1,17 @@
 {
   "schema_version": "1.1",
-  "scanned_at": "2026-12-29T14:31:36.185Z",
+  "scanned_at": "2026-12-30T16:19:13.030Z",
   "target_dir": "E:\\my\\PaintSkills\\skill",
   "skill_id": "paintskills",
-  "source_fingerprint": "sha256:c0658abd22b7",
+  "source_fingerprint": "sha256:db61fbd77f64",
   "recommended_profile": "standard",
   "frontmatter": {
     "name": "paintskills",
-    "description": ">- Turn any Agent Skill directory (SKILL.md + references/ + scripts/) into a plain-language, single-file offline interactive HTML guide and a static README SVG card. Opens with plain-language overview cards and a fact-backed five-dimension verdict, adapts to nine capability archetypes, renders themes / templates / sub-commands as a visual catalogue (standalone templates.html past 12 items), and splits optional live cases into clean deliverable, brief, and process sub-tabs. Use when the user asks to visualize, explain, diagram, or create a showcase page for an Agent Skill. Default mode is token-saving (no live-case execution); only run a live case when the user explicitly requests \"--with-case\" or \"附带实战表现\". Do NOT use for general codebase architecture diagrams (use archify), plain text summaries, or editing a skill's logic."
+    "description": ">- Turn any Agent Skill directory (SKILL.md + references/ + scripts/) into a plain-language, single-file offline interactive HTML guide and a static README SVG card. Opens with plain-language overview cards and a fact-backed five-dimension verdict, adapts to nine capability archetypes, supports single or multi-language output (defaults to Chinese-only; renders a language switcher when 2+ languages are chosen), renders themes / templates / sub-commands as a visual catalogue (standalone templates.html past 12 items), and splits optional live cases into clean deliverable, brief, and process sub-tabs. Use when the user asks to visualize, explain, diagram, or create a showcase page for an Agent Skill. Default mode is token-saving (no live-case execution); only run a live case when the user explicitly requests \"--with-case\" or \"附带实战表现\". Do NOT use for general codebase architecture diagrams (use archify), plain text summaries, or editing a skill's logic."
   },
   "token_budget": {
-    "entry": 5140,
-    "full": 27822
+    "entry": 5631,
+    "full": 29202
   },
   "files": [
     {
@@ -31,23 +31,23 @@
     {
       "path": "references/ir-extraction.md",
       "role": "reference",
-      "bytes": 16375,
-      "line_count": 238,
-      "tokens": 4054
+      "bytes": 16717,
+      "line_count": 242,
+      "tokens": 4138
     },
     {
       "path": "references/ir-fields.md",
       "role": "reference",
-      "bytes": 33443,
-      "line_count": 482,
-      "tokens": 8258
+      "bytes": 35077,
+      "line_count": 496,
+      "tokens": 8663
     },
     {
       "path": "references/live-case-guide.md",
       "role": "reference",
-      "bytes": 14250,
-      "line_count": 217,
-      "tokens": 3534
+      "bytes": 15861,
+      "line_count": 242,
+      "tokens": 3934
     },
     {
       "path": "references/presets-guide.md",
@@ -66,9 +66,9 @@
     {
       "path": "SKILL.md",
       "role": "entry",
-      "bytes": 20657,
-      "line_count": 329,
-      "tokens": 5140
+      "bytes": 22629,
+      "line_count": 354,
+      "tokens": 5631
     }
   ],
   "permissions": [
@@ -119,7 +119,7 @@
       ],
       "count": 1
     },
-    "redline_hits": 17,
+    "redline_hits": 18,
     "has_scripts": false,
     "script_count": 0,
     "has_browser_check": true,

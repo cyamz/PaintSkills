@@ -19,6 +19,14 @@ critique_report: "评审诊断",
 dialogue_trace: "访谈演进",
 terminal_trace: "工具执行",
 };
+var KIND_LABEL_EN = {
+before_after: "Before & After",
+artifact: "Deliverable",
+multi_variant: "Multi-Variant",
+critique_report: "Critique Report",
+dialogue_trace: "Dialogue Trace",
+terminal_trace: "Terminal Trace",
+};
 var VIEWPORTS = { desktop: 1280, tablet: 800, mobile: 390 };
 var VIEWPORT_H = { desktop: 640, tablet: 720, mobile: 720, auto: 640 };
 var SEVERITIES = ["P0", "P1", "P2", "P3"];
@@ -238,6 +246,9 @@ function mount(host, liveCase, ctx) {
 if (!host) return { show: function () { return false; } };
 var ir = (ctx && ctx.ir) || {};
 var lc = liveCase && typeof liveCase === "object" ? liveCase : {};
+var isEn = Boolean(ctx && typeof ctx.lang === "string" && /^en\b/i.test(ctx.lang.trim()));
+var caseLangInfo = (ctx && ctx.caseLangInfo) || null;
+var kindTable = isEn ? KIND_LABEL_EN : KIND_LABEL;
 var cases = normalizeCases(lc);
 var nav = [];
 var groups = {};
@@ -261,17 +272,32 @@ lb: null,
 shadowReg: [], replayTimers: [],
 heightId: "cs-" + Math.random().toString(36).slice(2, 8),
 };
+var langBannerHtml = "";
+if (caseLangInfo && (caseLangInfo.isFallback || (Array.isArray(caseLangInfo.availableLangs) && caseLangInfo.availableLangs.length >= 2 && caseLangInfo.activeCaseLang !== caseLangInfo.pageLang))) {
+var lblOf = function (code) { return (caseLangInfo.langLabels && caseLangInfo.langLabels[code]) || code; };
+var msg = isEn
+? "No live case is implemented for " + lblOf(caseLangInfo.pageLang) + "; showing the default live-case page (" + lblOf(caseLangInfo.activeCaseLang) + ")."
+: "当前实战未提供「" + lblOf(caseLangInfo.pageLang) + "」版本，已展示默认实战页面（" + lblOf(caseLangInfo.activeCaseLang) + "）。";
+var pillsHtml = Array.isArray(caseLangInfo.availableLangs) && caseLangInfo.availableLangs.length >= 2
+? '<div class="cs-lang-banner-pills">' + caseLangInfo.availableLangs.map(function (code) {
+var on = code === caseLangInfo.activeCaseLang;
+return '<button type="button" class="cs-lang-pill' + (on ? " is-on" : "") + '" data-cs-act="case-lang" data-cs-val="' + esc(code) + '" aria-pressed="' + on + '">' + esc(lblOf(code)) + "</button>";
+}).join("") + "</div>"
+: "";
+langBannerHtml = '<div class="cs-lang-banner" data-cs-lang-banner><span>' + esc(msg) + "</span>" + pillsHtml + "</div>";
+}
 host.innerHTML =
 '<div class="cs-root" data-cs-root>' +
 '<header class="cs-bar">' +
 '<div class="cs-bar-main">' +
 '<div class="cs-bar-text">' +
-'<h2 class="cs-title">' + esc((pageLevel ? text(lc.title) : "") || "实战表现") + '</h2>' +
+'<h2 class="cs-title">' + esc((pageLevel ? text(lc.title) : "") || (isEn ? "Live Cases" : "实战表现")) + '</h2>' +
 '</div>' +
 '<div class="cs-bar-actions">' +
 '<span class="cs-count" data-cs-count></span>' +
 '</div>' +
 '</div>' +
+langBannerHtml +
 '<div class="cs-bar-nav" data-cs-nav-row hidden>' +
 '<div class="cs-pills" data-cs-tags hidden></div>' +
 '<div class="cs-pills" data-cs-nav></div>' +
@@ -280,8 +306,8 @@ host.innerHTML =
 '<button class="cs-hero" data-cs-hero data-cs-act="hero" hidden></button>' +
 '<section class="cs-stage" data-cs-stage></section>' +
 '<p class="cs-foot" data-cs-foot></p>' +
-'<dialog class="cs-dialog is-drawer" data-cs-drawer aria-label="执行过程页"></dialog>' +
-'<dialog class="cs-dialog" data-cs-zoom aria-label="查看大图"></dialog>' +
+'<dialog class="cs-dialog is-drawer" data-cs-drawer aria-label="' + (isEn ? "Process Pages" : "执行过程页") + '"></dialog>' +
+'<dialog class="cs-dialog" data-cs-zoom aria-label="' + (isEn ? "Zoom Image" : "查看大图") + '"></dialog>' +
 '</div>';
 var root = host.querySelector("[data-cs-root]");
 var stage = root.querySelector("[data-cs-stage]");
@@ -385,7 +411,7 @@ var title = group
 : "同一个需求的 " + item.ids.length + " 个版本")
 : c.title;
 return '<header class="cs-stage-head">' +
-'<div class="cs-stage-title"><span class="cs-kind">' + esc(KIND_LABEL[c.kind] || "案例") + "</span><h3>" + esc(title) + "</h3>" +
+'<div class="cs-stage-title"><span class="cs-kind">' + esc(kindTable[c.kind] || (isEn ? "Case" : "案例")) + "</span><h3>" + esc(title) + "</h3>" +
 (preset ? '<span class="cs-tag is-preset">' + esc(preset) + "</span>" : "") + tags + "</div>" +
 "</header>";
 }
@@ -394,15 +420,15 @@ if (!showCtx && !showProc) return "";
 var mCount = list(c.metrics_table).filter(function (r) { return r && typeof r === "object"; }).length;
 var bCount = strList(c.basis).length;
 var pCount = processPartsOf(c).length;
-var tabs = [{ id: "result", label: "最终结果", badge: "" }];
+var tabs = [{ id: "result", label: isEn ? "Result" : "最终结果", badge: "" }];
 if (showCtx) {
-tabs.push({ id: "context", label: "案例与需求", badge: mCount ? mCount + " 指标" : "" });
+tabs.push({ id: "context", label: isEn ? "Brief & Context" : "案例与需求", badge: mCount ? (isEn ? mCount + " metrics" : mCount + " 指标") : "" });
 }
 if (showProc) {
-var pb = pCount ? "含过程页" : (bCount ? bCount + " 条依据" : "");
-tabs.push({ id: "process", label: "依据与过程", badge: pb });
+var pb = pCount ? (isEn ? "Process pages" : "含过程页") : (bCount ? (isEn ? bCount + " basis" : bCount + " 条依据") : "");
+tabs.push({ id: "process", label: isEn ? "Basis & Process" : "依据与过程", badge: pb });
 }
-return '<div class="cs-subtabs" role="tablist" aria-label="案例内容分区">' +
+return '<div class="cs-subtabs" role="tablist" aria-label="' + (isEn ? "Case sections" : "案例内容分区") + '">' +
 tabs.map(function (t) {
 var on = S.subtab === t.id;
 return '<button type="button" class="cs-subtab' + (on ? " is-on" : "") + '" role="tab" aria-selected="' + on +
@@ -1355,6 +1381,12 @@ case "turn-prev": { if (S.turn > 0) { S.turn--; paintDialogue(); } break; }
 case "turn-next": { if (S.turn < list(c.dialogue_turns).length - 1) { S.turn++; paintDialogue(); } break; }
 case "replay": playTerminal(root.querySelector("[data-cs-term]")); break;
 case "subtab": activateSubtab(val || "result"); break;
+case "case-lang": {
+if (caseLangInfo && typeof caseLangInfo.onSelectCaseLang === "function" && val) {
+caseLangInfo.onSelectCaseLang(val);
+}
+break;
+}
 case "inline-part": mountInlinePart(Number(val) || 0); break;
 case "process": openProcess(); break;
 case "part": mountPart(Number(val)); break;
@@ -1406,11 +1438,16 @@ fit: function (h) { S.fitH = Math.max(240, Math.min(6000, h)); applyAllDevices()
 wireWindow();
 var start = 0;
 var hid = hashCase();
+var defCid = caseLangInfo && text(caseLangInfo.defaultCaseId);
+var defIdx = defCid ? S.cases.map(function (c) { return c.id; }).indexOf(defCid) : -1;
 var heroIdx = S.cases.map(function (c) { return c.id; }).indexOf(text(lc.hero_preview && lc.hero_preview.case_id));
 if (hid) {
 var idx = S.cases.map(function (c) { return c.id; }).indexOf(hid);
 var ni = S.nav.map(function (it) { return it.ids.indexOf(idx) >= 0; }).indexOf(true);
 if (ni >= 0) start = ni;
+} else if (defIdx >= 0) {
+start = S.nav.map(function (it) { return it.ids.indexOf(defIdx) >= 0; }).indexOf(true);
+if (start < 0) start = 0;
 } else if (heroIdx >= 0) {
 start = S.nav.map(function (it) { return it.ids.indexOf(heroIdx) >= 0; }).indexOf(true);
 if (start < 0) start = 0;

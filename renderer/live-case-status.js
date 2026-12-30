@@ -39,9 +39,20 @@
     return false;
   }
 
-  function statusSentence(liveCase) {
+  function isEn(lang) {
+    return typeof lang === "string" && /^en\b/i.test(lang.trim());
+  }
+
+  function statusSentence(liveCase, lang) {
     if (!liveCase || typeof liveCase !== "object") {
-      return "本次为默认省 Token 编译，未挂载实战包；需要时可追加 --case 重新编译。";
+      return isEn(lang)
+        ? "Built in token-saving default mode with no live-case attached; pass --case to include a live run."
+        : "本次为默认省 Token 编译，未挂载实战包；需要时可追加 --case 重新编译。";
+    }
+    if (isEn(lang)) {
+      return hasComparison(liveCase)
+        ? "Live-case sidecar attached (--case), displaying full before/after comparison with Shadow DOM isolation."
+        : "Live-case sidecar attached (--case), displaying real deliverable output with Shadow DOM isolation.";
     }
     return hasComparison(liveCase)
       ? "本次编译已显式挂载 live-case.json，展示完整前后对比与 Shadow DOM 隔离渲染。"
@@ -57,7 +68,8 @@
 
   // The first-screen card's main button: only a case with real comparison
   // material may promise 对比 on it.
-  function caseButtonLabel(c) {
+  function caseButtonLabel(c, lang) {
+    if (isEn(lang)) return caseHasComparison(c) ? "View Live Case & Comparison →" : "View Live Case →";
     return caseHasComparison(c) ? "查看完整实战与对比 →" : "查看完整实战 →";
   }
 

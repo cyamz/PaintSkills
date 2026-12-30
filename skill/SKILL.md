@@ -4,12 +4,14 @@ description: >-
   Turn any Agent Skill directory (SKILL.md + references/ + scripts/) into a
   plain-language, single-file offline interactive HTML guide and a static README
   SVG card. Opens with plain-language overview cards and a fact-backed
-  five-dimension verdict, adapts to nine capability archetypes, renders themes /
-  templates / sub-commands as a visual catalogue (standalone templates.html past
-  12 items), and splits optional live cases into clean deliverable, brief, and
-  process sub-tabs. Use when the user asks to visualize, explain, diagram, or
-  create a showcase page for an Agent Skill. Default mode is token-saving (no
-  live-case execution); only run a live case when the user explicitly requests
+  five-dimension verdict, adapts to nine capability archetypes, supports single
+  or multi-language output (defaults to Chinese-only; renders a language
+  switcher when 2+ languages are chosen), renders themes / templates /
+  sub-commands as a visual catalogue (standalone templates.html past 12 items),
+  and splits optional live cases into clean deliverable, brief, and process
+  sub-tabs. Use when the user asks to visualize, explain, diagram, or create a
+  showcase page for an Agent Skill. Default mode is token-saving (no live-case
+  execution); only run a live case when the user explicitly requests
   "--with-case" or "附带实战表现". Do NOT use for general codebase architecture
   diagrams (use archify), plain text summaries, or editing a skill's logic.
 ---
@@ -42,20 +44,26 @@ verified?".
 4. **Token-Saving Default.** Do NOT execute a live case by default. Only load
    `references/live-case-guide.md` and generate `live-case.json` when the user
    explicitly asks for `--with-case` / "实战表现" / "跑一个实际案例".
-5. **Plain Language First (`zh-CN` output).** PaintSkills' renderer UI and G1
-   checks target **Chinese (`zh-CN`) guides** for non-experts. Keep `meta.name`
-   as the Skill's original canonical name (e.g. `brand-guidelines`), and put the
-   plain-Chinese summary in `tagline` and `overview.lead`. Use everyday words
+5. **Plain Language & Language Selection (`zh-CN` default, optional multi-language).**
+   When the user does not specify output languages, generate **Chinese (`zh-CN`)
+   only** and omit `i18n` (no language switcher is shown). When the user selects
+   one or more languages, configure top-level `i18n` (`languages[]`, optional
+   `default`, `labels`, and `locales` overlays for every non-default language
+   when `languages.length >= 2`); the renderer automatically adds a header
+   language switcher when 2 or more languages are declared. Keep `meta.name` as
+   the Skill's original canonical name (e.g. `brand-guidelines`), and put the
+   plain-language summary in `tagline` and `overview.lead`. Use everyday words
    and concrete examples instead of internal codenames. Every unavoidable
    Skill-specific technical term MUST have a `glossary` entry with a plain
    explanation; do NOT repeat built-in general terms from
    `renderer/builtin-glossary.json` (which already covers `Skill`/`Token`
    variants and the six standard permission tags `read_fs`, `write_fs`,
-   `exec_script`, `exec_browser`, `network`, `optional_mcp`). Reader-facing text
-   (`overview`, `catalog`, node labels, step text, `verdict`, `presets`)
-   contains NO untranslated English sentence (4+ English words in a row fail
-   G1); original English wording belongs only in `overview.quotes`. Script or
-   file names stay in `code` / `short_title` / `source_ref`, never in a summary.
+   `exec_script`, `exec_browser`, `network`, `optional_mcp`). Inside Chinese
+   (`zh`) default text or any `zh` locale overlay, reader-facing fields
+   (`overview`, `catalog`, node labels, step text, `verdict`, `presets`) contain
+   NO untranslated English sentence (4+ English words in a row fail G1);
+   original English wording belongs only in `overview.quotes`. Script or file
+   names stay in `code` / `short_title` / `source_ref`, never in a summary.
 6. **Columns, Not Sequence.** In `flow.nodes`, `order` is the canvas COLUMN and
    `lane` is the ROW inside that column. Nodes with distinct `order` values are
    drawn side by side; more than 5 columns overflow the canvas and the first and
@@ -181,7 +189,12 @@ fields — e.g. step titles are `action`, each scenario's `output` matches its
   `meta.category`, up to 3 `meta.secondary_archetypes`; copy
   `meta.token_budget`, `meta.permissions`, and `audit.files` verbatim from
   `scan-manifest.json`.
-- **Verdict & Overview:** write factual `verdict` (Rule 11) and plain-Chinese
+- **Languages (`i18n`, optional):** omit `i18n` when the user does not specify
+  languages (defaults to Chinese-only with no switcher). When the user requests
+  one non-Chinese language or multiple languages (e.g. `["zh", "en"]`), write
+  top-level `i18n` (`languages[]`, `default`, optional `labels`, and `locales`
+  translations for every non-default language).
+- **Verdict & Overview:** write factual `verdict` (Rule 11) and plain-language
   `overview.lead` (Rule 5).
 - **Flow:** choose one `topology` (`pipeline` | `router` | `filter` | `loop`)
   and default `mascot` (`cat` default; also supports `fox` | `owl` | `bot` |
@@ -268,7 +281,13 @@ live case (or `import-design` attached one per `references/import-design.md`):
    that includes "按技能主路径（默认）". Skip the question only when the user
    already named the task. Record the pick in `live-case.json` →
    `direction_choice` (the chosen direction, or `"default"`).
-3. **Decide how many cases.** Default is ONE full case. When the Skill offers
+3. **Match live-case languages to the guide (G6 constraint).** Live cases may
+   implement any non-empty subset of the guide's declared `i18n.languages` (one
+   or more of them) and MUST NOT introduce any language absent from the guide.
+   If the live case does NOT implement the guide's default language, you MUST
+   explicitly set `live-case.json` → `i18n.default` and `i18n.default_case_id`
+   to designate the fallback default live-case page shown in Tab 4.
+4. **Decide how many cases.** Default is ONE full case. When the Skill offers
    several styles/templates, keep that single preparation pass and add variants
    of the same brief (`live-case.json` → `cases[]`, kind `multi_variant`) only
    if they exercise different presets; otherwise just list the unpicked
@@ -276,14 +295,14 @@ live case (or `import-design` attached one per `references/import-design.md`):
    different directions unless the user asks. Inline mode allows at most 3
    cases; `assets_mode: "external"` lifts the cap. Cost rule: see "How many
    cases" in the guide.
-4. Pick the stage from the archetype card (`cases[].kind`), execute the real
+5. Pick the stage from the archetype card (`cases[].kind`), execute the real
    end-to-end task following the target Skill's instructions, and package it as
    the three-piece set: clean `artifact` (where the stage has one), optional
    `baseline`, separate `process_parts[]` (Rule 13). Point
    `hero_preview.case_id` at the case that shows the effect best.
-5. Update `disclosure.live_case_status` to `"optional_attached"` and re-run
+6. Update `disclosure.live_case_status` to `"optional_attached"` and re-run
    `paintskills validate` with `--case ./.paintskills/live-case.json`.
-6. A case that carries pictures, film, slides or downloads is built in
+7. A case that carries pictures, film, slides or downloads is built in
    `assets_mode: "external"` — `inline` embeds media path strings as written
    and copies nothing, so a relative path would break. In `inline` mode keep
    each case page under 400 KB (strip base64 images and fonts); the validator

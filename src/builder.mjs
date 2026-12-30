@@ -249,6 +249,15 @@ externalCase.hero_preview.thumb = planAsset(plan, externalCase.hero_preview.thum
 baseDir, required: false, warningHint: "hero_preview.thumb", warnings,
 });
 }
+if (externalCase?.i18n?.locales && typeof externalCase.i18n.locales === "object") {
+for (const [lcLang, lcLoc] of Object.entries(externalCase.i18n.locales)) {
+if (lcLoc?.hero_preview && typeof lcLoc.hero_preview.thumb === "string") {
+lcLoc.hero_preview.thumb = planAsset(plan, lcLoc.hero_preview.thumb, {
+baseDir, required: false, warningHint: `i18n.locales.${lcLang}.hero_preview.thumb`, warnings,
+});
+}
+}
+}
 const presetItems = Array.isArray(ir?.presets?.items) ? ir.presets.items : [];
 for (const [i, item] of presetItems.entries()) {
 if (item && typeof item.thumb === "string" && item.thumb.trim()) {
@@ -311,10 +320,18 @@ written.sort();
 }
 return { payloadLiveCase: externalCase, assets: written, warnings };
 }
-const compactBundle = (s) => s.replace(/^[ \t]+/gm, "").replace(/\n{2,}/g, "\n");
-const compactCss = (s) => compactBundle(s.replace(/\/\*[\s\S]*?\*\//g, ""));
+const compactBundle = (s) => s.replace(/\r\n/g, "\n").replace(/^[ \t]+|[ \t]+$/gm, "").replace(/\n{2,}/g, "\n");
+const compactCss = (s) => compactBundle(s.replace(/\/\*[\s\S]*?\*\//g, ""))
+  .replace(/;\s+(?!\})/g, ";")
+  .replace(/,\s+/g, ",")
+  .replace(/\{\n/g, "{")
+  .replace(/\n\}/g, "}")
+  .replace(/\}\n/g, "}")
+  .replace(/\{[ \t]+(?!display: none !important)/g, "{")
+  .replace(/;[ \t]+\}/g, (m, off, str) => (str.slice(Math.max(0, off - 12), off).includes("!important") ? m : "}"))
+  .replace(/([a-z0-9-]+):[ \t]+(?!none !important)/g, "$1:");
 const compactJs = (s) => compactBundle(s).replace(/^\/\/[^\n]*$/gm, "").replace(/\n{2,}/g, "\n");
-async function loadRendererBundle(rendererDir) {
+async function loadRendererBundle(rendererDir, { includeEn = true } = {}) {
 const [themesCss, sandboxJs, animatorJs, appJs, builtinGlossaryJson] = await Promise.all([
 readFile(resolve(rendererDir, "themes.css"), "utf-8"),
 readFile(resolve(rendererDir, "sandbox.js"), "utf-8"),
@@ -324,6 +341,12 @@ readFile(resolve(rendererDir, "builtin-glossary.json"), "utf-8"),
 ]);
 const builtinGlossary = JSON.parse(builtinGlossaryJson).terms;
 const moduleScripts = [];
+if (includeEn) {
+try {
+moduleScripts.push(await readFile(resolve(rendererDir, "i18n-en.js"), "utf-8"));
+} catch {
+}
+}
 for (const name of MODULES) {
 try {
 moduleScripts.push(await readFile(resolve(rendererDir, `${name}.js`), "utf-8"));
@@ -386,8 +409,9 @@ const liveCase = casePath ? JSON.parse(await readFile(casePath, "utf-8")) : null
 const traceReplay = tracePath ? parseTraceToReplay(await readFile(resolve(tracePath), "utf-8"), ir) : null;
 const layout = computeLayout(ir.flow);
 const theme = themeOverride || ir.theme_default || "paper";
-const shellHtml = await readFile(resolve(rendererDir, "shell.html"), "utf-8");
-const bundle = sharedRuntime ? null : await loadRendererBundle(rendererDir);
+const shellHtml = compactBundle((await readFile(resolve(rendererDir, "shell.html"), "utf-8")).replace(/<!--[\s\S]*?-->/g, "")).replace(/>\n</g, "><");
+const needsEn = Boolean(ir.i18n && Array.isArray(ir.i18n.languages) && ir.i18n.languages.some((l) => typeof l === "string" && !l.trim().toLowerCase().startsWith("zh")));
+const bundle = sharedRuntime ? null : await loadRendererBundle(rendererDir, { includeEn: needsEn });
 const resolvedOut = outPath || resolve(process.cwd(), "dist", `${ir.meta?.id || "skill"}.html`);
 const outDir = dirname(resolvedOut);
 const effectiveAssetsMode =
@@ -441,7 +465,12 @@ homeHref,
 },
 };
 const displayName = ir.meta?.name || ir.meta?.slug || "Skill Guide";
-const title = `${displayName} · PaintSkills 交互式说明书`;
+const defaultLangRaw = typeof ir.i18n?.default === "string" && ir.i18n.default.trim()
+? ir.i18n.default.trim()
+: (Array.isArray(ir.i18n?.languages) && typeof ir.i18n.languages[0] === "string" && ir.i18n.languages[0].trim() ? ir.i18n.languages[0].trim() : "zh");
+const htmlLang = defaultLangRaw.toLowerCase() === "zh" ? "zh-CN" : defaultLangRaw;
+const isEnDefault = defaultLangRaw.toLowerCase() === "en" || defaultLangRaw.toLowerCase().startsWith("en-");
+const title = isEnDefault ? `${displayName} · PaintSkills Interactive Guide` : `${displayName} · PaintSkills 交互式说明书`;
 const pageSeg = pageDir ? encodeURIComponent(pageDir) + "/" : "";
 const canonicalUrl = seoBase ? `${seoBase}${pageSeg}${encodeURIComponent(basename(resolvedOut))}` : "";
 const rawThumb = typeof payloadLiveCase?.hero_preview?.thumb === "string" ? payloadLiveCase.hero_preview.thumb.trim() : "";
@@ -450,9 +479,10 @@ const ogImage = seoBase
 ? `${seoBase}${pageSeg}${rawThumb.replace(/^\.\//, "")}`
 : (cardPath ? `${seoBase}${pageSeg}${encodeURIComponent(basename(cardPath))}` : ""))
 : "";
-const seoDesc = ir.overview?.lead || ir.meta?.summary || ir.meta?.tagline || `${displayName} 交互式 Agent Skill 说明书`;
+const seoDesc = ir.overview?.lead || ir.meta?.summary || ir.meta?.tagline || (isEnDefault ? `${displayName} interactive Agent Skill guide` : `${displayName} 交互式 Agent Skill 说明书`);
 const seoTags = buildSeoHeadTags({ title, description: seoDesc, canonicalUrl, ogImage });
 let finalHtml = shellHtml
+.replace('<html lang="zh-CN"', `<html lang="${escapeHtml(htmlLang)}"`)
 .replace("{{THEME}}", escapeHtml(theme))
 .replace("{{HOME_HREF}}", escapeHtml(homeHref))
 .replace("<title>{{TITLE}}</title>", () => `<title>${escapeHtml(title)}</title>${seoTags ? `\n  ${seoTags}` : ""}`);

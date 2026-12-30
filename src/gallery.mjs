@@ -162,6 +162,7 @@ const galleryUpdatedAt = (typeof options.galleryUpdatedAt === "string" && option
 const showFeatured = options.showFeatured === true;
 const sortByStars = options.sortByStars === true;
 const useSharedRuntime = options.sharedRuntime === true;
+const detailNewTab = options.detailNewTab === true;
 const defaultView = typeof options.defaultView === "string" && ["workbench", "list", "cards", "table"].includes(options.defaultView) ? options.defaultView : "list";
 const scenarios = Array.isArray(options.scenarios) ? options.scenarios : [];
 const spotlight = options.spotlight && typeof options.spotlight === "object" ? options.spotlight : null;
@@ -181,6 +182,7 @@ galleryUpdatedAt: _optGalleryUpdatedAt,
 showFeatured: _optShowFeatured,
 sortByStars: _optSortByStars,
 sharedRuntime: _optSharedRuntime,
+detailNewTab: _optDetailNewTab,
 defaultView: _optDefaultView,
 scenarios: _optScenarios,
 spotlight: _optSpotlight,
@@ -386,7 +388,7 @@ await writeFile(join(absOut, "workbench-details.json"), JSON.stringify(wbDetails
 externalDetailsHref = "./workbench-details.json";
 }
 const [themesCss, wire] = await Promise.all([readThemesCss(rendererDir), loadWireframes(rendererDir)]);
-const html = renderGalleryHome({ entries, title: siteTitle, themesCss, wire, presetsById, domains, categoryGroups, showFeatured, defaultView, scenarios, spotlight, galleryUpdatedAt, externalDetailsHref, siteUrl });
+const html = renderGalleryHome({ entries, title: siteTitle, themesCss, wire, presetsById, domains, categoryGroups, showFeatured, defaultView, scenarios, spotlight, galleryUpdatedAt, externalDetailsHref, siteUrl, detailNewTab });
 const indexPath = join(absOut, "index.html");
 await writeFile(indexPath, html, "utf-8");
 await writeFile(join(absOut, "gallery-index.json"), JSON.stringify(entries, null, 2), "utf-8");

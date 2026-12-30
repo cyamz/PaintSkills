@@ -48,12 +48,13 @@ const sorted = (a) => [...a].sort();
 // Objects the validator deliberately does not check for unknown fields; their allowed keys are
 // pinned here instead, so the reference is complete for them too.
 const PINNED_FIELDS = {
-  "Top level": ["schema_version", "theme_default", "meta", "verdict", "overview", "flow", "catalog", "glossary", "env_toggles", "presets", "disclosure", "audit", "related", "forks", "variants", "doc", "design_guide"],
+  "Top level": ["schema_version", "theme_default", "meta", "verdict", "overview", "flow", "catalog", "glossary", "env_toggles", "presets", "disclosure", "audit", "related", "forks", "variants", "i18n", "doc", "design_guide"],
   meta: ["id", "name", "archetype", "secondary_archetypes", "domain", "category", "nested_under", "profile", "stars", "source_fingerprint", "token_budget", "permissions", "tagline", "slug", "install", "url", "gh", "tags", "skill_file", "design_id", "summary", "owner", "group", "tier", "installs", "installs_text", "labels", "source", "snapshot_date", "repo_url"],
   flow: ["topology", "mascot", "nodes", "edges", "scenarios"],
   audit: ["files"],
   "audit.files[]": ["path", "role", "bytes", "tokens", "line_count"],
   related: ["id", "name", "note", "href"],
+  i18n: ["languages", "default", "labels", "locales"],
 };
 
 // Compares every `| Field | … |` table with the keys allowed for that object. Returns the
@@ -266,6 +267,10 @@ const CONDITION_SETUP = {
   "env_toggles[]|id": (ir) => { ir.env_toggles = [{ id: "browser", label: "浏览器", default: false, hint: "提示" }]; return ir.env_toggles[0]; },
   "env_toggles[]|label": (ir) => { ir.env_toggles = [{ id: "browser", label: "浏览器", default: false, hint: "提示" }]; return ir.env_toggles[0]; },
   "related|id": (ir) => { ir.related = ["ui-taste", { id: "brand-discovery", name: "品牌洞察" }]; return ir.related[1]; },
+  "i18n|languages": (ir) => { ir.i18n = { default: "zh", languages: ["zh", "en"], labels: { zh: "中文", en: "English" }, locales: { en: { meta: { tagline: "English guide" } } } }; return ir.i18n; },
+  "i18n|locales": (ir) => { ir.i18n = { default: "zh", languages: ["zh", "en"], labels: { zh: "中文", en: "English" }, locales: { en: { meta: { tagline: "English guide" } } } }; return ir.i18n; },
+  "i18n|default": (ir) => { ir.i18n = { default: "zh", languages: ["zh", "en"], labels: { zh: "中文", en: "English" }, locales: { en: { meta: { tagline: "English guide" } } } }; return ir.i18n; },
+  "i18n|labels": (ir) => { ir.i18n = { default: "zh", languages: ["zh", "en"], labels: { zh: "中文", en: "English" }, locales: { en: { meta: { tagline: "English guide" } } } }; return ir.i18n; },
 };
 // Cells that say neither yes / no / redlines. They may not promise validator behaviour (that is
 // what the words are for), so each one is listed here on purpose; a new one has to be added.

@@ -11,6 +11,12 @@ const EXTRA_JARGON = ["IR", "manifest"];
 const NON_PROSE_KEYS = new Set(["code", "id", "ref", "file", "source", "lines", "href", "url", "snippet", "example"]);
 const NOT_READER_SUMMARY_KEYS = new Set([...NON_PROSE_KEYS, "quotes", "short_title", "group_id", "source_ref", "diff"]);
 const ENGLISH_RUN = /[A-Za-z][A-Za-z'’-]*(?:[ \t]+[A-Za-z][A-Za-z'’-]*){3,}/;
+const LANG_CODE_RE = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/i;
+const normLang = (v) => (typeof v === "string" ? v.trim().toLowerCase() : "");
+const isZhLang = (v) => {
+const l = normLang(v);
+return !l || l === "zh" || l.startsWith("zh-");
+};
 const FILE_TOKEN = /(?<![\w/.-])[\w.-]+\.(?:mjs|cjs|js|ts|tsx|css|md|json|txt|sh|py|html?)(?![\w-])/gi;
 const NOT_A_FILE = new Set(["node.js"]);
 function collectProse(value, out = []) {
@@ -155,6 +161,92 @@ fail("G1", "$.schema_version", `Expected "1.0", "1.1", or "1.2", got ${JSON.stri
 }
 if (ir.meta?.profile !== undefined && ir.meta?.profile !== null && !ENUMS.profile.has(ir.meta.profile)) {
 fail("G1", "$.meta.profile", `Invalid meta.profile "${ir.meta.profile}" (expected one of: ${[...ENUMS.profile].join("/")})`);
+}
+let pageLangs = ["zh"];
+let pageDefault = "zh";
+if (ir.i18n !== undefined && ir.i18n !== null) {
+if (typeof ir.i18n !== "object" || Array.isArray(ir.i18n)) {
+fail("G1", "$.i18n", "i18n must be an object { languages[], default?, labels?, locales? }.");
+} else {
+const allowedI18nKeys = new Set(["default", "languages", "labels", "locales"]);
+for (const k of Object.keys(ir.i18n)) {
+if (!allowedI18nKeys.has(k)) warn("G1", `$.i18n.${k}`, `Unknown field "${k}" in i18n (expected default / languages / labels / locales).`);
+}
+if (!Array.isArray(ir.i18n.languages) || !ir.i18n.languages.length) {
+fail("G1", "$.i18n.languages", "i18n.languages must be a non-empty array of language codes (e.g. [\"zh\"] or [\"zh\", \"en\"]).");
+} else {
+const seenLangs = new Set();
+const parsedLangs = [];
+ir.i18n.languages.forEach((raw, idx) => {
+const code = normLang(raw);
+if (!code || !LANG_CODE_RE.test(code)) {
+fail("G1", `$.i18n.languages[${idx}]`, `Invalid language code ${JSON.stringify(raw)} (expected BCP-47 code such as "zh", "en", "ja").`);
+} else if (seenLangs.has(code)) {
+fail("G1", `$.i18n.languages[${idx}]`, `Duplicate language code "${code}" in i18n.languages.`);
+} else {
+seenLangs.add(code);
+parsedLangs.push(code);
+}
+});
+if (parsedLangs.length) {
+pageLangs = parsedLangs;
+pageDefault = parsedLangs[0];
+}
+}
+if (ir.i18n.default !== undefined && ir.i18n.default !== null) {
+const def = normLang(ir.i18n.default);
+if (!def || !LANG_CODE_RE.test(def)) {
+fail("G1", "$.i18n.default", `Invalid default language ${JSON.stringify(ir.i18n.default)}.`);
+} else if (!pageLangs.includes(def)) {
+fail("G1", "$.i18n.default", `Default language "${def}" must be listed in i18n.languages [${pageLangs.join(", ")}].`);
+} else {
+pageDefault = def;
+}
+}
+if (ir.i18n.labels !== undefined && ir.i18n.labels !== null) {
+if (typeof ir.i18n.labels !== "object" || Array.isArray(ir.i18n.labels)) {
+fail("G1", "$.i18n.labels", "i18n.labels must be an object mapping language code to display label.");
+} else {
+for (const [k, v] of Object.entries(ir.i18n.labels)) {
+const code = normLang(k);
+if (!pageLangs.includes(code)) fail("G1", `$.i18n.labels.${k}`, `Label language "${k}" is not listed in i18n.languages [${pageLangs.join(", ")}].`);
+if (typeof v !== "string" || !v.trim()) fail("G1", `$.i18n.labels.${k}`, `Label for "${k}" must be a non-empty string.`);
+}
+}
+}
+const locales = ir.i18n.locales;
+const nonDefaultLangs = pageLangs.filter((l) => l !== pageDefault);
+if (locales !== undefined && locales !== null) {
+if (typeof locales !== "object" || Array.isArray(locales)) {
+fail("G1", "$.i18n.locales", "i18n.locales must be an object keyed by language code.");
+} else {
+const normalizedLocaleKeys = new Map();
+for (const [k, v] of Object.entries(locales)) {
+const code = normLang(k);
+if (!pageLangs.includes(code)) {
+fail("G1", `$.i18n.locales.${k}`, `Locale "${k}" is not declared in i18n.languages [${pageLangs.join(", ")}].`);
+} else if (!v || typeof v !== "object" || Array.isArray(v) || !Object.keys(v).length) {
+fail("G1", `$.i18n.locales.${k}`, `Locale "${k}" must be a non-empty object of translated fields.`);
+} else {
+normalizedLocaleKeys.set(code, v);
+if (isZhLang(code)) {
+for (const { path: lp, text: lt } of collectReaderProse(v, `$.i18n.locales.${k}`, [])) {
+const run = String(lt).match(ENGLISH_RUN);
+if (run) fail("G1", lp, `Untranslated English sentence "${run[0].slice(0, 60)}" inside Chinese locale "${k}".`);
+}
+}
+}
+}
+for (const need of nonDefaultLangs) {
+if (!normalizedLocaleKeys.has(need)) {
+fail("G1", "$.i18n.locales", `Multi-language guide declares "${need}" in i18n.languages but provides no i18n.locales.${need} overlay.`);
+}
+}
+}
+} else if (nonDefaultLangs.length) {
+fail("G1", "$.i18n.locales", `Multi-language guide declares [${pageLangs.join(", ")}] so i18n.locales must provide translations for: ${nonDefaultLangs.join(", ")}.`);
+}
+}
 }
 const isNonEmptyStr = (v) => typeof v === "string" && v.trim().length > 0;
 const got = (v) => {
@@ -655,10 +747,13 @@ const explainedTerms = new Set([
 ...glossary.map((g) => String(g.term || "").toLowerCase()),
 ...BUILTIN_GLOSSARY.flatMap((g) => [String(g.term || "").toLowerCase(), ...(Array.isArray(g.aliases) ? g.aliases.map((a) => String(a || "").toLowerCase()) : [])]).filter(Boolean),
 ]);
+const enforceZhProse = isZhLang(pageDefault);
 for (const { path, text } of readerProse) {
+if (enforceZhProse) {
 const run = String(text).match(ENGLISH_RUN);
 if (run) {
 fail("G1", path, `Untranslated English sentence "${run[0].slice(0, 60)}": rewrite it in the reader's language (original wording belongs in overview.quotes).`);
+}
 }
 const fileHit = (String(text).match(FILE_TOKEN) || []).find((t) => !explainedTerms.has(t.toLowerCase()) && !NOT_A_FILE.has(t.toLowerCase()));
 if (fileHit) {
@@ -1413,6 +1508,119 @@ if (/^(```|~~~)/.test(text)) { inCode = !inCode; continue; }
     }
 
     const seenCaseIds = new Set();
+    const caseIdToLang = new Map();
+    const declaredLcLangs = [];
+    let lcI18nValid = true;
+    const lcI18n = liveCase.i18n;
+    if (lcI18n !== undefined && lcI18n !== null) {
+      if (typeof lcI18n !== "object" || Array.isArray(lcI18n)) {
+        fail("G6", "liveCase.i18n", "liveCase.i18n must be an object { languages[], default?, default_case_id?, locales? }.");
+        lcI18nValid = false;
+      } else {
+        if (!Array.isArray(lcI18n.languages) || !lcI18n.languages.length) {
+          fail("G6", "liveCase.i18n.languages", "liveCase.i18n.languages must be a non-empty array of language codes chosen from the guide's languages.");
+          lcI18nValid = false;
+        } else {
+          const seenLc = new Set();
+          lcI18n.languages.forEach((raw, lIdx) => {
+            const code = normLang(raw);
+            if (!code || !LANG_CODE_RE.test(code)) {
+              fail("G6", `liveCase.i18n.languages[${lIdx}]`, `Invalid live-case language code ${JSON.stringify(raw)}.`);
+            } else if (seenLc.has(code)) {
+              fail("G6", `liveCase.i18n.languages[${lIdx}]`, `Duplicate language code "${code}" in liveCase.i18n.languages.`);
+            } else if (!pageLangs.includes(code)) {
+              fail("G6", `liveCase.i18n.languages[${lIdx}]`, `Live case language "${code}" is not allowed: the guide only declares [${pageLangs.join(", ")}]. Live case languages must be a subset of the guide's languages.`);
+            } else {
+              seenLc.add(code);
+              declaredLcLangs.push(code);
+            }
+          });
+        }
+      }
+    }
+    const taggedCaseLangs = [];
+    realCases.forEach((real, idx) => {
+      if (real && typeof real === "object" && real.lang !== undefined && real.lang !== null) {
+        const atLang = liveCase.cases?.length ? `liveCase.cases[${idx}].lang` : "liveCase.real.lang";
+        const code = normLang(real.lang);
+        if (!code || !LANG_CODE_RE.test(code)) {
+          fail("G6", atLang, `Invalid case language code ${JSON.stringify(real.lang)}.`);
+        } else if (!pageLangs.includes(code)) {
+          fail("G6", atLang, `Case language "${code}" is not allowed: the guide only declares [${pageLangs.join(", ")}].`);
+        } else if (declaredLcLangs.length && !declaredLcLangs.includes(code)) {
+          fail("G6", atLang, `Case language "${code}" is not listed in liveCase.i18n.languages [${declaredLcLangs.join(", ")}].`);
+        } else {
+          if (!taggedCaseLangs.includes(code)) taggedCaseLangs.push(code);
+          if (typeof real.id === "string" && real.id.trim()) caseIdToLang.set(real.id.trim(), code);
+        }
+      } else if (real && typeof real === "object" && typeof real.id === "string" && real.id.trim()) {
+        caseIdToLang.set(real.id.trim(), null);
+      }
+    });
+    const effectiveLcLangs = declaredLcLangs.length
+      ? declaredLcLangs
+      : (taggedCaseLangs.length ? taggedCaseLangs : [pageDefault]);
+    let lcDefaultLang = effectiveLcLangs.includes(pageDefault) ? pageDefault : "";
+    if (lcI18n && lcI18nValid && typeof lcI18n === "object") {
+      if (lcI18n.default !== undefined && lcI18n.default !== null) {
+        const def = normLang(lcI18n.default);
+        if (!def || !LANG_CODE_RE.test(def)) {
+          fail("G6", "liveCase.i18n.default", `Invalid liveCase.i18n.default ${JSON.stringify(lcI18n.default)}.`);
+        } else if (effectiveLcLangs.length && !effectiveLcLangs.includes(def)) {
+          fail("G6", "liveCase.i18n.default", `liveCase.i18n.default "${def}" must be one of liveCase.i18n.languages [${effectiveLcLangs.join(", ")}].`);
+        } else {
+          lcDefaultLang = def;
+        }
+      }
+      if (lcI18n.locales !== undefined && lcI18n.locales !== null) {
+        if (typeof lcI18n.locales !== "object" || Array.isArray(lcI18n.locales)) {
+          fail("G6", "liveCase.i18n.locales", "liveCase.i18n.locales must be an object keyed by language code.");
+        } else {
+          for (const [k, v] of Object.entries(lcI18n.locales)) {
+            const code = normLang(k);
+            if (!pageLangs.includes(code)) {
+              fail("G6", `liveCase.i18n.locales.${k}`, `Live-case locale "${k}" is not in the guide's languages [${pageLangs.join(", ")}].`);
+            } else if (!effectiveLcLangs.includes(code)) {
+              fail("G6", `liveCase.i18n.locales.${k}`, `Live-case locale "${k}" is not in liveCase.i18n.languages [${effectiveLcLangs.join(", ")}].`);
+            } else if (!v || typeof v !== "object" || Array.isArray(v)) {
+              fail("G6", `liveCase.i18n.locales.${k}`, `Live-case locale "${k}" must be an object.`);
+            }
+          }
+        }
+      }
+    }
+    const allCaseIds = new Set(realCases.map((c) => (c && typeof c.id === "string" ? c.id.trim() : "")).filter(Boolean));
+    const hasExplicitDefaultCaseId = Boolean(lcI18n && typeof lcI18n === "object" && typeof lcI18n.default_case_id === "string" && lcI18n.default_case_id.trim());
+    if (lcI18n && lcI18nValid && lcI18n.default_case_id !== undefined && lcI18n.default_case_id !== null) {
+      if (!hasExplicitDefaultCaseId) {
+        fail("G6", "liveCase.i18n.default_case_id", "liveCase.i18n.default_case_id must be a non-empty case id string.");
+      } else {
+        const dcid = lcI18n.default_case_id.trim();
+        if (allCaseIds.size && !allCaseIds.has(dcid)) {
+          fail("G6", "liveCase.i18n.default_case_id", `default_case_id "${dcid}" does not match any case id in liveCase.cases[].`);
+        } else if (lcDefaultLang && caseIdToLang.get(dcid) && caseIdToLang.get(dcid) !== lcDefaultLang) {
+          fail("G6", "liveCase.i18n.default_case_id", `default_case_id "${dcid}" has lang "${caseIdToLang.get(dcid)}" which does not match liveCase.i18n.default "${lcDefaultLang}".`);
+        }
+      }
+    }
+    if (lcI18nValid && effectiveLcLangs.length && !effectiveLcLangs.includes(pageDefault)) {
+      if (!lcI18n || typeof lcI18n.default !== "string" || !lcI18n.default.trim()) {
+        fail("G6", "liveCase.i18n.default", `Live case does not implement the guide's default language "${pageDefault}" (implemented: [${effectiveLcLangs.join(", ")}]); you must explicitly choose liveCase.i18n.default.`);
+      }
+      if (allCaseIds.size && !hasExplicitDefaultCaseId) {
+        fail("G6", "liveCase.i18n.default_case_id", `Live case does not implement the guide's default language "${pageDefault}"; you must explicitly choose liveCase.i18n.default_case_id to designate the default live-case page.`);
+      }
+    }
+    if (lcI18nValid && effectiveLcLangs.length >= 2) {
+      const localeKeys = new Set(Object.keys((lcI18n && typeof lcI18n.locales === "object" && lcI18n.locales) || {}).map(normLang));
+      const hasUntaggedCases = realCases.some((c) => c && typeof c === "object" && !normLang(c.lang));
+      for (const l of effectiveLcLangs) {
+        const covered = taggedCaseLangs.includes(l) || localeKeys.has(l) || (l === (lcDefaultLang || effectiveLcLangs[0]) && hasUntaggedCases);
+        if (!covered) {
+          fail("G6", "liveCase.i18n.languages", `Live case declares language "${l}" but provides neither cases with lang="${l}" nor liveCase.i18n.locales.${l}.`);
+        }
+      }
+    }
     realCases.forEach((real, idx) => {
       const at = (key) => (liveCase.cases?.length ? `liveCase.cases[${idx}].${key}` : `liveCase.real.${key}`);
       const isUnifiedCase = real && typeof real === "object" && real.kind !== undefined;
@@ -1541,13 +1749,16 @@ if (/^(```|~~~)/.test(text)) { inCode = !inCode; continue; }
       if (leak) {
         warn("G6", htmlPath, `Deliverable HTML contains old process-report markers (e.g. ${leak.label}); keep the deliverable clean and move execution logs / verification tables to process_parts[].`);
       }
-      // Reader-facing case text must be plain language, like the rest of the page.
-      const prose = [real.brief, real.notes, real.limits, ...(real.basis || [])].filter((x) => typeof x === "string");
-      prose.forEach((text, ti) => {
-        if (ENGLISH_RUN.test(text)) {
-          warn("G6", at(ti === 0 ? "brief" : "text"), `Case text contains an untranslated English sentence; translate it and cite the step number instead (starts: "${text.slice(0, 40)}…")`);
-        }
-      });
+      // Reader-facing case text must be plain language, like the rest of the page (checked when case language is Chinese).
+      const caseEffLang = normLang(real.lang) || lcDefaultLang || pageDefault;
+      if (isZhLang(caseEffLang)) {
+        const prose = [real.brief, real.notes, real.limits, ...(real.basis || [])].filter((x) => typeof x === "string");
+        prose.forEach((text, ti) => {
+          if (ENGLISH_RUN.test(text)) {
+            warn("G6", at(ti === 0 ? "brief" : "text"), `Case text contains an untranslated English sentence; translate it and cite the step number instead (starts: "${text.slice(0, 40)}…")`);
+          }
+        });
+      }
 
       // Path safety for every externally referenced asset (html_src / images / video / slides / files / thumb).
       // [value, jsonPath, isImageField] — image fields may carry a small data:image thumbnail.

@@ -13,7 +13,7 @@ import { auditPage } from "../src/audit-page.mjs";
 import { diffStale, patchIrFile } from "../src/diff-stale.mjs";
 import { recordPage } from "../src/record.mjs";
 const VERSION = createRequire(import.meta.url)("../package.json").version;
-const BOOL_FLAGS = new Set(["help", "full-text", "audit-rules", "strict", "json", "refresh-hashes", "dry-run", "shared-runtime"]);
+const BOOL_FLAGS = new Set(["help", "full-text", "audit-rules", "strict", "json", "refresh-hashes", "dry-run", "shared-runtime", "detail-new-tab"]);
 function printHelp() {
 console.log(`
 PaintSkills CLI v${VERSION} — Zero-Dependency Agent Skill Visualizer
@@ -380,8 +380,9 @@ const title = typeof flags.title === "string" ? flags.title : undefined;
 const rawMode = flags["assets-mode"];
 const assetsMode = rawMode === "external" || rawMode === "inline" || rawMode === "auto" ? rawMode : undefined;
 const sharedRuntime = flags["shared-runtime"] === true;
+const detailNewTab = flags["detail-new-tab"] === true;
 const siteUrl = typeof flags["site-url"] === "string" ? flags["site-url"] : null;
-const res = await buildGallery(examplesDir, outDir, { title, assetsMode, sharedRuntime, siteUrl });
+const res = await buildGallery(examplesDir, outDir, { title, assetsMode, sharedRuntime, detailNewTab, siteUrl });
 console.log(`[PaintSkills] Built static gallery (${res.count} skills${sharedRuntime ? ", shared runtime" : ""}) -> ${res.indexPath}`);
 return;
 }

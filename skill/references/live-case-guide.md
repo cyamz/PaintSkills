@@ -62,6 +62,7 @@ The enums of this file, exactly (the same list an enum error from
 | Field | What it is |
 | :--- | :--- |
 | `id` | Unique in this file. `hero_preview.case_id`, `presets.items[].case_id` and the `#case=<id>` link use it. |
+| `lang` | Optional BCP-47 language code for this case (e.g. `"zh"`, `"en"`). Must belong to the guide's declared `i18n.languages`. |
 | `kind` | The stage: `before_after` / `artifact` / `multi_variant` / `critique_report` / `dialogue_trace` / `terminal_trace`. |
 | `title`, `tags[]`, `brief` | What was asked, in one or two lines. |
 | `preset_used` | `presets.items[].id` when a preset produced it, else `null`. |
@@ -214,3 +215,27 @@ add it to the page, do NOT re-run the Skill:
   artifact. The page must work offline.
 - The artifact page MAY contain its own scripts: it is shown inside a sandboxed
   iframe, never injected into the guide itself.
+
+## Multi-Language Live Cases (`i18n`, Enforced by Gate G6)
+Live-case languages are strictly constrained by the guide's declared languages
+(`skill-ir.json` → `i18n.languages`, which defaults to `["zh"]` when omitted):
+
+1. **Subset only (never add outside languages).** `live-case.json` →
+   `i18n.languages[]` and every `cases[].lang` MUST be a non-empty subset of
+   the guide's `i18n.languages`. For example, when the guide implements
+   `["zh", "en"]`, the live case may implement `["zh"]`, `["en"]`, or
+   `["zh", "en"]`, never a third language such as `"ja"`.
+2. **Mandatory fallback when guide's default language is omitted.** If the live
+   case does NOT implement the guide's default language, `live-case.json` MUST
+   explicitly specify both:
+   - `i18n.default` — which implemented live-case language opens first.
+   - `i18n.default_case_id` — which existing `cases[].id` (matching
+     `i18n.default`) opens as the default live-case page in Tab 4.
+3. **Two authoring patterns:**
+   - **Per-case `lang` tags**: tag each entry in `cases[]` with `lang` so Tab 4
+     filters cases to the active language (falling back to `i18n.default` and
+     `i18n.default_case_id` with a clear fallback banner when the active guide
+     language has no live case).
+   - **Shared cases + `i18n.locales`**: keep one `cases[]` list and provide
+     translated `title`, `lead`, `hero_preview`, and per-case text overrides in
+     `i18n.locales.<lang>`.

@@ -78,6 +78,18 @@ display: inline-flex; align-items: center; height: 20px; padding: 0 7px;
 border: 1px solid var(--border); border-radius: var(--radius-sm);
 font-size: 11.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap;
 }
+.cs-lang-banner {
+display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+padding: 8px 12px; border: 1px solid var(--accent-border); border-left: 3px solid var(--accent);
+border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--ink-1); font-size: 12px;
+}
+.cs-lang-banner-pills { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.cs-lang-pill {
+padding: 2px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+background: var(--bg-surface); color: var(--ink-2); font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+.cs-lang-pill:hover { border-color: var(--accent); color: var(--accent-ink); }
+.cs-lang-pill.is-on { background: var(--ink-1); border-color: var(--ink-1); color: var(--bg-surface); }
 .cs-tag.is-preset { background: var(--accent-soft); border-color: var(--accent-border); color: var(--ink-1); }
 .cs-sev {
 display: inline-flex; align-items: center; justify-content: center; flex: none;
