@@ -43,15 +43,19 @@ coverage and how to decide values.
      no separate checklist field.
 2. **Tab 2 (`flow`) — IPO Interactive Canvas**:
    - Every scenario MUST have a distinct, concrete user `prompt`, realistic
-     `context_files`, step-by-step `steps` (`{ node, edge, action, detail }` —
-     `action` is the title the timeline shows), and a scenario-specific `output`
-     card (`ui_preview` | `report` | `code_diff` | `bypass`, each with its own
-     members — `ir-fields.md` §4.4). Never reuse the same static output across
-     different scenarios.
-   - Include at least **1 `outcome: "hit"`** and **1 `outcome: "miss"`** case.
-     When the Skill defines `redline` rules, also add **1 `outcome: "violation"`**
-     scenario with `guard_refusal`, `mutated_rule_id`, and `if_bypassed` to show
-     how a redline guard intercepts an unsafe request.
+     `context_files`, genuinely distinct `steps` (`{ node, edge, action, detail }` —
+     `action` is the title the timeline shows; when including multiple `hit`
+     scenarios, make them walk different paths such as happy path vs retry/branch
+     rather than repeating an identical linear trace), and a scenario-specific
+     `output` card (`ui_preview` | `report` | `code_diff` | `bypass`, each with
+     its own members — `ir-fields.md` §4.4). Never reuse the same static output
+     across different scenarios.
+   - Order scenarios cleanly: `hit` scenarios first, then `violation`, then
+     `miss` last (the renderer also sorts tabs in `hit → violation → miss`
+     order). Include at least **1 `outcome: "hit"`** and **1 `outcome: "miss"`**
+     case. When the Skill defines `redline` rules, also add **1
+     `outcome: "violation"`** scenario with `guard_refusal`, `mutated_rule_id`,
+     and `if_bypassed` to show how a redline guard intercepts an unsafe request.
    - A `miss` must be a request this Skill really declines or passes over:
      check it against the Skill's own text. Never show it refusing a request
      its instructions tell it to accept.
@@ -97,7 +101,7 @@ If the Skill integrates optional tools (MCP, image generator, browser):
 - On optional nodes, set `"requires_env": "mcp"`, plus `disabled_label` and
   `disabled_sublabel`.
 - On scenario steps, use `when_env`, `edge_by_env`, and `env_variant` so
-  toggling the switch dynamically re-routes the patrol cat and updates output
+  toggling the switch dynamically re-routes the patrol mascot and updates output
   environment badges.
 
 ## 4. Reader-Facing Text and Imported Data

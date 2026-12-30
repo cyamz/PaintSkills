@@ -136,7 +136,7 @@ exist, placing it at the top of the "怎么用才对" section of Tab 1.
 | Field | Shape | Required | Notes |
 | :--- | :--- | :--- | :--- |
 | `topology` | `pipeline` / `router` / `filter` / `loop` | yes | `topology-selection.md`. |
-| `mascot` | `cat` / `pulse` / `none` | yes | What walks the edges while a scenario plays: the patrol cat, a pulse, or nothing. |
+| `mascot` | `cat` / `fox` / `owl` / `bot` / `pulse` / `none` | yes | Default patrol mascot while a scenario plays: `cat` (小猫), `fox` (小狐狸), `owl` (猫头鹰), `bot` (机器人), a pulse, or nothing; readers can switch among the four character mascots directly in Tab 2. |
 | `nodes` | array of objects, 3–9 items | yes | Next table. |
 | `edges` | array of objects | yes | Below. |
 | `scenarios` | array of objects, 2–4 items | yes | Below. At least 1 `hit` and 1 `miss`. |
@@ -377,7 +377,7 @@ too.
 | `verdict.token_cost.tier` | `light` / `medium` / `heavy` |
 | `verdict.setup.tier` | `zero_dep` / `local_script` / `script_or_browser` / `external_service` |
 | `flow.topology` | `pipeline` / `router` / `filter` / `loop` |
-| `flow.mascot` | `cat` / `pulse` / `none` |
+| `flow.mascot` | `cat` / `fox` / `owl` / `bot` / `pulse` / `none` |
 | `flow.nodes[].stage` | `input` / `process` / `output` |
 | `flow.nodes[].kind` | `llm` / `script` / `ref` / `gate` / `human` / `filter` / `ext` |
 | `flow.scenarios[].outcome` | `hit` / `miss` / `violation` |

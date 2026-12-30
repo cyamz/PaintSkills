@@ -258,8 +258,93 @@ const URL_JUNK = /["<>`]/;
     envState[t.id] = Boolean(t.default);
   });
 
+  const OUTCOME_RANK = { hit: 0, violation: 1, miss: 2 };
+  function sortScenarios(list) {
+    if (!Array.isArray(list)) return [];
+    return list
+      .map((s, idx) => ({
+        s,
+        idx,
+        rank: Object.prototype.hasOwnProperty.call(OUTCOME_RANK, s?.outcome) ? OUTCOME_RANK[s.outcome] : 1,
+      }))
+      .sort((a, b) => (a.rank - b.rank) || (a.idx - b.idx))
+      .map((x) => x.s);
+  }
+  const SORTED_SCENARIOS = sortScenarios(IR.flow?.scenarios || []);
+
+  const MASCOT_KEY = "paintskills_mascot";
+  const MASCOTS = ["cat", "fox", "owl", "bot"];
+  function mascotHaloSvg() {
+    return `<circle r="16" fill="var(--accent)" opacity="0.18"><animate attributeName="r" values="12;20;12" dur="1.5s" repeatCount="indefinite" /><animate attributeName="opacity" values="0.24;0.05;0.24" dur="1.5s" repeatCount="indefinite" /></circle>`;
+  }
+  function mascotInnerSvg(kind) {
+    if (kind === "pulse") {
+      return `<circle r="13" fill="var(--accent)" opacity="0.22"><animate attributeName="r" values="10;18;10" dur="1.4s" repeatCount="indefinite"/></circle><circle r="6" fill="var(--accent)" stroke="var(--bg-canvas)" stroke-width="2" />`;
+    }
+    if (kind === "fox") {
+      return `${mascotHaloSvg()}`
+        + `<polygon points="-9,-4 -12,-15 -2,-8" fill="#EA580C" stroke="#0B0E14" stroke-width="1.2" stroke-linejoin="round" />`
+        + `<polygon points="9,-4 12,-15 2,-8" fill="#EA580C" stroke="#0B0E14" stroke-width="1.2" stroke-linejoin="round" />`
+        + `<polygon points="-8.5,-5.5 -10,-12 -4,-8" fill="#FEF3C7" />`
+        + `<polygon points="8.5,-5.5 10,-12 4,-8" fill="#FEF3C7" />`
+        + `<path d="M -10.5,-1 C -10.5,-8.5 10.5,-8.5 10.5,-1 C 10.5,4.2 4.5,7.2 0,8.2 C -4.5,7.2 -10.5,4.2 -10.5,-1 Z" fill="#F97316" stroke="#0B0E14" stroke-width="1.3" />`
+        + `<path d="M -9.2,1.2 C -6.5,0.2 -3.5,2.5 0,7.4 C 3.5,2.5 6.5,0.2 9.2,1.2 C 8,5 3.8,7.3 0,8 C -3.8,7.3 -8,5 -9.2,1.2 Z" fill="#FFFBEB" />`
+        + `<circle cx="-3.6" cy="-1.4" r="1.4" fill="#0B0E14" />`
+        + `<circle cx="3.6" cy="-1.4" r="1.4" fill="#0B0E14" />`
+        + `<circle cx="0" cy="3" r="1.5" fill="#0B0E14" />`
+        + `<rect x="-4.5" y="7.4" width="9" height="2.2" rx="1" fill="var(--accent)" />`;
+    }
+    if (kind === "owl") {
+      return `${mascotHaloSvg()}`
+        + `<polygon points="-8,-6 -11,-13.5 -3,-9" fill="#4338CA" stroke="#0B0E14" stroke-width="1.2" stroke-linejoin="round" />`
+        + `<polygon points="8,-6 11,-13.5 3,-9" fill="#4338CA" stroke="#0B0E14" stroke-width="1.2" stroke-linejoin="round" />`
+        + `<ellipse cx="0" cy="-0.5" rx="10.2" ry="9" fill="#6366F1" stroke="#0B0E14" stroke-width="1.3" />`
+        + `<circle cx="-4" cy="-1.5" r="4" fill="#F8FAFC" stroke="#0B0E14" stroke-width="1.1" />`
+        + `<circle cx="4" cy="-1.5" r="4" fill="#F8FAFC" stroke="#0B0E14" stroke-width="1.1" />`
+        + `<circle cx="-3.8" cy="-1.5" r="1.6" fill="#0B0E14" />`
+        + `<circle cx="3.8" cy="-1.5" r="1.6" fill="#0B0E14" />`
+        + `<circle cx="-4.3" cy="-2.1" r="0.55" fill="#FFFFFF" />`
+        + `<circle cx="3.3" cy="-2.1" r="0.55" fill="#FFFFFF" />`
+        + `<polygon points="-2,1.6 2,1.6 0,4.6" fill="#F59E0B" stroke="#0B0E14" stroke-width="0.9" stroke-linejoin="round" />`
+        + `<rect x="-5" y="7.2" width="10" height="2.3" rx="1" fill="var(--accent)" />`;
+    }
+    if (kind === "bot") {
+      return `${mascotHaloSvg()}`
+        + `<line x1="0" y1="-9" x2="0" y2="-13.5" stroke="#0B0E14" stroke-width="1.5" stroke-linecap="round" />`
+        + `<circle cx="0" cy="-14.5" r="2.2" fill="var(--accent)" stroke="#0B0E14" stroke-width="1.1" />`
+        + `<rect x="-12" y="-3" width="2.4" height="5" rx="1" fill="#94A3B8" stroke="#0B0E14" stroke-width="1" />`
+        + `<rect x="9.6" y="-3" width="2.4" height="5" rx="1" fill="#94A3B8" stroke="#0B0E14" stroke-width="1" />`
+        + `<rect x="-9.8" y="-9" width="19.6" height="15.5" rx="4.5" fill="#E2E8F0" stroke="#0B0E14" stroke-width="1.3" />`
+        + `<rect x="-7.2" y="-6.2" width="14.4" height="8.2" rx="2.5" fill="#0F172A" />`
+        + `<circle cx="-3.2" cy="-2.2" r="1.6" fill="#38BDF8" />`
+        + `<circle cx="3.2" cy="-2.2" r="1.6" fill="#38BDF8" />`
+        + `<path d="M -2.6,3.4 Q 0,5 2.6,3.4" fill="none" stroke="#0F172A" stroke-width="1.2" stroke-linecap="round" />`
+        + `<rect x="-5" y="6.8" width="10" height="2.4" rx="1" fill="var(--accent)" />`;
+    }
+    return `${mascotHaloSvg()}`
+      + `<polygon points="-8,-5 -10,-14 -2,-9" fill="#F59E0B" stroke="#0B0E14" stroke-width="1.2" />`
+      + `<polygon points="8,-5 10,-14 2,-9" fill="#F59E0B" stroke="#0B0E14" stroke-width="1.2" />`
+      + `<ellipse cx="0" cy="-1" rx="10" ry="8.5" fill="#FDE68A" stroke="#0B0E14" stroke-width="1.3" />`
+      + `<circle cx="-3.5" cy="-2" r="1.4" fill="#0B0E14" />`
+      + `<circle cx="3.5" cy="-2" r="1.4" fill="#0B0E14" />`
+      + `<polygon points="-1.5,1 1.5,1 0,2.5" fill="#EA580C" />`
+      + `<rect x="-5" y="6.5" width="10" height="2.4" rx="1" fill="var(--accent)" />`;
+  }
+  function resolveActiveMascot() {
+    const irMascot = norm(IR.flow?.mascot) || "cat";
+    if (irMascot === "none") return "none";
+    let saved = "";
+    try { saved = localStorage.getItem(MASCOT_KEY) || ""; } catch { saved = ""; }
+    if (MASCOTS.includes(saved)) return saved;
+    const metaMascot = norm(DATA.buildMeta?.mascot);
+    if (MASCOTS.includes(metaMascot)) return metaMascot;
+    if (MASCOTS.includes(irMascot) || irMascot === "pulse") return irMascot;
+    return "cat";
+  }
+
   const state = {
-    scenarioId: (IR.flow?.scenarios?.[0]?.id) || "",
+    scenarioId: (SORTED_SCENARIOS[0]?.id) || "",
+    mascot: resolveActiveMascot(),
     stepIdx: 0,
     isPlaying: false,
     speedMs: 1600,
@@ -536,8 +621,7 @@ const URL_JUNK = /["<>`]/;
   }
 
   function getScenario() {
-    const list = IR.flow?.scenarios || [];
-    return list.find((s) => s.id === state.scenarioId) || list[0] || null;
+    return SORTED_SCENARIOS.find((s) => s.id === state.scenarioId) || SORTED_SCENARIOS[0] || null;
   }
 
   function resolveSteps(sc) {
@@ -733,6 +817,7 @@ const URL_JUNK = /["<>`]/;
     const isHttp = typeof location !== "undefined" && /^https?:$/i.test(location.protocol || "");
     const pageBase = isHttp ? location.href.split("#")[0] : "";
     const exportMeta = { ...(DATA.buildMeta || {}), theme: activeTheme, homeHref: onlineHome };
+    if (MASCOTS.includes(state.mascot)) exportMeta.mascot = state.mascot;
     delete exportMeta.snippetsHref;
     if (/^https?:\/\//i.test(onlineHome)) exportMeta.galleryUrl = onlineHome;
     const exportLiveCase = isHttp ? await inlineExportLiveCase(DATA.liveCase, pageBase) : DATA.liveCase;
@@ -1145,25 +1230,8 @@ const URL_JUNK = /["<>`]/;
       })
       .join("");
 
-    const mascotType = IR.flow?.mascot || "cat";
-    const mascotMarkup = mascotType === "none" ? "" : mascotType === "pulse"
-      ? `<g id="patrolMascot" transform="translate(85, 160)">
-<circle r="13" fill="var(--accent)" opacity="0.22"><animate attributeName="r" values="10;18;10" dur="1.4s" repeatCount="indefinite"/></circle>
-<circle r="6" fill="var(--accent)" stroke="var(--bg-canvas)" stroke-width="2" />
-</g>`
-      : `<g id="patrolMascot" transform="translate(85, 160)">
-<circle r="16" fill="var(--accent)" opacity="0.18">
-<animate attributeName="r" values="12;20;12" dur="1.5s" repeatCount="indefinite" />
-<animate attributeName="opacity" values="0.24;0.05;0.24" dur="1.5s" repeatCount="indefinite" />
-</circle>
-<polygon points="-8,-5 -10,-14 -2,-9" fill="#F59E0B" stroke="#0B0E14" stroke-width="1.2" />
-<polygon points="8,-5 10,-14 2,-9" fill="#F59E0B" stroke="#0B0E14" stroke-width="1.2" />
-<ellipse cx="0" cy="-1" rx="10" ry="8.5" fill="#FDE68A" stroke="#0B0E14" stroke-width="1.3" />
-<circle cx="-3.5" cy="-2" r="1.4" fill="#0B0E14" />
-<circle cx="3.5" cy="-2" r="1.4" fill="#0B0E14" />
-<polygon points="-1.5,1 1.5,1 0,2.5" fill="#EA580C" />
-<rect x="-5" y="6.5" width="10" height="2.4" rx="1" fill="var(--accent)" />
-</g>`;
+    const mascotType = state.mascot || resolveActiveMascot();
+    const mascotMarkup = mascotType === "none" ? "" : `<g id="patrolMascot" data-mascot="${esc(mascotType)}" transform="translate(85, 160)">${mascotInnerSvg(mascotType)}</g>`;
 
     svg.innerHTML = `
 <defs>
@@ -1323,7 +1391,7 @@ ${src ? `<span class="np-src mono">${esc(src)}</span>` : ""}
 
   function renderScenarioPills() {
     const host = document.getElementById("scenarioPills");
-    host.innerHTML = (IR.flow?.scenarios || [])
+    host.innerHTML = SORTED_SCENARIOS
       .map((s) => {
         const isVio = s.outcome === "violation";
         const isMiss = s.outcome === "miss";
@@ -3108,15 +3176,54 @@ ${disc.imported_from ? `<p><strong>来源说明（${esc(disc.imported_from.sourc
       tabs.activateTab(list[next].dataset.tab.slice(4));
     });
     window.addEventListener("hashchange", tabs.applyHash);
-    // Another page of the same site (gallery, templates.html) switched the theme: follow it.
+    function setMascot(kind, remember = true) {
+      if (!MASCOTS.includes(kind)) return;
+      if (norm(IR.flow?.mascot) === "none") return;
+      state.mascot = kind;
+      const el = document.getElementById("patrolMascot");
+      if (el) {
+        el.setAttribute("data-mascot", kind);
+        el.innerHTML = mascotInnerSvg(kind);
+      }
+      document.querySelectorAll("[data-mascot-set]").forEach((btn) => {
+        const on = btn.dataset.mascotSet === kind;
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-pressed", String(on));
+      });
+      if (remember) {
+        try { localStorage.setItem(MASCOT_KEY, kind); } catch { /* ignore */ }
+      }
+    }
+    const mascotCluster = document.getElementById("mascotCluster");
+    if (mascotCluster) {
+      if (norm(IR.flow?.mascot) === "none") {
+        mascotCluster.hidden = true;
+      } else {
+        mascotCluster.hidden = false;
+        document.querySelectorAll("[data-mascot-set]").forEach((btn) => {
+          const on = btn.dataset.mascotSet === state.mascot;
+          btn.classList.toggle("active", on);
+          btn.setAttribute("aria-pressed", String(on));
+          btn.addEventListener("click", () => setMascot(btn.dataset.mascotSet, true));
+        });
+      }
+    }
+
+    // Another page of the same site (gallery, templates.html) switched the theme or mascot: follow it.
     window.addEventListener("storage", (e) => {
       if (e.key === THEME_KEY && THEMES.includes(e.newValue)) setTheme(e.newValue, false);
+      if (e.key === MASCOT_KEY && MASCOTS.includes(e.newValue)) setMascot(e.newValue, false);
     });
     window.addEventListener("pageshow", () => {
       let saved = "";
       try { saved = localStorage.getItem(THEME_KEY) || ""; } catch { saved = ""; }
       if (THEMES.includes(saved) && document.documentElement.getAttribute("data-theme") !== saved) {
         setTheme(saved, false);
+      }
+      let savedMascot = "";
+      try { savedMascot = localStorage.getItem(MASCOT_KEY) || ""; } catch { savedMascot = ""; }
+      if (MASCOTS.includes(savedMascot) && state.mascot !== savedMascot) {
+        setMascot(savedMascot, false);
       }
     });
 
@@ -3444,7 +3551,7 @@ ${allRules.slice(0, 8).map((r) => `
   }
 
   function initFilmProtocol() {
-    const scenarios = IR.flow?.scenarios || [];
+    const scenarios = SORTED_SCENARIOS;
     const hitSc = scenarios.find((s) => s.outcome === "hit") || scenarios[0];
     const vioSc = scenarios.find((s) => s.outcome === "violation") || scenarios.find((s) => s.outcome === "miss");
     const hitSteps = hitSc ? resolveSteps(hitSc) : [];
@@ -3528,6 +3635,7 @@ ${allRules.slice(0, 8).map((r) => `
     statusSentenceFor, clampFlowViewport,
     boundaryHtml, relatedModel, relatedHtml, ruleItems, filterRules, ruleFilter, ruleCardHtml, createTabRouter,
     TAB_IDS: Object.freeze([...TAB_IDS]), THEMES: Object.freeze([...THEMES]),
+    MASCOTS: Object.freeze([...MASCOTS]), sortScenarios, mascotInnerSvg,
     ARCHETYPE: Object.freeze({ ...ARCHETYPE }), CATEGORY: Object.freeze({ ...CATEGORY }),
     resolveGalleryOnlineUrl, buildStandaloneHtmlString,
   });

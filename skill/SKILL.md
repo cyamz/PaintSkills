@@ -61,11 +61,12 @@ verified?".
    drawn side by side; more than 5 columns overflow the canvas and the first and
    last box get cut off. Put steps that belong together in ONE column on
    different `lane` values (e.g. "draw" / "decide", "check" / "deliver").
-7. **Steps Walk Real Edges.** A step's `edge` is the path the patrol cat
+7. **Steps Walk Real Edges.** A step's `edge` is the path the patrol mascot
+   (`cat` / `fox` / `owl` / `bot`, switchable in the Tab 2 playback bar)
    animates along INTO that step's node. It must start at the previous step's
    node and end at this step's node. Use `null` on the first step and
    `"__reject__"` only on the final step of a `miss` scenario. A step whose
-   edge starts elsewhere makes the cat jump.
+   edge starts elsewhere makes the mascot jump.
 8. **Rules Are Rules, Files Are Not.** Tab 3 (`catalog`) lists rules written in
    the reader's language; never title a catalog item with a file name. Helper
    scripts and assets are listed in `disclosure.omitted_interactive_demos`. A
@@ -182,10 +183,14 @@ fields — e.g. step titles are `action`, each scenario's `output` matches its
   `scan-manifest.json`.
 - **Verdict & Overview:** write factual `verdict` (Rule 11) and plain-Chinese
   `overview.lead` (Rule 5).
-- **Flow:** choose one `topology` (`pipeline` | `router` | `filter` | `loop`);
-  place nodes by column (`order`, max 5) and row (`lane`) (Rule 6); build 2–4
-  scenarios with at least 1 `hit` and 1 `miss` whose steps walk real edges
-  (Rule 7); when the Skill defines `redline` rules, add 1 `outcome: "violation"`
+- **Flow:** choose one `topology` (`pipeline` | `router` | `filter` | `loop`)
+  and default `mascot` (`cat` default; also supports `fox` | `owl` | `bot` |
+  `pulse` | `none`, and readers can switch among the four character mascots in
+  Tab 2); place nodes by column (`order`, max 5) and row (`lane`) (Rule 6);
+  build 2–4 scenarios ordered `hit` → `violation` → `miss` with at least 1
+  `hit` and 1 `miss` whose steps walk real edges (Rule 7), giving each `hit`
+  scenario a distinct path, realistic `context_files`, and full scenario-specific
+  output; when the Skill defines `redline` rules, add 1 `outcome: "violation"`
   scenario (`guard_refusal`, `mutated_rule_id`, `if_bypassed`) to demonstrate
   redline blocking; always include `env_toggles` (`[]` if no optional tool,
   else bind conditional nodes/edges/steps).
@@ -301,13 +306,11 @@ declares — `import-design` writes `external` — and falls back to `inline`.)
 
 - `--assets-mode inline` bundles everything into one shareable file.
 - `--assets-mode external` writes an `assets/` folder next to the page (artifact
-  HTML, process pages, images, video, slides). Use it for gallery sites.
-- `--site-url <url>` (on `build` or `gallery`) injects canonical / Open Graph
-  tags, generates `sitemap.xml` / `robots.txt` for galleries, and binds the
-  detail page header's **下载整页 HTML** button so exported single-file HTML
-  pages keep the top-left return-to-gallery link pointed at the gallery's
-  online network URL while inlining styles, scripts, snippets, and relative
-  case assets.
+  HTML, process pages, images, video, slides).
+- `--site-url <url>` injects canonical / Open Graph tags and binds the header's
+  **下载整页 HTML** button so exported single-file HTML pages inline styles,
+  scripts, snippets, and relative case assets while keeping the top-left home
+  link pointed at the online URL.
 - When `presets.items` is longer than `presets.standalone_threshold` (default
   12), the builder also writes `templates.html` next to the page.
 
@@ -324,9 +327,6 @@ Read the generated Contact Sheet PNG and fix any cutoff, overlap, or blank block
 - `npx paintskills patch <ir.json> <patch.json>` — apply atomic RFC 6902 edits gated by G1–G7 validation.
 - `npx paintskills build <ir.json> --trace <run.jsonl>` — embed real Agent execution replay into Tab 2.
 - `npx paintskills record ./dist/<skill-id>.html --story ./dist/story` (or `--out ./dist/demo.gif`) — export deterministic beat storyboards or GIF/MP4 walkthroughs.
-
-A gallery of several pages, and batch builds, are outside this workflow — see
-the README (`gallery`, `build-batch`).
 
 Deliver the generated file paths and briefly report: chosen archetype, verdict
 summary (rigor / token cost / setup), whether `templates.html` was produced,

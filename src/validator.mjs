@@ -51,7 +51,7 @@ return out;
 export const ENUMS = {
 theme_default: new Set(["archify", "paper", "blueprint", "swiss"]),
 topology: new Set(["pipeline", "router", "filter", "loop"]),
-mascot: new Set(["cat", "pulse", "none"]),
+mascot: new Set(["cat", "fox", "owl", "bot", "pulse", "none"]),
 stage: new Set(["input", "process", "output"]),
 nodeKind: new Set(["llm", "script", "ref", "gate", "human", "filter", "ext"]),
 outcome: new Set(["hit", "miss", "violation"]),

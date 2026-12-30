@@ -494,6 +494,19 @@ test("Built page: the host runtime carries the router and the exported helpers; 
     assert.ok(app.includes('document.documentElement.getAttribute("data-theme") || b.theme || "paper"'), "footer theme reads live active data-theme instead of static build theme");
     assert.ok(app.includes('if (document.getElementById("pageFoot")) renderFooter();'), "setTheme keeps footer theme label in sync");
     assert.ok(html.includes('id="downloadHtmlBtn"') && app.includes("buildStandaloneHtmlString") && app.includes("resolveGalleryOnlineUrl"), "detail page includes standalone HTML download button and online gallery URL resolver");
+    assert.ok(html.includes('id="mascotCluster"') && ["cat", "fox", "owl", "bot"].every((m) => html.includes(`data-mascot-set="${m}"`)), "Tab 2 playback toolbar includes 4 selectable patrol mascots");
+    assert.deepEqual([...H.MASCOTS], ["cat", "fox", "owl", "bot"], "host exports all four selectable mascot ids");
+    for (const m of H.MASCOTS) assert.ok(H.mascotInnerSvg(m).includes("<circle"), `mascot ${m} returns SVG markup`);
+    assert.deepEqual(
+      H.sortScenarios([
+        { id: "a", outcome: "hit" },
+        { id: "b", outcome: "miss" },
+        { id: "c", outcome: "hit" },
+        { id: "d", outcome: "violation" },
+      ]).map((s) => s.id),
+      ["a", "c", "d", "b"],
+      "scenarios sort canonically: hit -> violation -> miss without sandwiching miss between hits",
+    );
     assert.ok(!app.includes('rel="noopener">'), "outbound links carry noopener noreferrer");
   });
 });

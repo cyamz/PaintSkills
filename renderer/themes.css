@@ -409,10 +409,12 @@ stroke-dasharray: 5 5; opacity: 0.45; transition: stroke 0.25s, opacity 0.25s, s
 .playback-footer { border-top: var(--border-w) solid var(--border); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .playback-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .ctrl-cluster { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ctrl-label { font-size: 11.5px; color: var(--ink-3); }
 .speed-btn {
 padding: 4px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border);
 font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--ink-2);
 }
+.mascot-btn { font-family: inherit; }
 .speed-btn.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-ink); font-weight: 700; }
 .narration-box {
 background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-sm);

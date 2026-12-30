@@ -164,7 +164,7 @@ test("T3.1 docs: the enum check catches a value that drifts (mutation)", () => {
   const p1 = enumProblems(shortened, LIVE_CASE_MD);
   assert.ok(p1.some((p) => p.startsWith("flow.nodes[].kind:")), p1.join("\n"));
 
-  const mascotRow = "| `flow.mascot` | `cat` / `pulse` / `none` |\n";
+  const mascotRow = "| `flow.mascot` | `cat` / `fox` / `owl` / `bot` / `pulse` / `none` |\n";
   const dropped = FIELDS_MD.replace(mascotRow, "");
   assert.notEqual(dropped, FIELDS_MD);
   const p2 = enumProblems(dropped, LIVE_CASE_MD);
@@ -363,7 +363,7 @@ test("T3.1 docs: the Required-column check itself catches a drift (mutation)", (
   const p1 = requiredColumnProblems(overstated).problems;
   assert.ok(p1.some((p) => p.includes('flow.nodes[].sublabel: Required says "yes" but deleting it reports no error')), p1.join("\n"));
   // …and a row that calls optional what the validator demands.
-  const understated = FIELDS_MD.replace("| `mascot` | `cat` / `pulse` / `none` | yes |", "| `mascot` | `cat` / `pulse` / `none` | no |");
+  const understated = FIELDS_MD.replace("| `mascot` | `cat` / `fox` / `owl` / `bot` / `pulse` / `none` | yes |", "| `mascot` | `cat` / `fox` / `owl` / `bot` / `pulse` / `none` | no |");
   const p2 = requiredColumnProblems(understated).problems;
   assert.ok(p2.some((p) => p.includes('flow.mascot: Required says "no" but deleting it fails')), p2.join("\n"));
   // …a row that hides a warning behind "no" (the re-review's surviving mutation)…
