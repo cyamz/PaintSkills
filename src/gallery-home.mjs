@@ -32,13 +32,19 @@ export const ARCHETYPE_DESC = {
   reference_kb: "按版本、API 或模式组织的领域参考手册，用于按需检索写法与高频避坑",
 };
 export const DOMAIN_LABEL = {
-  design: "设计审美", video: "视频与动态短片", office: "演示文稿与办公", tools: "工具与开发", other: "其他",
+  design: "设计审美", video: "视频与动态短片", office: "演示文稿与办公",
+  writing: "文案与写作", decision: "思考与决策", gamedev: "游戏开发", engineering: "软件工程",
+  tools: "工具与开发", other: "其他",
 };
 export const CATEGORY_DOMAIN = {
   taste: "design", web: "design", mobile: "design", systems: "design", motion: "design", critique: "design",
   typecolor: "design", brand: "design", print: "design", image: "design", spatial: "design", dataviz: "design", tools: "design",
   video_explainer: "video", video_promo: "video", video_vfx: "video", video_engine: "video", video_edit: "video", video_storyboard: "video", video_audio: "video", video_code: "video",
-  slides_deck: "office", slides_web: "office", copy_office: "office",
+  slides_deck: "office", slides_web: "office", office_docs: "office", copy_office: "office",
+  copy_brand: "writing", copy_content: "writing", writing_humanize: "writing", writing_docs: "writing", writing_pkm: "writing",
+  dec_grill: "decision", dec_mental: "decision", dec_spec: "decision", dec_plan: "decision",
+  game_engine: "gamedev", game_systems: "gamedev", game_feel_shader: "gamedev", game_assets_3d: "gamedev", game_ui: "gamedev",
+  eng_arch: "engineering", eng_git: "engineering", eng_frontend: "engineering", eng_mobile: "engineering", eng_backend: "engineering", eng_review: "engineering", eng_test_debug: "engineering", eng_agent_dev: "engineering",
   coding: "tools", data: "tools", workflow: "tools", writing: "tools", automation: "tools",
   other: "other",
 };
@@ -52,7 +58,16 @@ export const CATEGORY_LABEL = {
   video_engine: "前端视频引擎与框架", video_edit: "视频剪辑与后期工具",
   video_storyboard: "分镜脚本与短剧漫剧", video_audio: "配乐、音效与字幕",
   video_code: "代码视频与多画风",
-  slides_deck: "原生 PPTX 与演讲", slides_web: "网页与 MD 幻灯片", copy_office: "品牌文案与办公文档",
+  slides_deck: "原生 PPTX 与演讲", slides_web: "网页与 MD 幻灯片", office_docs: "PDF / Word / 表格处理", copy_office: "品牌文案与办公文档",
+  copy_brand: "品牌语调与产品文案", copy_content: "内容写作与口播文案",
+  writing_humanize: "去 AI 味与文风打磨", writing_docs: "技术文档与说明手册", writing_pkm: "笔记排版与知识整理",
+  dec_grill: "深度追问与方案压测", dec_mental: "思维模型与决策框架",
+  dec_spec: "需求定义、PRD 与规格收敛", dec_plan: "多步计划与任务追踪",
+  game_engine: "游戏引擎与项目架构", game_systems: "游戏 AI、玩法系统与数值",
+  game_feel_shader: "手感反馈与着色器", game_assets_3d: "游戏美术与 3D 资产管线", game_ui: "游戏 HUD 与交互菜单",
+  eng_arch: "架构设计、重构与代码图谱", eng_git: "Git 协作、Monorepo 与工作流",
+  eng_frontend: "前端框架与 Web 性能工程", eng_mobile: "移动端与跨端开发工程", eng_backend: "后端服务、接口与数据层编码",
+  eng_review: "代码审查与质量门禁", eng_test_debug: "TDD、自动化测试与排障", eng_agent_dev: "编码 Agent 提效与 Skill/MCP 开发",
   coding: "开发工程", data: "数据", workflow: "工作流", writing: "写作",
   automation: "自动化", other: "其他",
 };
@@ -80,7 +95,30 @@ export const CATEGORY_DESC = {
   video_code: "Remotion、Hyperframes、Canvas/WebGL、Manim 等用代码编排渲染的动态短片与多画风动画包",
   slides_deck: "原生 PowerPoint (.pptx) 生成、学术会议汇报与商业演示文稿设计",
   slides_web: "Slidev、HTML/CSS 网页演示稿与 Markdown 驱动的交互式幻灯片",
+  office_docs: "PDF 审阅抽取、Word/Excel 格式化生成、电子表格公式与办公文档自动化处理",
   copy_office: "品牌命名、界面文案、营销话术与 Word/PDF 等办公文档排版",
+  copy_brand: "品牌声调规范、界面微文案（UX Writing）、Slogan、命名与版本发布说明",
+  copy_content: "长文叙事结构、商业故事、演讲与口播文案、多渠道内容撰写与改写",
+  writing_humanize: "识别并清除文本中的 AI 模板腔、结论前置、精简表达与可读性润色",
+  writing_docs: "README、API 文档、ADR 架构决策记录、协作文档与版本变更日志撰写",
+  writing_pkm: "Obsidian / Markdown 知识库规范、书籍长文结构化拆解与个人知识沉淀",
+  dec_grill: "通过多轮递归追问与决策树查漏补缺，在动手前消除隐含假设并压测思路",
+  dec_mental: "心智模型蒸馏、多方案利弊权衡、费曼推演与结构化复盘决策方法",
+  dec_spec: "把模糊想法收敛成可执行需求规格、产品发现、验收标准与工单拆分",
+  dec_plan: "长周期任务分步规划、文件化进度看板、子任务编排与跨会话交接",
+  game_engine: "Godot、Unity、Unreal、Three.js/WebGL 游戏工程架构、场景动画与全流程开发",
+  game_systems: "有限状态机、行为树、A* 寻路、群体转向、关卡机制与核心玩法循环",
+  game_feel_shader: "顿帧、震屏、挤压拉伸、镜头打击感与 2D/3D GLSL/Godot 着色器编写",
+  game_assets_3d: "游戏风格圣经、精灵图与瓦片集、Blender 建模与 GLB 优化、AI 3D 生成绑骨",
+  game_ui: "多分辨率锚点适配、安全区、手柄/键盘焦点导航、界面状态栈与事件驱动 HUD",
+  eng_arch: "领域建模、反过度设计、代码库知识图谱、重构策略与 API 接口边界设计",
+  eng_git: "规范提交、Worktree 分支管理、PR 流程、CI 排障与 Monorepo 工程治理",
+  eng_frontend: "React、Next.js、TypeScript 工程最佳实践、组件组合模式与 Web 性能优化",
+  eng_mobile: "Flutter、Expo、React Native、Kotlin 移动应用架构、原生构建与跨端工程",
+  eng_backend: "服务端框架、GraphQL、应用层 ORM/SQL 写法与业务后端接口集成",
+  eng_review: "PR 代码评审、Bug 定位、代码精简重构与代码层安全质量门禁",
+  eng_test_debug: "测试驱动开发、系统性调试排障、Playwright 与浏览器自动化端到端验收",
+  eng_agent_dev: "Skill 检索与编写、MCP 服务开发、Token 压缩与编码 Agent 行为约束",
   coding: "软件工程、代码重构、测试与架构实践",
   data: "数据分析、指标建模与数据工程",
   workflow: "多步骤任务编排、计划拆解与研发工作流",
@@ -123,9 +161,9 @@ export const SOURCE_SHORT = {
   official_self: "PaintSkills 本体",
 };
 export const SOURCE_DESC = {
-  skills_sh: "通过 npx skills find（skills.sh 开放技能索引与安装榜）按 15 组领域关键词检索收录",
-  github_search: "通过 GitHub Search API 按高星（≥ 500 ★）与 SKILL.md 结构核验检索收录",
-  org_repos: "直接扫描开源官方多技能旗舰仓目录树（anthropics/skills、vercel-labs/agent-skills、heygen-com/hyperframes、remotion-dev/skills、greensock/gsap-skills 等）",
+  skills_sh: "通过 skills.sh 开放技能总榜与 npx skills find 跨设计、视频、办公、文案、决策、游戏与软件工程七大领域检索收录",
+  github_search: "通过 GitHub Search API 按高星（≥ 500 ★）与 SKILL.md 结构核验跨领域检索收录",
+  org_repos: "直接扫描开源官方多技能旗舰仓目录树（anthropics/skills、vercel-labs、openai/skills、flutter/skills、expo/skills、obsidianmd/obsidian-skills、remotion-dev/skills、heygen-com/hyperframes 等）",
   design_skills: "来自 design-skills 公开设计审美技能目录（经 ≥ 500 ★ 门槛与去镜像清洗）",
   video_curated: "来自开放 AI 视频技能精选库（仅收开源 GitHub 仓库，不含任何个人私有素材）",
   official_self: "PaintSkills 引擎与 Skill 本体自举说明书",
@@ -530,10 +568,15 @@ body.gh{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
 .gh-cmd code{padding:0;border:0;background:none;font-size:11px;color:var(--accent-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gh-cmd em{font-style:normal;font-size:11.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gh-index{display:grid;gap:10px}
-.gh-controls{display:grid;gap:8px;padding:10px 12px;border:var(--border-w) solid var(--border);border-radius:var(--radius-card);background:var(--bg-surface);box-shadow:var(--shadow-card)}
+.gh-controls{display:grid;gap:8px;padding:9px 12px;border:var(--border-w) solid var(--border);border-radius:var(--radius-card);background:var(--bg-surface);box-shadow:var(--shadow-card)}
+.gh-controls-head{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;min-width:0}
+.gh-controls-head .gh-spot-toggle{margin-left:0}
+.gh-controls-body{display:grid;gap:8px;padding-top:8px;border-top:1px dashed var(--border)}
+.gh-controls.is-collapsed .gh-controls-body{display:none}
 .gh-controls-row{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
 .gh-controls-row + .gh-controls-row{padding-top:8px;border-top:1px solid var(--border)}
-.gh-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gh-controls-domains{flex-direction:column;align-items:flex-start;gap:6px}
+.gh-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
 .gh-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:var(--border-w) solid var(--border);border-radius:var(--radius-sm);background:var(--bg-surface);color:var(--ink-1);font-size:12px;font-weight:600;white-space:nowrap;transition:border-color 0.15s,background-color 0.15s,color 0.15s}
 .gh-btn:not(.is-on):hover{border-color:var(--accent-border)}
 .gh-btn.is-on{background:var(--ink-1);border-color:var(--ink-1);color:var(--bg-surface)}
@@ -658,8 +701,12 @@ a.gh-chip:hover{border-color:var(--accent);color:var(--accent-ink)}
 .gh-wb-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--border)}
 .gh-wb-pos{font-size:12px;color:var(--ink-3);font-weight:600}
 .gh-wb-steps{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.gh-wb-title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.gh-wb-title{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap}
+.gh-wb-title-main{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0}
 .gh-wb-title h2{font-family:var(--gh-m);font-size:20px;line-height:1.25;font-weight:800;color:var(--ink-1);margin:0}
+.gh-wb-enter{display:inline-flex;align-items:center;gap:5px;padding:7px 15px;border:1px solid var(--accent);border-radius:var(--radius-sm);background:var(--accent);color:var(--bg-surface);font-size:13px;font-weight:700;white-space:nowrap;flex-shrink:0;transition:opacity 0.14s,transform 0.14s}
+.gh-wb-enter:hover{opacity:0.92;transform:translateY(-1px)}
+.gh-wb-enter.is-ext{background:var(--ink-1);border-color:var(--ink-1);color:var(--bg-surface)}
 .gh-wb-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .gh-wb-lead{padding:11px 14px;border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:var(--radius-sm);background:var(--bg-subtle);font-size:13.5px;line-height:1.65;color:var(--ink-1)}
 .gh-wb-stage{border:1px solid var(--border);border-radius:var(--radius-card);overflow:hidden;background:var(--bg-subtle)}
@@ -1031,12 +1078,12 @@ return hits.length ? '<p class="gh-why"><span class="gh-sr-only">匹配：</span
 }
 function isRealCase(e) { return Boolean(e && e.hasLiveCase && num(e.caseCount) > 0 && e.evidenceTier !== "source_verified"); }
 function isDemoCase(e) { return Boolean(e && e.hasLiveCase && num(e.caseCount) > 0 && e.evidenceTier === "source_verified"); }
-function chipsHtml(e) {
+function chipsHtml(e, plain) {
 var s = "", v = e.verdict || {}, tier = label(L.token, v.tokenCost), setup = label(L.setup, v.setup), rank = num(L.rank[v.tokenCost]), i;
 if (isManual(e)) {
-if (isRealCase(e)) s += '<a class="gh-chip" href="' + esc(detail(e, "#tab=case")) + '">含 ' + num(e.caseCount) + " 个实战</a>";
-else if (isDemoCase(e)) s += '<a class="gh-chip gh-chip-info" href="' + esc(detail(e, "#tab=case")) + '" title="旁证或静态示意：因缺少外部 API/MCP/运行环境，未能完整端到端真跑，页内已如实标明边界">含 ' + num(e.caseCount) + " 个旁证示意</a>";
-if (num(e.presetCount) > 0) s += '<a class="gh-chip" href="' + esc(templates(e)) + '">' + num(e.presetCount) + " 套模板</a>";
+if (isRealCase(e)) s += plain ? '<span class="gh-chip">含 ' + num(e.caseCount) + " 个实战</span>" : '<a class="gh-chip" href="' + esc(detail(e, "#tab=case")) + '">含 ' + num(e.caseCount) + " 个实战</a>";
+else if (isDemoCase(e)) s += plain ? '<span class="gh-chip gh-chip-info" title="旁证或静态示意：因缺少外部 API/MCP/运行环境，未能完整端到端真跑，页内已如实标明边界">含 ' + num(e.caseCount) + " 个旁证示意</span>" : '<a class="gh-chip gh-chip-info" href="' + esc(detail(e, "#tab=case")) + '" title="旁证或静态示意：因缺少外部 API/MCP/运行环境，未能完整端到端真跑，页内已如实标明边界">含 ' + num(e.caseCount) + " 个旁证示意</a>";
+if (num(e.presetCount) > 0) s += plain ? '<span class="gh-chip">' + num(e.presetCount) + " 套模板</span>" : '<a class="gh-chip" href="' + esc(templates(e)) + '">' + num(e.presetCount) + " 套模板</a>";
 if (num(e.variantCount) > 0) s += '<span class="gh-chip gh-chip-info" title="同源衍生分支与上游原版：详情页已折叠收录 ' + num(e.variantCount) + ' 条分支或原版说明">含 ' + num(e.variantCount) + " 分支/原版</span>";
 if (tier) {
 s += '<span class="gh-chip"><span class="gh-sr-only">Token 量级：</span><span class="gh-meter" aria-hidden="true">';
@@ -1169,13 +1216,11 @@ var stageHtml = "";
 if (vidSrc) {
 stageHtml = '<div class="gh-wb-stage"><div class="gh-wb-media"><video controls preload="metadata" muted playsinline' + (cover ? ' poster="' + esc(cover) + '"' : "") + ' src="' + esc(vidSrc) + '"></video></div>' +
 '<div class="gh-wb-cap"><span>' + esc(text(cur.heroSummary) || "本机实跑中性样片（不含个人视频）") + (text(cur.heroMetric) ? " · " + esc(text(cur.heroMetric)) : "") + "</span>" +
-'<div class="gh-wb-cap-actions"><button type="button" class="gh-btn" data-gh-modal-vid="' + esc(vidSrc) + '" data-gh-modal-title="' + esc(text(cur.name) + " · 中性实跑样片") + '">放大播放</button>' +
-(manual ? '<a class="gh-open" href="' + esc(detail(cur, "#tab=case")) + '">去实战页看全部对比 ›</a>' : "") + "</div></div></div>";
+'<div class="gh-wb-cap-actions"><button type="button" class="gh-btn" data-gh-modal-vid="' + esc(vidSrc) + '" data-gh-modal-title="' + esc(text(cur.name) + " · 中性实跑样片") + '">放大播放</button></div></div></div>';
 } else if (cover) {
 stageHtml = '<div class="gh-wb-stage"><div class="gh-wb-media" data-gh-modal-img="' + esc(cover) + '" data-gh-modal-title="' + esc(text(cur.name) + " · 实战预览") + '"><img src="' + esc(cover) + '" alt="' + esc(text(cur.name)) + ' 效果预览" loading="lazy"></div>' +
 '<div class="gh-wb-cap"><span>' + esc(text(cur.heroSummary) || "实战产物预览（点击图片放大）") + (text(cur.heroMetric) ? " · " + esc(text(cur.heroMetric)) : "") + "</span>" +
-'<div class="gh-wb-cap-actions"><button type="button" class="gh-btn" data-gh-modal-img="' + esc(cover) + '" data-gh-modal-title="' + esc(text(cur.name) + " · 实战预览") + '">放大看图</button>' +
-(manual ? '<a class="gh-open" href="' + esc(detail(cur, "#tab=case")) + '">打开交互实战产物 ›</a>' : "") + "</div></div></div>";
+'<div class="gh-wb-cap-actions"><button type="button" class="gh-btn" data-gh-modal-img="' + esc(cover) + '" data-gh-modal-title="' + esc(text(cur.name) + " · 实战预览") + '">放大看图</button></div></div></div>';
 }
 var steps = Array.isArray(cur.howSteps) ? cur.howSteps.filter(function (x) { return text(x); }) : [];
 var promptTxt = text(cur.samplePrompt);
@@ -1200,26 +1245,24 @@ var rightCard = '<div class="gh-wb-card"><h3>核心亮点、边界与红线</h3>
 var tagItems = presets.length ? presets : tags;
 var tagsCard = tagItems.length ? '<div class="gh-wb-card is-full"><h3>' + (presets.length ? "内置风格 / 模板预设（共 " + num(cur.presetCount) + " 项）" : "能力标签") + '</h3><div class="gh-wb-tags">' +
 tagItems.map(function (tg) { return '<span class="gh-wb-tag">' + esc(tg) + "</span>"; }).join("") + "</div></div>" : "";
-var skillsShUrl = extUrl(cur.url) && extUrl(cur.url).indexOf("skills.sh") >= 0 ? extUrl(cur.url) : "";
 var skillDate = text(cur.updatedAt || cur.snapshotDate);
 var galDate = text(L.galleryUpdatedAt);
 var dateBits = [];
 if (skillDate) dateBits.push("最近更新 " + skillDate);
 if (galDate) dateBits.push("画廊更新 " + galDate);
+var titleEnterHtml = manual
+? '<a class="gh-wb-enter" href="' + esc(d) + '">进入详情说明书 ›</a>'
+: (out ? '<a class="gh-wb-enter is-ext" href="' + esc(out) + '" target="_blank" rel="noopener noreferrer">' + (extUrl(cur.gh) ? "去 GitHub 查看 ↗" : "打开外部主页 ↗") + "</a>" : "");
 var actionsHtml = '<div class="gh-wb-actions">' +
-(manual ? '<a class="gh-open" href="' + esc(d) + '">打开完整交互说明书 ›</a><a class="gh-btn" href="' + esc(detail(cur, "#tab=flow")) + '">怎么运转流程图</a><a class="gh-btn" href="' + esc(detail(cur, "#tab=rules")) + '">规则红线 (' + num(cur.rules) + ")</a>" : "") +
-(num(cur.presetCount) > 0 && manual ? '<a class="gh-btn" href="' + esc(templates(cur)) + '">模板图鉴 (' + num(cur.presetCount) + ")</a>" : "") +
 cmpBtnHtml(cur) +
 copyBtnHtml(cur) +
-(out ? '<a class="gh-open gh-open-ext" href="' + esc(out) + '" target="_blank" rel="noopener noreferrer">' + (extUrl(cur.gh) ? "GitHub 仓库 ↗" : "官方主页 ↗") + "</a>" : "") +
-(skillsShUrl && skillsShUrl !== out ? '<a class="gh-open gh-open-ext" href="' + esc(skillsShUrl) + '" target="_blank" rel="noopener noreferrer">skills.sh ↗</a>' : "") +
 (dateBits.length ? '<span class="gh-wb-dates">' + esc(dateBits.join(" · ")) + "</span>" : "") +
 "</div>";
 return '<div class="gh-wb-nav"><span class="gh-wb-pos">第 ' + (idx + 1) + " / " + items.length + " 项 · " + esc(posCat) + '</span>' +
 '<div class="gh-wb-steps"><button type="button" class="gh-btn" data-gh-select="' + esc(prevId) + '"' + (prevId ? "" : " disabled") + '>← 上一项</button>' +
 '<button type="button" class="gh-btn" data-gh-select="' + esc(nextId) + '"' + (nextId ? "" : " disabled") + '>下一项 →</button></div></div>' +
-'<div class="gh-wb-title"><h2>' + esc(text(cur.name)) + "</h2>" + slugNote(cur) + "</div>" +
-'<div class="gh-wb-badges">' + starBadge(cur) + statusBadge(cur) + badge(cur) + topoBadge(cur) + (rigorLbl ? '<span class="gh-chip">' + esc(rigorLbl) + "</span>" : "") + chipsHtml(cur) + "</div>" +
+'<div class="gh-wb-title"><div class="gh-wb-title-main"><h2>' + esc(text(cur.name)) + "</h2>" + slugNote(cur) + "</div>" + titleEnterHtml + "</div>" +
+'<div class="gh-wb-badges">' + starBadge(cur) + statusBadge(cur) + badge(cur) + topoBadge(cur) + (rigorLbl ? '<span class="gh-chip">' + esc(rigorLbl) + "</span>" : "") + chipsHtml(cur, true) + "</div>" +
 (lead ? '<div class="gh-wb-lead">' + esc(lead) + "</div>" : "") +
 stageHtml +
 actionsHtml +
@@ -1484,6 +1527,23 @@ var baseSummary = qStatus.getAttribute("data-base-summary") || "";
 qStatus.textContent = actParts.length ? "当前已选：" + actParts.join(" · ") : baseSummary;
 qStatus.classList.toggle("is-active", actParts.length > 0);
 }
+var cStatus = document.getElementById("ghControlsStatus");
+if (cStatus) {
+var cParts = [];
+if (state.domain !== "all") cParts.push(label(L.domain || {}, state.domain) || state.domain);
+if (state.has !== "all") {
+var hasBtn = document.querySelector ? document.querySelector('[data-gh-has="' + state.has + '"]') : null;
+var hasLbl = hasBtn ? text(hasBtn.textContent).replace(/\d+$/, "").trim() : state.has;
+cParts.push(hasLbl || state.has);
+}
+if (state.starMin > 0) cParts.push("★" + fmtStars(state.starMin) + "+");
+if (state.arch !== "all") cParts.push(label(L.arch, state.arch) || state.arch);
+if (state.topo !== "all") cParts.push(label(L.topoShort || L.topo, state.topo) || state.topo);
+if (state.sort !== "default") cParts.push(label(L.sort, state.sort) || state.sort);
+var cBase = cStatus.getAttribute("data-base-summary") || "";
+cStatus.textContent = cParts.length ? "已选：" + cParts.join(" · ") : cBase;
+cStatus.classList.toggle("is-active", cParts.length > 0);
+}
 var catBtns = document.querySelectorAll("[data-gh-cat]");
 if (catBtns.length && document.querySelectorAll("[data-gh-domain]").length) {
 var domItems = state.domain === "all" ? ENTRIES : ENTRIES.filter(function (e) { return text(e.domain) === state.domain; });
@@ -1685,6 +1745,14 @@ setQuickCollapsed(!qBox.classList.contains("is-collapsed"), true);
 }
 return;
 }
+var cToggle = ev.target.closest ? ev.target.closest("[data-gh-controls-toggle]") : null;
+if (cToggle) {
+var cBox = document.getElementById ? document.getElementById("ghControls") : null;
+if (cBox) {
+setControlsCollapsed(!cBox.classList.contains("is-collapsed"), true);
+}
+return;
+}
 var detailLink = ev.target.closest ? ev.target.closest('a[href*="/index.html"], a[href*="/templates.html"]') : null;
 if (detailLink) {
 ensureThemeSaved();
@@ -1868,13 +1936,28 @@ btn.textContent = col ? "展开快捷筛选 ▼" : "收起 ▲";
 }
 if (remember) { try { localStorage.setItem("paintskills_quick_collapsed", col ? "1" : "0"); } catch (e) {} }
 }
+function setControlsCollapsed(col, remember) {
+var box = document.getElementById ? document.getElementById("ghControls") : null;
+if (!box) return;
+box.classList.toggle("is-collapsed", Boolean(col));
+var btn = document.getElementById ? document.getElementById("ghControlsToggle") : null;
+if (btn) {
+btn.setAttribute("aria-expanded", col ? "false" : "true");
+btn.textContent = col ? "展开筛选 ▼" : "收起 ▲";
+}
+if (remember) { try { localStorage.setItem("paintskills_controls_collapsed", col ? "1" : "0"); } catch (e) {} }
+}
 applyTheme(readTheme(), false);
 try {
 var savedCmp = JSON.parse(localStorage.getItem(CMP_KEY) || "[]");
 if (Array.isArray(savedCmp)) cmpIds = savedCmp.filter(function (id) { return typeof id === "string" && Boolean(entryById[id]); }).slice(0, 4);
 } catch (e) {}
 try { if (localStorage.getItem("paintskills_spot_collapsed") === "1") setSpotCollapsed(true, false); } catch (e) {}
-try { if (localStorage.getItem("paintskills_quick_collapsed") === "1") setQuickCollapsed(true, false); } catch (e) {}
+try {
+var qSaved = localStorage.getItem("paintskills_quick_collapsed");
+setQuickCollapsed(qSaved === "0" ? false : true, false);
+} catch (e) { setQuickCollapsed(true, false); }
+try { if (localStorage.getItem("paintskills_controls_collapsed") === "1") setControlsCollapsed(true, false); } catch (e) {}
 var initHash = window.location && typeof window.location.hash === "string" ? window.location.hash : "";
 var savedRet = readSavedReturn();
 if (initHash) applyHashToState(initHash);
@@ -2063,11 +2146,11 @@ export function renderGalleryHome({ entries, title, themesCss, wire = null, pres
     ...(sources.length ? [`${sources.length} 个搜索来源`] : []),
   ];
   const quickSummary = quickMetaParts.join(" · ");
-  const quickHtml = (scenariosHtml || sourcesStripHtml) ? `<div class="gh-quick" id="ghQuick">
+  const quickHtml = (scenariosHtml || sourcesStripHtml) ? `<div class="gh-quick is-collapsed" id="ghQuick">
 <div class="gh-quick-head">
 <span class="gh-quick-title">快捷筛选</span>
 <span class="gh-quick-summary" id="ghQuickStatus" data-base-summary="${esc(quickSummary)}">${esc(quickSummary)}</span>
-<button type="button" class="gh-spot-toggle" id="ghQuickToggle" data-gh-quick-toggle aria-expanded="true" aria-controls="ghQuickBody">收起 ▲</button>
+<button type="button" class="gh-spot-toggle" id="ghQuickToggle" data-gh-quick-toggle aria-expanded="false" aria-controls="ghQuickBody">展开快捷筛选 ▼</button>
 </div>
 <div class="gh-quick-body" id="ghQuickBody">${scenariosHtml}${sourcesStripHtml}</div>
 </div>` : "";
@@ -2200,16 +2283,16 @@ ${stat("收录技能", stats.total)}${hasMix ? stat("交互说明书", manualCou
 </dl>
 </div>
 ${spotlightHtml}
-${domainsHtml}
 ${quickHtml}
 </section>
 ${featuredHtml}
 <section class="gh-index" aria-label="全部技能">
-<div class="gh-controls">
-<div class="gh-controls-row">
-${readerHtml || '<span class="gh-count" style="font-weight:700;color:var(--ink-1);">全部技能</span>'}
-<div class="gh-tools">
+<div class="gh-controls" id="ghControls">
+<div class="gh-controls-head">
+<span class="gh-quick-title">条件筛选</span>
+<span class="gh-quick-summary" id="ghControlsStatus" data-base-summary="${esc([domList.length ? `${domList.length} 个领域` : "", "状态 / 星标 / 排序"].filter(Boolean).join(" · "))}">${esc([domList.length ? `${domList.length} 个领域` : "", "状态 / 星标 / 排序"].filter(Boolean).join(" · "))}</span>
 <span class="gh-count" id="ghCount" aria-live="polite">显示 ${entries.length} / ${entries.length} 个技能</span>
+<div class="gh-tools">
 ${hasNav ? '<button type="button" class="gh-btn" id="ghNavToggle" data-gh-nav-toggle aria-expanded="true" aria-controls="ghNav">收起目录</button>' : ""}
 <div class="gh-views" role="group" aria-label="视图">
 <button type="button" class="gh-btn" data-gh-view="workbench" aria-pressed="${safeView === "workbench"}">分栏试看台</button>
@@ -2217,8 +2300,12 @@ ${hasNav ? '<button type="button" class="gh-btn" id="ghNavToggle" data-gh-nav-to
 <button type="button" class="gh-btn" data-gh-view="cards" aria-pressed="${safeView === "cards"}">摘要卡片</button>
 <button type="button" class="gh-btn" data-gh-view="table" aria-pressed="${safeView === "table"}">对比速查表</button>
 </div>
+<button type="button" class="gh-spot-toggle" id="ghControlsToggle" data-gh-controls-toggle aria-expanded="true" aria-controls="ghControlsBody">收起 ▲</button>
 </div>
 </div>
+<div class="gh-controls-body" id="ghControlsBody">
+${domainsHtml ? `<div class="gh-controls-row gh-controls-domains">${domainsHtml}</div>` : ""}
+${readerHtml ? `<div class="gh-controls-row">${readerHtml}</div>` : ""}
 ${hasFilterRow2 ? `<div class="gh-controls-row">
 <div class="gh-selects">${starSelHtml}${sourceSelHtml}${archSelHtml}${topoSelHtml}</div>
 <div class="gh-tools">${sortSelHtml}<button type="button" class="gh-btn gh-reset-btn" id="ghResetBtn" data-gh-clear hidden>重置筛选</button></div>
@@ -2263,6 +2350,7 @@ ${hasFilterRow2 ? `<div class="gh-controls-row">
 </div>
 </div>
 </details>
+</div>
 </div>
 <ul class="gh-list" id="ghList"></ul>
 </section>

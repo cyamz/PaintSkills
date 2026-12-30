@@ -211,7 +211,7 @@ test("counts: categories / archetypes / topologies in label-table order, empty o
   assert.deepEqual(statsOf(list), { total: 4, cases: 1, presets: 2, fields: 2 }, 'a live case with zero cases is not "has real cases"; fields = categories with a skill');
   assert.deepEqual(statsOf([]), { total: 0, cases: 0, presets: 0, fields: 0 });
   assert.equal(Object.keys(ARCHETYPE_LABEL).length, 9);
-  assert.equal(Object.keys(CATEGORY_LABEL).length, 30);
+  assert.equal(Object.keys(CATEGORY_LABEL).length, 53);
   assert.equal(Object.keys(TOPOLOGY_LABEL).length, 4);
 });
 
@@ -755,6 +755,42 @@ test("recent update sort, active30d filter, compare basket PK + batch install, a
     assert.ok(sm.includes("https://example.com/gal/") && sm.includes("https://example.com/gal/with-hero/index.html"), "sitemap lists home and detail pages");
     const detailHtml = await readFile(join(tmp, "site", "with-hero", "index.html"), "utf-8");
     assert.ok(detailHtml.includes('property="og:title"') && detailHtml.includes('rel="canonical" href="https://example.com/gal/with-hero/index.html"'), "detail page emits canonical and OG meta tags");
+    assert.ok(detailHtml.includes('"galleryUrl":"https://example.com/gal/"') && detailHtml.includes('id="downloadHtmlBtn"'), "detail page embeds galleryUrl for single-file HTML export");
     assert.ok(res.count === 1);
   });
+});
+
+test("filter box defaults (quick collapsed, controls expanded with domains & toggle) and clean workbench entry", async () => {
+  const entries = [
+    entry({ id: "sk-a", name: "SkillA", domain: "design", category: "web", hasLiveCase: true, caseCount: 1, presetCount: 2, gh: "https://github.com/a/b", url: "https://skills.sh/a/b/sk-a" }),
+    entry({ id: "sk-b", name: "SkillB", domain: "video", category: "video_edit", hasManual: false, gh: "https://github.com/c/d" }),
+  ];
+  const html = renderGalleryHome({
+    entries, title: "Atlas", themesCss: "", wire: null, defaultView: "workbench",
+    domains: [{ id: "design", label: "设计审美" }, { id: "video", label: "视频与动态短片" }],
+    scenarios: [{ id: "sc1", label: "场景一", domain: "design" }],
+  });
+  assert.ok(html.includes('<div class="gh-quick is-collapsed" id="ghQuick">'), "first filter box (#ghQuick) defaults to collapsed");
+  assert.ok(html.includes('<div class="gh-controls" id="ghControls">'), "second filter box (#ghControls) defaults to expanded");
+  assert.ok(html.indexOf('id="ghControlsBody"') < html.indexOf('class="gh-domain-bar"'), "domain buttons live inside the second filter box (#ghControlsBody)");
+  assert.ok(html.includes('id="ghControlsToggle" data-gh-controls-toggle aria-expanded="true"'), "second filter box ships with expand/collapse toggle");
+  assert.ok(html.includes(".gh-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}"), "view switcher bar aligns flush right");
+
+  const p = await runPage(html);
+  p.byId.ghControls = p.el({ id: "ghControls" });
+  p.byId.ghControlsToggle = p.el({ id: "ghControlsToggle", attrs: { "data-gh-controls-toggle": "" } });
+  p.click(p.byId.ghControlsToggle);
+  assert.equal(p.byId.ghControls.classList.contains("is-collapsed"), true, "clicking controls toggle collapses second filter box");
+  assert.equal(p.store.paintskills_controls_collapsed, "1", "controls collapsed state persists");
+  p.click(p.byId.ghControlsToggle);
+  assert.equal(p.byId.ghControls.classList.contains("is-collapsed"), false, "clicking again expands second filter box");
+
+  // Workbench preview must expose ONE entry link inside .gh-wb-title and zero other <a> links in preview body
+  const wbHtml = p.list.innerHTML;
+  const inspStart = wbHtml.indexOf('id="ghWbInsp"');
+  assert.ok(inspStart > 0);
+  const inspHtml = wbHtml.slice(inspStart);
+  const linksInInsp = inspHtml.match(/<a\b[^>]*>/g) || [];
+  assert.equal(linksInInsp.length, 1, "workbench preview has exactly ONE jump link (the title entry CTA)");
+  assert.ok(linksInInsp[0].includes('class="gh-wb-enter"') && linksInInsp[0].includes('href="./sk-a/index.html"'), "the sole link is the prominent .gh-wb-enter button in the title row");
 });

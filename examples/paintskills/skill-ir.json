@@ -12,8 +12,8 @@
     ],
     "category": "tools",
     "token_budget": {
-      "entry": 5182,
-      "full": 27576
+      "entry": 5140,
+      "full": 27822
     },
     "permissions": [
       "read_fs",
@@ -28,7 +28,7 @@
       "README 卡片",
       "零依赖引擎"
     ],
-    "source_fingerprint": "sha256:6a8b8adc20cb"
+    "source_fingerprint": "sha256:c0658abd22b7"
   },
   "verdict": {
     "rigor": {
@@ -242,7 +242,7 @@
           "file": "SKILL.md",
           "lines": [
             290,
-            331
+            329
           ],
           "hash": "sha256:a29bbc430307"
         }
@@ -1738,7 +1738,7 @@
             "file": "SKILL.md",
             "lines": [
               122,
-              331
+              329
             ],
             "hash": "sha256:8568ff1f7955"
           }
@@ -1881,57 +1881,57 @@
         "path": "references/archetype-playbook.md",
         "role": "reference",
         "bytes": 15853,
-        "line_count": 256,
-        "tokens": 3929
+        "tokens": 3929,
+        "line_count": 256
       },
       {
         "path": "references/import-design.md",
         "role": "reference",
         "bytes": 1850,
-        "line_count": 40,
-        "tokens": 463
+        "tokens": 463,
+        "line_count": 40
       },
       {
         "path": "references/ir-extraction.md",
         "role": "reference",
         "bytes": 16375,
-        "line_count": 238,
-        "tokens": 4054
+        "tokens": 4054,
+        "line_count": 238
       },
       {
         "path": "references/ir-fields.md",
         "role": "reference",
-        "bytes": 32285,
-        "line_count": 478,
-        "tokens": 7970
+        "bytes": 33443,
+        "tokens": 8258,
+        "line_count": 482
       },
       {
         "path": "references/live-case-guide.md",
         "role": "reference",
         "bytes": 14250,
-        "line_count": 217,
-        "tokens": 3534
+        "tokens": 3534,
+        "line_count": 217
       },
       {
         "path": "references/presets-guide.md",
         "role": "reference",
         "bytes": 6574,
-        "line_count": 128,
-        "tokens": 1611
+        "tokens": 1611,
+        "line_count": 128
       },
       {
         "path": "references/topology-selection.md",
         "role": "reference",
         "bytes": 3342,
-        "line_count": 43,
-        "tokens": 833
+        "tokens": 833,
+        "line_count": 43
       },
       {
         "path": "SKILL.md",
         "role": "entry",
-        "bytes": 20827,
-        "line_count": 331,
-        "tokens": 5182
+        "bytes": 20657,
+        "tokens": 5140,
+        "line_count": 329
       }
     ]
   },

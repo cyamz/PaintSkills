@@ -1,1 +1,712 @@
-{"schema_version":"1.1","files":[{"file":"references/archetype-playbook.md","line_count":256,"headings":[{"level":1,"text":"PaintSkills Archetype Playbook (`meta.archetype`)","line_start":1,"line_end":256,"hash":"sha256:9a1bb4bfb550"},{"level":2,"text":"How to decide","line_start":7,"line_end":27,"hash":"sha256:2f22be506598"},{"level":2,"text":"The nine archetypes at a glance","line_start":28,"line_end":43,"hash":"sha256:54babc551b00"},{"level":2,"text":"1. `taste_filter` — 规范约束 / 审美滤镜","line_start":44,"line_end":75,"hash":"sha256:d11833636409"},{"level":2,"text":"2. `template_pack` — 多模板 / 风格库","line_start":76,"line_end":98,"hash":"sha256:16ce410a3ef1"},{"level":2,"text":"3. `skill_suite` — 套件 / 总纲型","line_start":99,"line_end":117,"hash":"sha256:efe59e9def39"},{"level":2,"text":"4. `media_gen` — 图像 / 视频 / PPT / SVG 生成","line_start":118,"line_end":139,"hash":"sha256:ffcbefb074df"},{"level":2,"text":"5. `audit_critique` — 评审 / 诊断 / 重构","line_start":140,"line_end":157,"hash":"sha256:8698c37fe739"},{"level":2,"text":"6. `tool_bridge` — 工具流 / MCP / CLI 桥接","line_start":158,"line_end":176,"hash":"sha256:10df96877014"},{"level":2,"text":"7. `facilitator` — 访谈 / 引导 / 策略共创","line_start":177,"line_end":195,"hash":"sha256:5af2b84605e7"},{"level":2,"text":"8. `workflow_sop` — 标准流水线 / 门禁执行","line_start":196,"line_end":214,"hash":"sha256:ed4c67a46aa8"},{"level":2,"text":"9. `reference_kb` — 知识速查库 / API 与模式手册","line_start":215,"line_end":233,"hash":"sha256:66bfd1d13264"},{"level":2,"text":"Mechanism Cap & Data-Driven Blocks","line_start":234,"line_end":250,"hash":"sha256:b418826803cc"},{"level":2,"text":"Archetype × topology","line_start":251,"line_end":256,"hash":"sha256:69d5ef146844"}]},{"file":"references/import-design.md","line_count":40,"headings":[{"level":1,"text":"PaintSkills Design Catalog Import (`import-design`)","line_start":1,"line_end":40,"hash":"sha256:05305d7d6eaf"},{"level":2,"text":"Command","line_start":6,"line_end":15,"hash":"sha256:571953b32f6c"},{"level":2,"text":"What `import-design` writes","line_start":16,"line_end":25,"hash":"sha256:a9daed196cc3"},{"level":2,"text":"Required checks after importing","line_start":26,"line_end":40,"hash":"sha256:d6110b8c5cd5"}]},{"file":"references/ir-extraction.md","line_count":238,"headings":[{"level":1,"text":"PaintSkills IR Extraction Guide (`skill-ir.json`)","line_start":1,"line_end":238,"hash":"sha256:5920c28344ef"},{"level":2,"text":"1. Hard Budgets (Enforced by Gate G4)","line_start":7,"line_end":30,"hash":"sha256:939a456032c1"},{"level":2,"text":"2. Five-Tab Coverage Mapping","line_start":31,"line_end":89,"hash":"sha256:93a62464b805"},{"level":2,"text":"3. Conditional Branches (`env_toggles`)","line_start":90,"line_end":102,"hash":"sha256:0ae2ff4e82f9"},{"level":2,"text":"4. Reader-Facing Text and Imported Data","line_start":103,"line_end":113,"hash":"sha256:bf71128fb8ff"},{"level":2,"text":"5. Classification, Verdict, Rule Levels & Presets","line_start":114,"line_end":218,"hash":"sha256:87d747f7dd85"},{"level":3,"text":"5.1 Archetype and category","line_start":117,"line_end":128,"hash":"sha256:ec255164804c"},{"level":3,"text":"5.2 `verdict` — the five-dimension quality strip (required)","line_start":129,"line_end":171,"hash":"sha256:17a5c09695ce"},{"level":3,"text":"5.3 Rule levels and do / don't","line_start":172,"line_end":211,"hash":"sha256:70cb3f5dc777"},{"level":3,"text":"5.4 `presets`, `related`, `forks`","line_start":212,"line_end":218,"hash":"sha256:5224a19e8d04"},{"level":2,"text":"6. Citations come from `outline.json`","line_start":219,"line_end":238,"hash":"sha256:609e7d6fdaa2"}]},{"file":"references/ir-fields.md","line_count":478,"headings":[{"level":1,"text":"PaintSkills IR Field Reference (`skill-ir.json`)","line_start":1,"line_end":478,"hash":"sha256:345312e04413"},{"level":2,"text":"1. Top level","line_start":19,"line_end":39,"hash":"sha256:400e381a38c7"},{"level":2,"text":"2. `meta`","line_start":40,"line_end":77,"hash":"sha256:ae97d75653f1"},{"level":2,"text":"3. `overview` — Tab 1 \"一眼看懂\"","line_start":78,"line_end":131,"hash":"sha256:a1799ea8462e"},{"level":3,"text":"`overview.how_to_use`","line_start":92,"line_end":99,"hash":"sha256:2ec0e11f98ca"},{"level":3,"text":"`overview.how_to_use.inputs[]`","line_start":100,"line_end":108,"hash":"sha256:aecba0819f0d"},{"level":3,"text":"`overview.quality_and_output`","line_start":109,"line_end":115,"hash":"sha256:a1e3165c07fd"},{"level":3,"text":"`overview.quality_and_output.quality_levers[]`","line_start":116,"line_end":131,"hash":"sha256:339983c1cebf"},{"level":2,"text":"4. `flow` — Tab 2 \"怎么运转\"","line_start":132,"line_end":258,"hash":"sha256:ab7bcb833381"},{"level":3,"text":"4.1 `flow.nodes[]`","line_start":142,"line_end":159,"hash":"sha256:a45a317fd506"},{"level":3,"text":"4.2 `flow.nodes[].kind` — who does the step","line_start":160,"line_end":171,"hash":"sha256:95ca9b6011f2"},{"level":3,"text":"4.3 `flow.edges[]`","line_start":172,"line_end":181,"hash":"sha256:86b96999f6be"},{"level":3,"text":"4.4 `flow.scenarios[]`","line_start":182,"line_end":199,"hash":"sha256:8afcbb487d01"},{"level":3,"text":"4.4b `flow.scenarios[].if_bypassed`","line_start":200,"line_end":207,"hash":"sha256:ced7f7d36c11"},{"level":3,"text":"4.5 `flow.scenarios[].steps[]`","line_start":208,"line_end":221,"hash":"sha256:99688eb76c64"},{"level":3,"text":"4.6 `flow.scenarios[].output`","line_start":222,"line_end":258,"hash":"sha256:2b91b629b391"},{"level":2,"text":"5. `catalog[]` — Tab 3 \"规则清单\"","line_start":259,"line_end":289,"hash":"sha256:811822f26322"},{"level":3,"text":"5.1 `catalog[].items[]`","line_start":268,"line_end":282,"hash":"sha256:42a8a21e969f"},{"level":3,"text":"5.2 `catalog[].items[].do_dont`","line_start":283,"line_end":289,"hash":"sha256:7b43f205b02c"},{"level":2,"text":"6. `glossary[]`","line_start":290,"line_end":302,"hash":"sha256:2dec56095b63"},{"level":2,"text":"7. `env_toggles[]`","line_start":303,"line_end":315,"hash":"sha256:1a9f83fbf965"},{"level":2,"text":"8. `disclosure` — Tab 5 \"哪些没验证\"","line_start":316,"line_end":329,"hash":"sha256:7afa81c218ed"},{"level":2,"text":"9. `audit`","line_start":330,"line_end":345,"hash":"sha256:29d470b3b92c"},{"level":3,"text":"9.1 `audit.files[]`","line_start":336,"line_end":345,"hash":"sha256:d550ae5c8a8a"},{"level":2,"text":"10. `related`, `forks`","line_start":346,"line_end":359,"hash":"sha256:c0aea85dfaea"},{"level":2,"text":"11. Enums in one table","line_start":360,"line_end":388,"hash":"sha256:1104a91c9c07"},{"level":2,"text":"12. Minimal skeleton","line_start":389,"line_end":478,"hash":"sha256:fa67bcd0bfed"}]},{"file":"references/live-case-guide.md","line_count":217,"headings":[{"level":1,"text":"PaintSkills Live Case Execution Guide (`--with-case` ONLY)","line_start":1,"line_end":217,"hash":"sha256:63b3ec7c4e68"},{"level":2,"text":"Purpose","line_start":6,"line_end":10,"hash":"sha256:136b10b6f570"},{"level":2,"text":"Three-Piece Structure & Stage Sub-Tabs","line_start":11,"line_end":32,"hash":"sha256:f9f82ddef06d"},{"level":2,"text":"File shape (`schemas/live-case.schema.json`)","line_start":33,"line_end":104,"hash":"sha256:ec825c96c645"},{"level":3,"text":"One case","line_start":60,"line_end":78,"hash":"sha256:82009fa862d1"},{"level":3,"text":"`hero_preview` (top level)","line_start":79,"line_end":87,"hash":"sha256:190815575917"},{"level":3,"text":"`artifact`","line_start":88,"line_end":99,"hash":"sha256:3593888f6847"},{"level":3,"text":"`baseline`","line_start":100,"line_end":104,"hash":"sha256:ad8886f14823"},{"level":2,"text":"Pick the stage from the archetype","line_start":105,"line_end":122,"hash":"sha256:54ae647522e5"},{"level":2,"text":"Imported cases (`import-design`)","line_start":123,"line_end":147,"hash":"sha256:95f0a303f24c"},{"level":2,"text":"Step 0 — Let the user choose the case direction","line_start":148,"line_end":154,"hash":"sha256:2d16b74c68ad"},{"level":2,"text":"How many cases — token cost rule","line_start":155,"line_end":165,"hash":"sha256:69a26086f1da"},{"level":2,"text":"`inline` vs `external`","line_start":166,"line_end":184,"hash":"sha256:65ff9cb41c5a"},{"level":2,"text":"Write for the reader, not for the auditor","line_start":185,"line_end":198,"hash":"sha256:f2419377464a"},{"level":2,"text":"Adding a case the user ran later","line_start":199,"line_end":208,"hash":"sha256:f1ca2d96f900"},{"level":2,"text":"Security & Offline Rules (Enforced by Gate G6)","line_start":209,"line_end":217,"hash":"sha256:2d80e8029ab0"}]},{"file":"references/presets-guide.md","line_count":128,"headings":[{"level":1,"text":"PaintSkills Presets Guide (`presets`)","line_start":1,"line_end":128,"hash":"sha256:2cadb3572f3c"},{"level":2,"text":"When `presets` is required","line_start":6,"line_end":27,"hash":"sha256:103da3123f23"},{"level":2,"text":"Three kinds — pick exactly one `presets.kind`","line_start":28,"line_end":47,"hash":"sha256:4a26e1be5149"},{"level":2,"text":"`theme_swatches`","line_start":48,"line_end":86,"hash":"sha256:438441b09207"},{"level":2,"text":"`layout_wireframe`","line_start":87,"line_end":105,"hash":"sha256:fdf4929cc462"},{"level":2,"text":"`subskill_matrix`","line_start":106,"line_end":116,"hash":"sha256:bc302a490f9f"},{"level":2,"text":"Writing `prompt_tpl`","line_start":117,"line_end":122,"hash":"sha256:dc4fb44e5af1"},{"level":2,"text":"Citations","line_start":123,"line_end":128,"hash":"sha256:a1dfcd9fbc4c"}]},{"file":"references/topology-selection.md","line_count":43,"headings":[{"level":1,"text":"PaintSkills Topology Selection Guide","line_start":1,"line_end":43,"hash":"sha256:e155c5bad1ee"},{"level":2,"text":"Combining Secondary Traits","line_start":21,"line_end":27,"hash":"sha256:c64124cffe08"},{"level":2,"text":"Archetypes vs Topologies","line_start":28,"line_end":43,"hash":"sha256:cd544352b093"}]},{"file":"SKILL.md","line_count":331,"headings":[{"level":1,"text":"PaintSkills — Deterministic Skill-to-Web Visualizer","line_start":20,"line_end":331,"hash":"sha256:6888c3645ab5"},{"level":2,"text":"Non-Negotiable Ground Rules","line_start":30,"line_end":121,"hash":"sha256:01d096139849"},{"level":2,"text":"Step-by-Step Workflow","line_start":122,"line_end":331,"hash":"sha256:8568ff1f7955"},{"level":3,"text":"Step 1 — Deterministic Static Scan","line_start":128,"line_end":152,"hash":"sha256:7ddb2d88c33c"},{"level":3,"text":"Step 2 — Read Extraction References & Target Skill","line_start":153,"line_end":174,"hash":"sha256:4d171779cab2"},{"level":3,"text":"Step 3 — Draft `.paintskills/skill-ir.json`","line_start":175,"line_end":207,"hash":"sha256:a954007cc1ab"},{"level":3,"text":"Step 4 — Fail-Closed Validation Gate (Loop Until 0 Errors)","line_start":208,"line_end":239,"hash":"sha256:2f72235c1e87"},{"level":3,"text":"Step 4b — Self-Review: Five Defects Automated Gates Cannot See","line_start":240,"line_end":257,"hash":"sha256:1a195d1b2774"},{"level":3,"text":"Step 5 — Optional Live Case (`--with-case` ONLY)","line_start":258,"line_end":289,"hash":"sha256:6641045d60d8"},{"level":3,"text":"Step 6 — Deterministic Build & Delivery","line_start":290,"line_end":317,"hash":"sha256:d5da9ffc4b8f"},{"level":3,"text":"Maintenance & Export Commands","line_start":318,"line_end":331,"hash":"sha256:1a2b93c4559a"}]}],"unsupported":[]}
+{
+  "schema_version": "1.1",
+  "files": [
+    {
+      "file": "references/archetype-playbook.md",
+      "line_count": 256,
+      "headings": [
+        {
+          "level": 1,
+          "text": "PaintSkills Archetype Playbook (`meta.archetype`)",
+          "line_start": 1,
+          "line_end": 256,
+          "hash": "sha256:9a1bb4bfb550"
+        },
+        {
+          "level": 2,
+          "text": "How to decide",
+          "line_start": 7,
+          "line_end": 27,
+          "hash": "sha256:2f22be506598"
+        },
+        {
+          "level": 2,
+          "text": "The nine archetypes at a glance",
+          "line_start": 28,
+          "line_end": 43,
+          "hash": "sha256:54babc551b00"
+        },
+        {
+          "level": 2,
+          "text": "1. `taste_filter` — 规范约束 / 审美滤镜",
+          "line_start": 44,
+          "line_end": 75,
+          "hash": "sha256:d11833636409"
+        },
+        {
+          "level": 2,
+          "text": "2. `template_pack` — 多模板 / 风格库",
+          "line_start": 76,
+          "line_end": 98,
+          "hash": "sha256:16ce410a3ef1"
+        },
+        {
+          "level": 2,
+          "text": "3. `skill_suite` — 套件 / 总纲型",
+          "line_start": 99,
+          "line_end": 117,
+          "hash": "sha256:efe59e9def39"
+        },
+        {
+          "level": 2,
+          "text": "4. `media_gen` — 图像 / 视频 / PPT / SVG 生成",
+          "line_start": 118,
+          "line_end": 139,
+          "hash": "sha256:ffcbefb074df"
+        },
+        {
+          "level": 2,
+          "text": "5. `audit_critique` — 评审 / 诊断 / 重构",
+          "line_start": 140,
+          "line_end": 157,
+          "hash": "sha256:8698c37fe739"
+        },
+        {
+          "level": 2,
+          "text": "6. `tool_bridge` — 工具流 / MCP / CLI 桥接",
+          "line_start": 158,
+          "line_end": 176,
+          "hash": "sha256:10df96877014"
+        },
+        {
+          "level": 2,
+          "text": "7. `facilitator` — 访谈 / 引导 / 策略共创",
+          "line_start": 177,
+          "line_end": 195,
+          "hash": "sha256:5af2b84605e7"
+        },
+        {
+          "level": 2,
+          "text": "8. `workflow_sop` — 标准流水线 / 门禁执行",
+          "line_start": 196,
+          "line_end": 214,
+          "hash": "sha256:ed4c67a46aa8"
+        },
+        {
+          "level": 2,
+          "text": "9. `reference_kb` — 知识速查库 / API 与模式手册",
+          "line_start": 215,
+          "line_end": 233,
+          "hash": "sha256:66bfd1d13264"
+        },
+        {
+          "level": 2,
+          "text": "Mechanism Cap & Data-Driven Blocks",
+          "line_start": 234,
+          "line_end": 250,
+          "hash": "sha256:b418826803cc"
+        },
+        {
+          "level": 2,
+          "text": "Archetype × topology",
+          "line_start": 251,
+          "line_end": 256,
+          "hash": "sha256:69d5ef146844"
+        }
+      ]
+    },
+    {
+      "file": "references/import-design.md",
+      "line_count": 40,
+      "headings": [
+        {
+          "level": 1,
+          "text": "PaintSkills Design Catalog Import (`import-design`)",
+          "line_start": 1,
+          "line_end": 40,
+          "hash": "sha256:05305d7d6eaf"
+        },
+        {
+          "level": 2,
+          "text": "Command",
+          "line_start": 6,
+          "line_end": 15,
+          "hash": "sha256:571953b32f6c"
+        },
+        {
+          "level": 2,
+          "text": "What `import-design` writes",
+          "line_start": 16,
+          "line_end": 25,
+          "hash": "sha256:a9daed196cc3"
+        },
+        {
+          "level": 2,
+          "text": "Required checks after importing",
+          "line_start": 26,
+          "line_end": 40,
+          "hash": "sha256:d6110b8c5cd5"
+        }
+      ]
+    },
+    {
+      "file": "references/ir-extraction.md",
+      "line_count": 238,
+      "headings": [
+        {
+          "level": 1,
+          "text": "PaintSkills IR Extraction Guide (`skill-ir.json`)",
+          "line_start": 1,
+          "line_end": 238,
+          "hash": "sha256:5920c28344ef"
+        },
+        {
+          "level": 2,
+          "text": "1. Hard Budgets (Enforced by Gate G4)",
+          "line_start": 7,
+          "line_end": 30,
+          "hash": "sha256:939a456032c1"
+        },
+        {
+          "level": 2,
+          "text": "2. Five-Tab Coverage Mapping",
+          "line_start": 31,
+          "line_end": 89,
+          "hash": "sha256:93a62464b805"
+        },
+        {
+          "level": 2,
+          "text": "3. Conditional Branches (`env_toggles`)",
+          "line_start": 90,
+          "line_end": 102,
+          "hash": "sha256:0ae2ff4e82f9"
+        },
+        {
+          "level": 2,
+          "text": "4. Reader-Facing Text and Imported Data",
+          "line_start": 103,
+          "line_end": 113,
+          "hash": "sha256:bf71128fb8ff"
+        },
+        {
+          "level": 2,
+          "text": "5. Classification, Verdict, Rule Levels & Presets",
+          "line_start": 114,
+          "line_end": 218,
+          "hash": "sha256:87d747f7dd85"
+        },
+        {
+          "level": 3,
+          "text": "5.1 Archetype and category",
+          "line_start": 117,
+          "line_end": 128,
+          "hash": "sha256:ec255164804c"
+        },
+        {
+          "level": 3,
+          "text": "5.2 `verdict` — the five-dimension quality strip (required)",
+          "line_start": 129,
+          "line_end": 171,
+          "hash": "sha256:17a5c09695ce"
+        },
+        {
+          "level": 3,
+          "text": "5.3 Rule levels and do / don't",
+          "line_start": 172,
+          "line_end": 211,
+          "hash": "sha256:70cb3f5dc777"
+        },
+        {
+          "level": 3,
+          "text": "5.4 `presets`, `related`, `forks`",
+          "line_start": 212,
+          "line_end": 218,
+          "hash": "sha256:5224a19e8d04"
+        },
+        {
+          "level": 2,
+          "text": "6. Citations come from `outline.json`",
+          "line_start": 219,
+          "line_end": 238,
+          "hash": "sha256:609e7d6fdaa2"
+        }
+      ]
+    },
+    {
+      "file": "references/ir-fields.md",
+      "line_count": 482,
+      "headings": [
+        {
+          "level": 1,
+          "text": "PaintSkills IR Field Reference (`skill-ir.json`)",
+          "line_start": 1,
+          "line_end": 482,
+          "hash": "sha256:252f43a0d53d"
+        },
+        {
+          "level": 2,
+          "text": "1. Top level",
+          "line_start": 19,
+          "line_end": 40,
+          "hash": "sha256:ae9ef66ccd7e"
+        },
+        {
+          "level": 2,
+          "text": "2. `meta`",
+          "line_start": 41,
+          "line_end": 79,
+          "hash": "sha256:2c11a61de02d"
+        },
+        {
+          "level": 2,
+          "text": "3. `overview` — Tab 1 \"一眼看懂\"",
+          "line_start": 80,
+          "line_end": 133,
+          "hash": "sha256:a1799ea8462e"
+        },
+        {
+          "level": 3,
+          "text": "`overview.how_to_use`",
+          "line_start": 94,
+          "line_end": 101,
+          "hash": "sha256:2ec0e11f98ca"
+        },
+        {
+          "level": 3,
+          "text": "`overview.how_to_use.inputs[]`",
+          "line_start": 102,
+          "line_end": 110,
+          "hash": "sha256:aecba0819f0d"
+        },
+        {
+          "level": 3,
+          "text": "`overview.quality_and_output`",
+          "line_start": 111,
+          "line_end": 117,
+          "hash": "sha256:a1e3165c07fd"
+        },
+        {
+          "level": 3,
+          "text": "`overview.quality_and_output.quality_levers[]`",
+          "line_start": 118,
+          "line_end": 133,
+          "hash": "sha256:339983c1cebf"
+        },
+        {
+          "level": 2,
+          "text": "4. `flow` — Tab 2 \"怎么运转\"",
+          "line_start": 134,
+          "line_end": 260,
+          "hash": "sha256:ab7bcb833381"
+        },
+        {
+          "level": 3,
+          "text": "4.1 `flow.nodes[]`",
+          "line_start": 144,
+          "line_end": 161,
+          "hash": "sha256:a45a317fd506"
+        },
+        {
+          "level": 3,
+          "text": "4.2 `flow.nodes[].kind` — who does the step",
+          "line_start": 162,
+          "line_end": 173,
+          "hash": "sha256:95ca9b6011f2"
+        },
+        {
+          "level": 3,
+          "text": "4.3 `flow.edges[]`",
+          "line_start": 174,
+          "line_end": 183,
+          "hash": "sha256:86b96999f6be"
+        },
+        {
+          "level": 3,
+          "text": "4.4 `flow.scenarios[]`",
+          "line_start": 184,
+          "line_end": 201,
+          "hash": "sha256:8afcbb487d01"
+        },
+        {
+          "level": 3,
+          "text": "4.4b `flow.scenarios[].if_bypassed`",
+          "line_start": 202,
+          "line_end": 209,
+          "hash": "sha256:ced7f7d36c11"
+        },
+        {
+          "level": 3,
+          "text": "4.5 `flow.scenarios[].steps[]`",
+          "line_start": 210,
+          "line_end": 223,
+          "hash": "sha256:99688eb76c64"
+        },
+        {
+          "level": 3,
+          "text": "4.6 `flow.scenarios[].output`",
+          "line_start": 224,
+          "line_end": 260,
+          "hash": "sha256:2b91b629b391"
+        },
+        {
+          "level": 2,
+          "text": "5. `catalog[]` — Tab 3 \"规则清单\"",
+          "line_start": 261,
+          "line_end": 291,
+          "hash": "sha256:811822f26322"
+        },
+        {
+          "level": 3,
+          "text": "5.1 `catalog[].items[]`",
+          "line_start": 270,
+          "line_end": 284,
+          "hash": "sha256:42a8a21e969f"
+        },
+        {
+          "level": 3,
+          "text": "5.2 `catalog[].items[].do_dont`",
+          "line_start": 285,
+          "line_end": 291,
+          "hash": "sha256:7b43f205b02c"
+        },
+        {
+          "level": 2,
+          "text": "6. `glossary[]`",
+          "line_start": 292,
+          "line_end": 304,
+          "hash": "sha256:2dec56095b63"
+        },
+        {
+          "level": 2,
+          "text": "7. `env_toggles[]`",
+          "line_start": 305,
+          "line_end": 317,
+          "hash": "sha256:1a9f83fbf965"
+        },
+        {
+          "level": 2,
+          "text": "8. `disclosure` — Tab 5 \"哪些没验证\"",
+          "line_start": 318,
+          "line_end": 331,
+          "hash": "sha256:7afa81c218ed"
+        },
+        {
+          "level": 2,
+          "text": "9. `audit`",
+          "line_start": 332,
+          "line_end": 347,
+          "hash": "sha256:29d470b3b92c"
+        },
+        {
+          "level": 3,
+          "text": "9.1 `audit.files[]`",
+          "line_start": 338,
+          "line_end": 347,
+          "hash": "sha256:d550ae5c8a8a"
+        },
+        {
+          "level": 2,
+          "text": "10. `related`, `forks`",
+          "line_start": 348,
+          "line_end": 362,
+          "hash": "sha256:20c2def9ee37"
+        },
+        {
+          "level": 2,
+          "text": "11. Enums in one table",
+          "line_start": 363,
+          "line_end": 392,
+          "hash": "sha256:45c01c8e3df8"
+        },
+        {
+          "level": 2,
+          "text": "12. Minimal skeleton",
+          "line_start": 393,
+          "line_end": 482,
+          "hash": "sha256:fa67bcd0bfed"
+        }
+      ]
+    },
+    {
+      "file": "references/live-case-guide.md",
+      "line_count": 217,
+      "headings": [
+        {
+          "level": 1,
+          "text": "PaintSkills Live Case Execution Guide (`--with-case` ONLY)",
+          "line_start": 1,
+          "line_end": 217,
+          "hash": "sha256:63b3ec7c4e68"
+        },
+        {
+          "level": 2,
+          "text": "Purpose",
+          "line_start": 6,
+          "line_end": 10,
+          "hash": "sha256:136b10b6f570"
+        },
+        {
+          "level": 2,
+          "text": "Three-Piece Structure & Stage Sub-Tabs",
+          "line_start": 11,
+          "line_end": 32,
+          "hash": "sha256:f9f82ddef06d"
+        },
+        {
+          "level": 2,
+          "text": "File shape (`schemas/live-case.schema.json`)",
+          "line_start": 33,
+          "line_end": 104,
+          "hash": "sha256:ec825c96c645"
+        },
+        {
+          "level": 3,
+          "text": "One case",
+          "line_start": 60,
+          "line_end": 78,
+          "hash": "sha256:82009fa862d1"
+        },
+        {
+          "level": 3,
+          "text": "`hero_preview` (top level)",
+          "line_start": 79,
+          "line_end": 87,
+          "hash": "sha256:190815575917"
+        },
+        {
+          "level": 3,
+          "text": "`artifact`",
+          "line_start": 88,
+          "line_end": 99,
+          "hash": "sha256:3593888f6847"
+        },
+        {
+          "level": 3,
+          "text": "`baseline`",
+          "line_start": 100,
+          "line_end": 104,
+          "hash": "sha256:ad8886f14823"
+        },
+        {
+          "level": 2,
+          "text": "Pick the stage from the archetype",
+          "line_start": 105,
+          "line_end": 122,
+          "hash": "sha256:54ae647522e5"
+        },
+        {
+          "level": 2,
+          "text": "Imported cases (`import-design`)",
+          "line_start": 123,
+          "line_end": 147,
+          "hash": "sha256:95f0a303f24c"
+        },
+        {
+          "level": 2,
+          "text": "Step 0 — Let the user choose the case direction",
+          "line_start": 148,
+          "line_end": 154,
+          "hash": "sha256:2d16b74c68ad"
+        },
+        {
+          "level": 2,
+          "text": "How many cases — token cost rule",
+          "line_start": 155,
+          "line_end": 165,
+          "hash": "sha256:69a26086f1da"
+        },
+        {
+          "level": 2,
+          "text": "`inline` vs `external`",
+          "line_start": 166,
+          "line_end": 184,
+          "hash": "sha256:65ff9cb41c5a"
+        },
+        {
+          "level": 2,
+          "text": "Write for the reader, not for the auditor",
+          "line_start": 185,
+          "line_end": 198,
+          "hash": "sha256:f2419377464a"
+        },
+        {
+          "level": 2,
+          "text": "Adding a case the user ran later",
+          "line_start": 199,
+          "line_end": 208,
+          "hash": "sha256:f1ca2d96f900"
+        },
+        {
+          "level": 2,
+          "text": "Security & Offline Rules (Enforced by Gate G6)",
+          "line_start": 209,
+          "line_end": 217,
+          "hash": "sha256:2d80e8029ab0"
+        }
+      ]
+    },
+    {
+      "file": "references/presets-guide.md",
+      "line_count": 128,
+      "headings": [
+        {
+          "level": 1,
+          "text": "PaintSkills Presets Guide (`presets`)",
+          "line_start": 1,
+          "line_end": 128,
+          "hash": "sha256:2cadb3572f3c"
+        },
+        {
+          "level": 2,
+          "text": "When `presets` is required",
+          "line_start": 6,
+          "line_end": 27,
+          "hash": "sha256:103da3123f23"
+        },
+        {
+          "level": 2,
+          "text": "Three kinds — pick exactly one `presets.kind`",
+          "line_start": 28,
+          "line_end": 47,
+          "hash": "sha256:4a26e1be5149"
+        },
+        {
+          "level": 2,
+          "text": "`theme_swatches`",
+          "line_start": 48,
+          "line_end": 86,
+          "hash": "sha256:438441b09207"
+        },
+        {
+          "level": 2,
+          "text": "`layout_wireframe`",
+          "line_start": 87,
+          "line_end": 105,
+          "hash": "sha256:fdf4929cc462"
+        },
+        {
+          "level": 2,
+          "text": "`subskill_matrix`",
+          "line_start": 106,
+          "line_end": 116,
+          "hash": "sha256:bc302a490f9f"
+        },
+        {
+          "level": 2,
+          "text": "Writing `prompt_tpl`",
+          "line_start": 117,
+          "line_end": 122,
+          "hash": "sha256:dc4fb44e5af1"
+        },
+        {
+          "level": 2,
+          "text": "Citations",
+          "line_start": 123,
+          "line_end": 128,
+          "hash": "sha256:a1dfcd9fbc4c"
+        }
+      ]
+    },
+    {
+      "file": "references/topology-selection.md",
+      "line_count": 43,
+      "headings": [
+        {
+          "level": 1,
+          "text": "PaintSkills Topology Selection Guide",
+          "line_start": 1,
+          "line_end": 43,
+          "hash": "sha256:e155c5bad1ee"
+        },
+        {
+          "level": 2,
+          "text": "Combining Secondary Traits",
+          "line_start": 21,
+          "line_end": 27,
+          "hash": "sha256:c64124cffe08"
+        },
+        {
+          "level": 2,
+          "text": "Archetypes vs Topologies",
+          "line_start": 28,
+          "line_end": 43,
+          "hash": "sha256:cd544352b093"
+        }
+      ]
+    },
+    {
+      "file": "SKILL.md",
+      "line_count": 329,
+      "headings": [
+        {
+          "level": 1,
+          "text": "PaintSkills — Deterministic Skill-to-Web Visualizer",
+          "line_start": 17,
+          "line_end": 329,
+          "hash": "sha256:ef50a200dbfb"
+        },
+        {
+          "level": 2,
+          "text": "Non-Negotiable Ground Rules",
+          "line_start": 27,
+          "line_end": 118,
+          "hash": "sha256:01d096139849"
+        },
+        {
+          "level": 2,
+          "text": "Step-by-Step Workflow",
+          "line_start": 119,
+          "line_end": 329,
+          "hash": "sha256:a3b60103cdec"
+        },
+        {
+          "level": 3,
+          "text": "Step 1 — Deterministic Static Scan",
+          "line_start": 126,
+          "line_end": 150,
+          "hash": "sha256:7ddb2d88c33c"
+        },
+        {
+          "level": 3,
+          "text": "Step 2 — Read Extraction References & Target Skill",
+          "line_start": 151,
+          "line_end": 172,
+          "hash": "sha256:4d171779cab2"
+        },
+        {
+          "level": 3,
+          "text": "Step 3 — Draft `.paintskills/skill-ir.json`",
+          "line_start": 173,
+          "line_end": 205,
+          "hash": "sha256:a954007cc1ab"
+        },
+        {
+          "level": 3,
+          "text": "Step 4 — Fail-Closed Validation Gate (Loop Until 0 Errors)",
+          "line_start": 206,
+          "line_end": 237,
+          "hash": "sha256:2f72235c1e87"
+        },
+        {
+          "level": 3,
+          "text": "Step 4b — Self-Review: Five Defects Automated Gates Cannot See",
+          "line_start": 238,
+          "line_end": 255,
+          "hash": "sha256:1a195d1b2774"
+        },
+        {
+          "level": 3,
+          "text": "Step 5 — Optional Live Case (`--with-case` ONLY)",
+          "line_start": 256,
+          "line_end": 287,
+          "hash": "sha256:6641045d60d8"
+        },
+        {
+          "level": 3,
+          "text": "Step 6 — Deterministic Build & Delivery",
+          "line_start": 288,
+          "line_end": 315,
+          "hash": "sha256:d5da9ffc4b8f"
+        },
+        {
+          "level": 3,
+          "text": "Maintenance & Export Commands",
+          "line_start": 316,
+          "line_end": 329,
+          "hash": "sha256:1a2b93c4559a"
+        }
+      ]
+    }
+  ],
+  "unsupported": []
+}

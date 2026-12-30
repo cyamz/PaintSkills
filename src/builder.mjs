@@ -418,6 +418,7 @@ externalSnippetsJson = snRaw;
 inlineSnippets = {};
 }
 }
+const seoBase = typeof siteUrl === "string" && /^https?:\/\//i.test(siteUrl.trim()) ? siteUrl.trim().replace(/\/+$/, "") + "/" : "";
 const payload = {
 ir,
 layout,
@@ -430,6 +431,7 @@ compiler: `PaintSkills v${VERSION}`,
 hasLiveCase: Boolean(liveCase),
 theme,
 homeHref,
+...(seoBase ? { galleryUrl: seoBase } : {}),
 ...(explicitEvidenceTier ? { evidenceTier: explicitEvidenceTier } : {}),
 ...(explicitProfile ? { profile: explicitProfile } : {}),
 ...(homeLabel ? { homeLabel } : {}),
@@ -440,7 +442,6 @@ homeHref,
 };
 const displayName = ir.meta?.name || ir.meta?.slug || "Skill Guide";
 const title = `${displayName} · PaintSkills 交互式说明书`;
-const seoBase = typeof siteUrl === "string" && /^https?:\/\//i.test(siteUrl.trim()) ? siteUrl.trim().replace(/\/+$/, "") + "/" : "";
 const pageSeg = pageDir ? encodeURIComponent(pageDir) + "/" : "";
 const canonicalUrl = seoBase ? `${seoBase}${pageSeg}${encodeURIComponent(basename(resolvedOut))}` : "";
 const rawThumb = typeof payloadLiveCase?.hero_preview?.thumb === "string" ? payloadLiveCase.hero_preview.thumb.trim() : "";

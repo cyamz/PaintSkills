@@ -302,6 +302,12 @@ declares — `import-design` writes `external` — and falls back to `inline`.)
 - `--assets-mode inline` bundles everything into one shareable file.
 - `--assets-mode external` writes an `assets/` folder next to the page (artifact
   HTML, process pages, images, video, slides). Use it for gallery sites.
+- `--site-url <url>` (on `build` or `gallery`) injects canonical / Open Graph
+  tags, generates `sitemap.xml` / `robots.txt` for galleries, and binds the
+  detail page header's **下载整页 HTML** button so exported single-file HTML
+  pages keep the top-left return-to-gallery link pointed at the gallery's
+  online network URL while inlining styles, scripts, snippets, and relative
+  case assets.
 - When `presets.items` is longer than `presets.standalone_threshold` (default
   12), the builder also writes `templates.html` next to the page.
 

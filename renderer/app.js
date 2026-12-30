@@ -156,7 +156,16 @@ video_explainer: "口播与科普解说", video_promo: "产品宣传与 MG 短�
 video_engine: "前端视频引擎与框架", video_edit: "视频剪辑与后期工具",
 video_storyboard: "分镜脚本与短剧漫剧", video_audio: "配乐、音效与字幕",
 video_code: "代码视频与多画风",
-slides_deck: "原生 PPTX 与演讲", slides_web: "网页与 MD 幻灯片", copy_office: "品牌文案与办公文档",
+slides_deck: "原生 PPTX 与演讲", slides_web: "网页与 MD 幻灯片", office_docs: "PDF / Word / 表格处理", copy_office: "品牌文案与办公文档",
+copy_brand: "品牌语调与产品文案", copy_content: "内容写作与口播文案",
+writing_humanize: "去 AI 味与文风打磨", writing_docs: "技术文档与说明手册", writing_pkm: "笔记排版与知识整理",
+dec_grill: "深度追问与方案压测", dec_mental: "思维模型与决策框架",
+dec_spec: "需求定义、PRD 与规格收敛", dec_plan: "多步计划与任务追踪",
+game_engine: "游戏引擎与项目架构", game_systems: "游戏 AI、玩法系统与数值",
+game_feel_shader: "手感反馈与着色器", game_assets_3d: "游戏美术与 3D 资产管线", game_ui: "游戏 HUD 与交互菜单",
+eng_arch: "架构设计、重构与代码图谱", eng_git: "Git 协作、Monorepo 与工作流",
+eng_frontend: "前端框架与 Web 性能工程", eng_mobile: "移动端与跨端开发工程", eng_backend: "后端服务、接口与数据层编码",
+eng_review: "代码审查与质量门禁", eng_test_debug: "TDD、自动化测试与排障", eng_agent_dev: "编码 Agent 提效与 Skill/MCP 开发",
 coding: "开发工程", data: "数据", workflow: "工作流", writing: "写作",
 automation: "自动化", other: "其他",
 };
@@ -614,6 +623,202 @@ const URL_JUNK = /["<>`]/;
       : "本次为默认省 Token 编译，未挂载实战包；需要时可追加 --case 重新编译。";
   }
 
+  function resolveGalleryOnlineUrl() {
+    const explicit = norm(DATA.buildMeta?.galleryUrl);
+    if (explicit && /^https?:\/\//i.test(explicit)) return explicit;
+    const rawHome = norm(DATA.buildMeta?.homeHref || document.getElementById("homeBtn")?.getAttribute("href") || "../index.html");
+    if (/^https?:\/\//i.test(rawHome)) return rawHome;
+    if (typeof location !== "undefined" && /^https?:$/i.test(location.protocol || "")) {
+      try { return new URL(rawHome, location.href).href; } catch { /* ignore */ }
+    }
+    return rawHome || "../index.html";
+  }
+
+  function safeJsonForExport(obj) {
+    return JSON.stringify(obj)
+      .replace(/</g, "\\u003c")
+      .replace(/>/g, "\\u003e")
+      .replace(/\u2028/g, "\\u2028")
+      .replace(/\u2029/g, "\\u2029");
+  }
+
+  function isRelativeLocalRef(u) {
+    const s = norm(u);
+    return Boolean(s && !/^data:/i.test(s) && !/^[a-z][a-z0-9+.-]*:/i.test(s) && !s.startsWith("//") && !s.startsWith("#"));
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function inlineExportLiveCase(liveCase, baseHref) {
+    if (!liveCase || typeof liveCase !== "object" || typeof fetch !== "function") return liveCase;
+    const copy = JSON.parse(JSON.stringify(liveCase));
+    const toAbs = (rel) => { try { return new URL(rel, baseHref).href; } catch { return rel; } };
+    const inlineImg = async (rel) => {
+      if (!isRelativeLocalRef(rel)) return rel;
+      const abs = toAbs(rel);
+      try {
+        const res = await fetch(abs);
+        if (!res.ok) return abs;
+        const blob = await res.blob();
+        if (blob.size <= 768 * 1024) return await blobToDataUrl(blob);
+        return abs;
+      } catch { return abs; }
+    };
+    const inlineHtmlRef = async (obj) => {
+      if (!obj || typeof obj !== "object" || !isRelativeLocalRef(obj.html_src)) return;
+      const abs = toAbs(obj.html_src);
+      try {
+        const res = await fetch(abs);
+        if (res.ok) {
+          obj.html = await res.text();
+          delete obj.html_src;
+          return;
+        }
+      } catch { /* fallback to absolute URL */ }
+      obj.html_src = abs;
+    };
+    if (copy.hero_preview && isRelativeLocalRef(copy.hero_preview.thumb)) {
+      copy.hero_preview.thumb = await inlineImg(copy.hero_preview.thumb);
+    }
+    const cases = Array.isArray(copy.cases) ? copy.cases : [];
+    for (const c of cases) {
+      if (!c || typeof c !== "object") continue;
+      if (c.artifact && typeof c.artifact === "object") {
+        await inlineHtmlRef(c.artifact);
+        if (isRelativeLocalRef(c.artifact.thumb)) c.artifact.thumb = await inlineImg(c.artifact.thumb);
+        if (isRelativeLocalRef(c.artifact.poster)) c.artifact.poster = await inlineImg(c.artifact.poster);
+        if (Array.isArray(c.artifact.images)) {
+          for (let i = 0; i < c.artifact.images.length; i++) {
+            const it = c.artifact.images[i];
+            if (typeof it === "string") c.artifact.images[i] = await inlineImg(it);
+            else if (it && typeof it === "object" && isRelativeLocalRef(it.src)) it.src = await inlineImg(it.src);
+          }
+        }
+        if (Array.isArray(c.artifact.slides)) {
+          for (let i = 0; i < c.artifact.slides.length; i++) {
+            const it = c.artifact.slides[i];
+            if (typeof it === "string") c.artifact.slides[i] = await inlineImg(it);
+            else if (it && typeof it === "object" && isRelativeLocalRef(it.src)) it.src = await inlineImg(it.src);
+          }
+        }
+        if (isRelativeLocalRef(c.artifact.video)) c.artifact.video = toAbs(c.artifact.video);
+        if (isRelativeLocalRef(c.artifact.pdf)) c.artifact.pdf = toAbs(c.artifact.pdf);
+        if (Array.isArray(c.artifact.files)) {
+          for (let i = 0; i < c.artifact.files.length; i++) {
+            const f = c.artifact.files[i];
+            if (typeof f === "string" && isRelativeLocalRef(f)) c.artifact.files[i] = toAbs(f);
+            else if (f && typeof f === "object" && isRelativeLocalRef(f.href)) f.href = toAbs(f.href);
+          }
+        }
+      }
+      if (c.baseline && typeof c.baseline === "object") await inlineHtmlRef(c.baseline);
+      if (Array.isArray(c.process_parts)) {
+        for (const pp of c.process_parts) await inlineHtmlRef(pp);
+      }
+    }
+    return copy;
+  }
+
+  async function buildStandaloneHtmlString() {
+    await ensureSnippets();
+    const onlineHome = resolveGalleryOnlineUrl();
+    const activeTheme = document.documentElement.getAttribute("data-theme") || DATA.buildMeta?.theme || "paper";
+    const isHttp = typeof location !== "undefined" && /^https?:$/i.test(location.protocol || "");
+    const pageBase = isHttp ? location.href.split("#")[0] : "";
+    const exportMeta = { ...(DATA.buildMeta || {}), theme: activeTheme, homeHref: onlineHome };
+    delete exportMeta.snippetsHref;
+    if (/^https?:\/\//i.test(onlineHome)) exportMeta.galleryUrl = onlineHome;
+    const exportLiveCase = isHttp ? await inlineExportLiveCase(DATA.liveCase, pageBase) : DATA.liveCase;
+    const exportData = {
+      ...DATA,
+      snippets: SNIPPETS,
+      liveCase: exportLiveCase,
+      buildMeta: exportMeta,
+    };
+    const dataLiteral = `window.__PAINTSKILLS_DATA__ = ${safeJsonForExport(exportData)};`;
+    if (isHttp && typeof fetch === "function") {
+      try {
+        const res = await fetch(pageBase);
+        if (res.ok) {
+          let html = await res.text();
+          const cssMatch = html.match(/<link\b[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+paintskills\.css[^"']*)["'][^>]*\/?>/i);
+          if (cssMatch) {
+            const cssRes = await fetch(new URL(cssMatch[1], pageBase).href);
+            if (cssRes.ok) {
+              const cssText = await cssRes.text();
+              const idx = html.indexOf(cssMatch[0]);
+              html = html.slice(0, idx) + `<style>${cssText}</style>` + html.slice(idx + cssMatch[0].length);
+            }
+          }
+          const closeTag = "</" + "script>";
+          const jsRe = new RegExp('<script\\b[^>]*src=["\']([^"\']+paintskills\\.js[^"\']*)["\'][^>]*>' + closeTag, "i");
+          const jsMatch = html.match(jsRe);
+          if (jsMatch) {
+            const jsRes = await fetch(new URL(jsMatch[1], pageBase).href);
+            if (jsRes.ok) {
+              const jsText = await jsRes.text();
+              const idx = html.indexOf(jsMatch[0]);
+              html = html.slice(0, idx) + "<script>" + jsText + closeTag + html.slice(idx + jsMatch[0].length);
+            }
+          }
+          html = html.replace(/(<html\b[^>]*\bdata-theme=")[^"]*(")/i, `$1${esc(activeTheme)}$2`);
+          html = html.replace(/(<a\b[^>]*\bid="homeBtn"[^>]*\bhref=")[^"]*(")/i, `$1${esc(onlineHome)}$2`);
+          html = html.replace(/(<a\b[^>]*\bhref=")[^"]*("[^>]*\bid="homeBtn")/i, `$1${esc(onlineHome)}$2`);
+          const marker = "window.__PAINTSKILLS_DATA__ = ";
+          const start = html.indexOf(marker);
+          if (start >= 0) {
+            const endTag = html.indexOf(closeTag, start);
+            if (endTag > start) {
+              html = html.slice(0, start) + dataLiteral + "\n  " + html.slice(endTag);
+            }
+          }
+          return html;
+        }
+      } catch { /* fall through to DOM serialization */ }
+    }
+    const clone = document.documentElement.cloneNode(true);
+    clone.setAttribute("data-theme", activeTheme);
+    const cloneHome = clone.querySelector("#homeBtn");
+    if (cloneHome) cloneHome.setAttribute("href", onlineHome);
+    return `<!DOCTYPE html>\n${clone.outerHTML}`;
+  }
+
+  async function downloadStandaloneHtml(btn) {
+    if (!btn || btn.disabled) return;
+    const oldText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "打包中…";
+    try {
+      const html = await buildStandaloneHtmlString();
+      const rawName = norm(IR.meta?.id || IR.meta?.name || "skill")
+        .replace(/[^a-zA-Z0-9._-]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "skill";
+      const fileName = `${rawName}-paintskills.html`;
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      btn.textContent = "已下载 HTML";
+      setTimeout(() => { btn.textContent = oldText; btn.disabled = false; }, 1800);
+    } catch {
+      btn.textContent = "下载失败";
+      setTimeout(() => { btn.textContent = oldText; btn.disabled = false; }, 1800);
+    }
+  }
+
   function hydrateHeader() {
     document.getElementById("hdrSkillBadge").textContent = IR.meta?.name || IR.meta?.slug || "Skill";
     document.getElementById("hdrTagline").textContent = IR.meta?.tagline || "";
@@ -635,22 +840,24 @@ const URL_JUNK = /["<>`]/;
     }
     if (home && !IS_EMBED) {
       const rawHref = home.getAttribute("href") || "";
-      let savedHash = "";
-      try {
-        let raw = "";
-        if (typeof sessionStorage !== "undefined") raw = sessionStorage.getItem("paintskills_gallery_return") || "";
-        if (!raw && typeof window !== "undefined" && typeof window.name === "string" && window.name.startsWith("paintskills_gallery_return:")) {
-          raw = window.name.slice("paintskills_gallery_return:".length);
-        }
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed.hash === "string" && parsed.hash.startsWith("#") && parsed.hash.length > 1) {
-            savedHash = parsed.hash;
+      if (!/^https?:\/\//i.test(rawHref)) {
+        let savedHash = "";
+        try {
+          let raw = "";
+          if (typeof sessionStorage !== "undefined") raw = sessionStorage.getItem("paintskills_gallery_return") || "";
+          if (!raw && typeof window !== "undefined" && typeof window.name === "string" && window.name.startsWith("paintskills_gallery_return:")) {
+            raw = window.name.slice("paintskills_gallery_return:".length);
           }
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed.hash === "string" && parsed.hash.startsWith("#") && parsed.hash.length > 1) {
+              savedHash = parsed.hash;
+            }
+          }
+        } catch { /* ignore */ }
+        if (savedHash && rawHref && !rawHref.includes("#")) {
+          home.setAttribute("href", rawHref + savedHash);
         }
-      } catch { /* ignore */ }
-      if (savedHash && rawHref && !rawHref.includes("#")) {
-        home.setAttribute("href", rawHref + savedHash);
       }
       home.addEventListener("click", (ev) => {
         if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
@@ -669,6 +876,11 @@ const URL_JUNK = /["<>`]/;
           }
         } catch { /* fall through to href (which already carries savedHash when available) */ }
       });
+    }
+
+    const dlBtn = document.getElementById("downloadHtmlBtn");
+    if (dlBtn) {
+      dlBtn.addEventListener("click", () => downloadStandaloneHtml(dlBtn));
     }
 
     const tabCaseCount = document.getElementById("tabCaseCount");
@@ -3317,6 +3529,7 @@ ${allRules.slice(0, 8).map((r) => `
     boundaryHtml, relatedModel, relatedHtml, ruleItems, filterRules, ruleFilter, ruleCardHtml, createTabRouter,
     TAB_IDS: Object.freeze([...TAB_IDS]), THEMES: Object.freeze([...THEMES]),
     ARCHETYPE: Object.freeze({ ...ARCHETYPE }), CATEGORY: Object.freeze({ ...CATEGORY }),
+    resolveGalleryOnlineUrl, buildStandaloneHtmlString,
   });
 })();
 

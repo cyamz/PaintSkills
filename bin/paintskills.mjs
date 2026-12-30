@@ -43,6 +43,7 @@ Commands:
         --theme <name>        paper | archify | blueprint | swiss (default: paper)
         --out <path>          Output HTML path (default: ./dist/<id>.html)
         --home <href>         "返回首页" target (default: ../index.html)
+        --site-url <url>      Online gallery base URL (used for SEO tags and exported single-file home link)
         --card <path>         Optional static README card SVG path
         --assets-mode <mode>  inline | external — external copies oversized case HTML and
                               referenced media into <out>/assets/. Default: follow the
@@ -88,6 +89,7 @@ Commands:
         --title <text>        Site title for <title>/brand/h1 (default: PaintSkills)
         --assets-mode <mode>  external (default) | inline | auto — passed to every build
         --shared-runtime      Share _runtime/paintskills.{css,js} across detail pages
+        --site-url <url>      Public gallery URL (emits OG/sitemap and wires exported HTML back-link)
 
   paintskills import-design <skill-ir.json> [options]
       Merge design-site data (install/links, guide, SKILL.md HTML, real case)
@@ -206,6 +208,7 @@ themeOverride: typeof flags.theme === "string" ? flags.theme : null,
 outPath: flags.out ? resolve(flags.out) : null,
 cardPath: flags.card ? resolve(flags.card) : null,
 homeHref: typeof flags.home === "string" ? flags.home : "../index.html",
+siteUrl: typeof flags["site-url"] === "string" ? flags["site-url"] : null,
 assetsMode,
 homeLabel: typeof flags["home-label"] === "string" ? flags["home-label"] : null,
 tracePath: typeof flags.trace === "string" ? resolve(flags.trace) : null,
@@ -377,7 +380,8 @@ const title = typeof flags.title === "string" ? flags.title : undefined;
 const rawMode = flags["assets-mode"];
 const assetsMode = rawMode === "external" || rawMode === "inline" || rawMode === "auto" ? rawMode : undefined;
 const sharedRuntime = flags["shared-runtime"] === true;
-const res = await buildGallery(examplesDir, outDir, { title, assetsMode, sharedRuntime });
+const siteUrl = typeof flags["site-url"] === "string" ? flags["site-url"] : null;
+const res = await buildGallery(examplesDir, outDir, { title, assetsMode, sharedRuntime, siteUrl });
 console.log(`[PaintSkills] Built static gallery (${res.count} skills${sharedRuntime ? ", shared runtime" : ""}) -> ${res.indexPath}`);
 return;
 }

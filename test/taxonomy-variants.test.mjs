@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import vm from "node:vm";
 import { validateSkillIr, ENUMS } from "../src/validator.mjs";
-import { renderGalleryHome, CATEGORY_LABEL, CATEGORY_DESC, statsOf } from "../src/gallery-home.mjs";
+import { renderGalleryHome, DOMAIN_LABEL, CATEGORY_DOMAIN, CATEGORY_LABEL, CATEGORY_DESC, statsOf } from "../src/gallery-home.mjs";
 import { buildGallery } from "../src/gallery.mjs";
 
 const REPO_ROOT = resolve(import.meta.dirname, "..");
@@ -23,17 +23,29 @@ async function loadHost() {
 
 test("3-layer taxonomy categories are consistent across validator, gallery-home and renderer", async () => {
   const H = await loadHost();
+  for (const dom of ["design", "video", "office", "writing", "decision", "gamedev", "engineering"]) {
+    assert.ok(DOMAIN_LABEL[dom], `gallery-home DOMAIN_LABEL has ${dom}`);
+  }
   for (const cat of [
     "dataviz", "spatial",
     "video_explainer", "video_promo", "video_vfx", "video_engine", "video_edit", "video_storyboard", "video_audio", "video_code",
-    "slides_deck", "slides_web", "copy_office",
+    "slides_deck", "slides_web", "office_docs", "copy_office",
+    "copy_brand", "copy_content", "writing_humanize", "writing_docs", "writing_pkm",
+    "dec_grill", "dec_mental", "dec_spec", "dec_plan",
+    "game_engine", "game_systems", "game_feel_shader", "game_assets_3d", "game_ui",
+    "eng_arch", "eng_git", "eng_frontend", "eng_mobile", "eng_backend", "eng_review", "eng_test_debug", "eng_agent_dev",
   ]) {
     assert.ok(ENUMS.category.has(cat), `validator ENUMS.category has ${cat}`);
+    assert.ok(CATEGORY_DOMAIN[cat], `gallery-home CATEGORY_DOMAIN has ${cat}`);
     assert.ok(CATEGORY_LABEL[cat], `gallery-home CATEGORY_LABEL has ${cat}`);
     assert.ok(CATEGORY_DESC[cat], `gallery-home CATEGORY_DESC has ${cat}`);
     assert.ok(H.CATEGORY[cat], `renderer CATEGORY has ${cat}`);
   }
   assert.equal(CATEGORY_LABEL.motion, "UI 交互动效与手势");
+  assert.equal(CATEGORY_DOMAIN.dec_grill, "decision");
+  assert.equal(CATEGORY_DOMAIN.game_engine, "gamedev");
+  assert.equal(CATEGORY_DOMAIN.writing_humanize, "writing");
+  assert.equal(CATEGORY_DOMAIN.eng_review, "engineering");
 });
 
 test("gallery-home distinguishes shared monorepo stars via repoSkillCount", () => {

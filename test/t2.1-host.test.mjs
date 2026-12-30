@@ -493,6 +493,7 @@ test("Built page: the host runtime carries the router and the exported helpers; 
     assert.ok(app.includes("DATA.buildMeta?.homeLabel"), "build-batch's back-link label is consumed");
     assert.ok(app.includes('document.documentElement.getAttribute("data-theme") || b.theme || "paper"'), "footer theme reads live active data-theme instead of static build theme");
     assert.ok(app.includes('if (document.getElementById("pageFoot")) renderFooter();'), "setTheme keeps footer theme label in sync");
+    assert.ok(html.includes('id="downloadHtmlBtn"') && app.includes("buildStandaloneHtmlString") && app.includes("resolveGalleryOnlineUrl"), "detail page includes standalone HTML download button and online gallery URL resolver");
     assert.ok(!app.includes('rel="noopener">'), "outbound links carry noopener noreferrer");
   });
 });
