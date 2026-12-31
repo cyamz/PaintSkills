@@ -227,6 +227,7 @@ defaultCaseId,
 }
 const PAGE_I18N = resolvePageI18n(BASE_IR);
 const LANG_KEY = "paintskills_page_lang";
+const GLK = "paintskills_gallery_lang";
 let activeLang = PAGE_I18N.default;
 const EN_PACK = () => window.__PAINTSKILLS_EN__ || null;
 function isEnUi() { return normLangCode(activeLang).startsWith("en"); }
@@ -1220,8 +1221,9 @@ if (!PAGE_I18N.languages.includes(code)) return;
 activeLang = code;
 state.forcedCaseLang = "";
 if (remember) {
-try { localStorage.setItem(LANG_KEY, activeLang); } catch { /* ignore */ }
+try { localStorage.setItem(LANG_KEY, activeLang); localStorage.setItem(GLK, activeLang); } catch { /* ignore */ }
 }
+try { const h = location.hash || ""; if (/[#&]lang=/i.test(h)) { const n = h.replace(/([#&]lang=)[^&]*/i, "$1" + activeLang); if (n !== h) history.replaceState(null, "", location.pathname + location.search + n); } } catch { /* ignore */ }
 stopPlayback();
 state.isPlaying = false;
 cancelAutoTour();
@@ -3588,6 +3590,7 @@ try { savedMascot = localStorage.getItem(MASCOT_KEY) || ""; } catch { savedMasco
 if (MASCOTS.includes(savedMascot) && state.mascot !== savedMascot) {
 setMascot(savedMascot, false);
 }
+if (PAGE_I18N.languages.length > 1) { let l = ""; try { l = normLangCode(localStorage.getItem(LANG_KEY) || localStorage.getItem(GLK) || ""); } catch {} if (l && PAGE_I18N.languages.includes(l) && l !== activeLang) setLang(l, false); }
 });
 
 // One delegated handler for everything the v1.1 blocks add: tab jumps, dimension → rule group,
@@ -3952,18 +3955,10 @@ if (IS_FILM) seek(0);
 }
 
 window.addEventListener("load", () => {
-if (PAGE_I18N.languages.length >= 2) {
+if (PAGE_I18N.languages.length > 1) {
 let initLang = "";
-try {
-const m = /[#&]lang=([^&]+)/i.exec(window.location.hash || "");
-if (m) initLang = normLangCode(decodeURIComponent(m[1]));
-} catch { /* ignore */ }
-if (!initLang || !PAGE_I18N.languages.includes(initLang)) {
-try {
-const saved = normLangCode(localStorage.getItem(LANG_KEY) || "");
-if (saved && PAGE_I18N.languages.includes(saved)) initLang = saved;
-} catch { /* ignore */ }
-}
+try { const m = /[#&]lang=([^&]+)/i.exec(location.hash || ""); if (m) initLang = normLangCode(decodeURIComponent(m[1])); } catch {}
+if (!initLang || !PAGE_I18N.languages.includes(initLang)) { try { const saved = normLangCode(localStorage.getItem(LANG_KEY) || ""); if (saved && PAGE_I18N.languages.includes(saved)) initLang = saved; } catch {} }
 activeLang = initLang && PAGE_I18N.languages.includes(initLang) ? initLang : PAGE_I18N.default;
 } else {
 activeLang = PAGE_I18N.default;

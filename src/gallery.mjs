@@ -37,6 +37,54 @@ if (highlights.length >= 3) return highlights;
 }
 return highlights;
 }
+function collectRuleHighlightsEn(ir, en) {
+const highlights = [];
+const items = en?.catalog?.items && typeof en.catalog.items === "object" ? en.catalog.items : {};
+for (const group of Array.isArray(ir?.catalog) ? ir.catalog : []) {
+for (const item of Array.isArray(group?.items) ? group.items : []) {
+if (item?.level !== "redline") continue;
+const key = item.id || item.code;
+const title = (key && items[key] && typeof items[key].title === "string" && items[key].title) || (typeof item.title === "string" ? item.title : "");
+if (title) {
+highlights.push(title);
+if (highlights.length >= 3) return highlights;
+}
+}
+}
+return highlights;
+}
+function buildEnEntry(ir, presetPreviewNames) {
+const en = ir?.i18n?.locales?.en;
+if (!en || typeof en !== "object") return null;
+const out = {};
+const putStr = (k, v) => { if (typeof v === "string" && v.trim()) out[k] = v.trim(); };
+const putArr = (k, v, limit) => {
+if (!Array.isArray(v)) return;
+const arr = v.filter((x) => typeof x === "string" && x.trim());
+if (arr.length) out[k] = limit ? arr.slice(0, limit) : arr;
+};
+putStr("lead", en.overview?.lead);
+putStr("tagline", en.meta?.tagline);
+putStr("summary", en.meta?.summary);
+putArr("tags", en.meta?.tags);
+putStr("verdictHighlight", en.verdict?.highlight);
+putStr("verdictCaveat", en.verdict?.caveat);
+putArr("setupRequires", Array.isArray(en.verdict?.setup?.requires) ? [...new Set(en.verdict.setup.requires)] : null);
+putArr("howSteps", en.overview?.how_it_works, 4);
+const prompt = (Array.isArray(en.overview?.how_to_use?.prompts) ? en.overview.how_to_use.prompts : [])
+.find((x) => typeof x === "string" && x.trim()) || null;
+if (prompt) out.samplePrompt = prompt;
+putArr("whenToUse", en.overview?.when_to_use, 2);
+const localizedPresets = (Array.isArray(ir.presets?.items) ? ir.presets.items : []).map((p) => {
+const e = en.presets?.items && p?.id ? en.presets.items[p.id] : null;
+return typeof e?.name === "string" && e.name.trim() ? e.name.trim() : (typeof p?.name === "string" ? p.name.trim() : "");
+}).filter(Boolean).slice(0, 12);
+if (localizedPresets.length) out.presetPreviewNames = localizedPresets;
+const rules = collectRuleHighlightsEn(ir, en);
+if (rules.length) out.ruleHighlights = rules;
+if (typeof en.presets?.tab_label === "string" && en.presets.tab_label.trim()) out.presetTabLabel = en.presets.tab_label.trim();
+return Object.keys(out).length ? out : null;
+}
 function repoKeyFromGh(gh) {
 if (typeof gh !== "string") return "";
 const m = gh.trim().match(/github\.com\/([^/?#]+\/[^/?#]+)/i);
@@ -113,6 +161,7 @@ hasManual: false,
 evidenceTier: "catalog_only",
 tags: Array.isArray(item?.tags) ? item.tags.filter((x) => typeof x === "string" && x.trim()) : [],
 summary: typeof item?.summary === "string" && item.summary.trim() ? item.summary.trim() : null,
+en: item?.en && typeof item.en === "object" ? item.en : null,
 snapshotDate: typeof item?.snapshotDate === "string" ? item.snapshotDate : null,
 updatedAt,
 verdict: { rigor: null, tokenCost: null, setup: null },
@@ -316,6 +365,7 @@ caseCount: summary.caseCount,
 presetCount: summary.presetCount,
 presetKind: ir.presets?.kind ?? null,
 presetTabLabel: ir.presets?.tab_label ?? null,
+en: buildEnEntry(ir, presetPreviewNames),
 hasTemplatesPage: Boolean(result.templatesOutPath),
 templatesHref: result.templatesOutPath ? `./${dirName}/templates.html` : null,
 detailHref: `./${dirName}/index.html`,
@@ -381,6 +431,15 @@ for (const k of ["howSteps", "samplePrompt", "whenToUse", "presetPreviewNames", 
 const v = e[k];
 if (v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length)) continue;
 d[k] = v;
+}
+if (e.en && typeof e.en === "object") {
+const enWb = {};
+for (const k of ["howSteps", "samplePrompt", "whenToUse", "presetPreviewNames"]) {
+const v = e.en[k];
+if (v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length)) continue;
+enWb[k] = v;
+}
+if (Object.keys(enWb).length) d.en = enWb;
 }
 if (Object.keys(d).length) wbDetails[e.id] = d;
 }

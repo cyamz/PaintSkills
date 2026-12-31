@@ -964,6 +964,7 @@ var L = LABELS;
 var RET_KEY = "paintskills_gallery_return";
 var NEW_TAB_KEY = L.newTabKey || "paintskills_detail_new_tab";
 var LANG_KEY = L.langKey || "paintskills_gallery_lang";
+var PAGE_LANG_KEY = "paintskills_page_lang";
 var DEF_VIEW = (typeof DEFAULT_VIEW === "string" && (DEFAULT_VIEW === "workbench" || DEFAULT_VIEW === "list" || DEFAULT_VIEW === "cards" || DEFAULT_VIEW === "table")) ? DEFAULT_VIEW : "list";
 var state = { q: "", domain: "all", cat: "all", has: "all", arch: "all", topo: "all", source: "all", starMin: 0, sort: "default", view: DEF_VIEW, selected: "", scenario: "", newTab: Boolean(L.detailNewTabDefault), lang: "zh" };
 function isEn() { return state.lang === "en"; }
@@ -999,6 +1000,11 @@ var HAS_STARS = ENTRIES.some(function (e) { return typeof e.stars === "number" &
 function esc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
 function num(v) { return typeof v === "number" && isFinite(v) ? v : 0; }
 function text(v) { return typeof v === "string" ? v.trim() : ""; }
+function lv(e, key) {
+if (!e) return undefined;
+if (isEn() && e.en && typeof e.en === "object" && e.en[key] != null) return e.en[key];
+return e[key];
+}
 function label(table, key) { return typeof key === "string" && Object.prototype.hasOwnProperty.call(table, key) ? table[key] : ""; }
 function idOf(e) { return String(e && e.id == null ? "" : e.id); }
 function isManual(e) { return !!(e && e.hasManual !== false); }
@@ -1116,7 +1122,8 @@ return num(e.tokensFull) > 0 ? esc(fmt(num(e.tokensFull)) + (tier ? " (" + tier 
 }) +
 row(t("开箱门槛", "Setup Tier"), function (e) {
 var su = label(dict("setup"), e.verdict && e.verdict.setup);
-var rq = Array.isArray(e.setupRequires) ? e.setupRequires.filter(Boolean).slice(0, 3) : [];
+var rqArr = lv(e, "setupRequires");
+var rq = Array.isArray(rqArr) ? rqArr.filter(Boolean).slice(0, 3) : [];
 return (su ? esc(su) : "—") + (rq.length ? "<br><small>" + esc(rq.join(t("；", "; "))) + "</small>" : "");
 }) +
 row(t("实战 / 模板", "Cases / Presets"), function (e) {
@@ -1127,8 +1134,8 @@ if (num(e.presetCount) > 0) bits.push(num(e.presetCount) + t(" 套模板", " pre
 return bits.length ? esc(bits.join(" · ")) : "—";
 }) +
 row(t("最近更新", "Updated"), function (e) { return esc(text(e.updatedAt || e.snapshotDate) || "—"); }) +
-row(t("一句话亮点", "Highlight"), function (e) { return esc(text(e.verdictHighlight) || leadOf(e) || "—"); }) +
-row(t("注意事项", "Caveat"), function (e) { return esc(text(e.verdictCaveat) || "—"); }) +
+row(t("一句话亮点", "Highlight"), function (e) { return esc(text(lv(e, "verdictHighlight")) || leadOf(e) || "—"); }) +
+row(t("注意事项", "Caveat"), function (e) { return esc(text(lv(e, "verdictCaveat")) || "—"); }) +
 row(t("安装与入口", "Actions"), function (e) {
 var out = extUrl(e.gh) || extUrl(e.url);
 return (isManual(e) ? '<a class="gh-open" href="' + esc(detail(e)) + '"' + detailTarget() + '>' + t("打开说明书 ›", "Open Guide ›") + '</a> ' : "") + copyBtnHtml(e) + (out ? ' <a class="gh-open gh-open-ext" href="' + esc(out) + '" target="_blank" rel="noopener noreferrer">' + t("仓库 ↗", "Repo ↗") + '</a>' : "");
@@ -1149,7 +1156,15 @@ var s = text(u);
 if (!s || s.length > 2000 || /[\x00-\x1f\x7f"\x3c\x3e\x60\s]/.test(s)) return "";
 return /^https?:\x2f\x2f/i.test(s) ? s : "";
 }
-function detail(e, hash) { return "./" + encodeURIComponent(idOf(e)) + "/index.html" + (hash || ""); }
+function withLangHash(href) {
+var s = typeof href === "string" ? href : "";
+if (!/^\.\/[^#]*index\.html(?:[?#]|$)/.test(s)) return s;
+var hi = s.indexOf("#"), base = hi >= 0 ? s.slice(0, hi) : s, hash = hi >= 0 ? s.slice(hi + 1) : "";
+var parts = hash ? hash.split("&").filter(function (p) { return p && !/^lang=/i.test(p); }) : [];
+if (state.lang === "en") parts.push("lang=en");
+return parts.length ? base + "#" + parts.join("&") : base;
+}
+function detail(e, hash) { return withLangHash("./" + encodeURIComponent(idOf(e)) + "/index.html" + (hash || "")); }
 function templates(e) { return e.hasTemplatesPage ? "./" + encodeURIComponent(idOf(e)) + "/templates.html" : detail(e, "#tab=presets"); }
 function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
 function fmtStars(n) {
@@ -1218,19 +1233,20 @@ return '<span class="gh-badge" title="' + esc(tip) + '">' + esc(tName) + "</span
 }
 function setupTitle(e, setupKey) {
 var base = label(dict("setupDesc"), setupKey);
-var reqs = Array.isArray(e && e.setupRequires) ? e.setupRequires.filter(function (x) { return typeof x === "string" && x.trim(); }) : [];
+var reqsArr = lv(e, "setupRequires");
+var reqs = Array.isArray(reqsArr) ? reqsArr.filter(function (x) { return typeof x === "string" && x.trim(); }) : [];
 if (reqs.length) return (base ? base + t("\n具体要求：", "\nRequires: ") : t("运行要求：", "Requires: ")) + reqs.join(t("；", "; "));
 return base;
 }
-function leadOf(e) { return text(e.lead) || text(e.summary) || text(e.tagline); }
+function leadOf(e) { return text(lv(e, "lead")) || text(lv(e, "summary")) || text(lv(e, "tagline")); }
 function hlHtml(e, extra) {
-var hl = e.verdictHighlight;
+var hl = lv(e, "verdictHighlight");
 return typeof hl === "string" && hl ? '<p class="gh-hl' + (extra || "") + '"><span class="gh-hl-mark" aria-hidden="true"></span><span class="gh-sr-only">' + t("亮点：", "Highlight: ") + '</span><span class="gh-hl-text">' + esc(hl) + "</span></p>" : "";
 }
 function whyHtml(e) {
 var shown, hits = [];
 if (!state.q) return "";
-shown = [text(e.name), leadOf(e), text(e.verdictHighlight), label(dict("arch"), e.archetype)].join("\n").toLowerCase();
+shown = [text(e.name), leadOf(e), text(lv(e, "verdictHighlight")), label(dict("arch"), e.archetype)].join("\n").toLowerCase();
 state.q.split(/\s+/).forEach(function (term) {
 var where = [];
 var fromList = function (arr, kind) {
@@ -1238,9 +1254,9 @@ if (!Array.isArray(arr)) return;
 for (var i = 0; i < arr.length; i++) if (typeof arr[i] === "string" && arr[i].toLowerCase().indexOf(term) >= 0) { where.push(kind + t("「" + arr[i] + "」", ' "' + arr[i] + '"')); break; }
 };
 if (!term || shown.indexOf(term) >= 0 || hits.length >= 2) return;
-fromList(e.tags, t("标签", "Tag"));
-fromList(e.caseTags, t("实战标签", "Case tag"));
-fromList(e.ruleHighlights, t("规则", "Rule"));
+fromList(lv(e, "tags"), t("标签", "Tag"));
+fromList(lv(e, "caseTags"), t("实战标签", "Case tag"));
+fromList(lv(e, "ruleHighlights"), t("规则", "Rule"));
 [["cat", e.category, t("分类", "Category")], ["topo", e.topology, t("拓扑", "Topology")]].forEach(function (x) {
 var l = label(dict(x[0]), x[1]);
 var lZh = label(L[x[0]] || {}, x[1]);
@@ -1280,9 +1296,10 @@ if (text(e.installsText)) s += '<span class="gh-chip gh-chip-info" title="' + es
 s += sourceBadge(e);
 var catLbl = label(dict("cat"), e.category);
 if (catLbl && state.cat === "all") s += '<span class="gh-chip">' + esc(catLbl) + "</span>";
-if (Array.isArray(e.tags)) {
-for (i = 0; i < Math.min(2, e.tags.length); i++) {
-if (typeof e.tags[i] === "string" && e.tags[i].trim()) s += '<span class="gh-chip">' + esc(e.tags[i].trim()) + "</span>";
+var tagList = lv(e, "tags");
+if (Array.isArray(tagList)) {
+for (i = 0; i < Math.min(2, tagList.length); i++) {
+if (typeof tagList[i] === "string" && tagList[i].trim()) s += '<span class="gh-chip">' + esc(tagList[i].trim()) + "</span>";
 }
 }
 }
@@ -1368,7 +1385,7 @@ return "<tr" + (manual ? ' data-gh-href="' + esc(d) + '"' : ' class="gh-tr-cat"'
 '<td class="gh-td-num">' + (manual ? esc(String(num(e.rules))) + (rigor ? " · " + esc(rigor) : "") : "—") + "</td>" +
 '<td style="white-space:nowrap">' + (setup ? '<span class="gh-chip gh-chip-info"' + (setupTip ? ' title="' + esc(setupTip) + '"' : "") + ">" + esc(setup) + "</span>" : "—") + "</td>" +
 '<td><div class="gh-td-chips">' + (extras || "—") + "</div></td>" +
-'<td class="gh-td-hl">' + esc(text(e.verdictHighlight) || leadOf(e)) + "</td></tr>";
+'<td class="gh-td-hl">' + esc(text(lv(e, "verdictHighlight")) || leadOf(e)) + "</td></tr>";
 }).join("");
 return '<li class="gh-table-wrap"><table class="gh-table"><thead><tr><th>' + t("技能", "Skill") + '</th>' +
 (HAS_STARS ? "<th>Stars</th>" : "") +
@@ -1397,13 +1414,19 @@ stageHtml = '<div class="gh-wb-stage"><div class="gh-wb-media" data-gh-modal-img
 '<div class="gh-wb-cap"><span>' + esc(text(cur.heroSummary) || t("实战产物预览（点击图片放大）", "Live output preview (click to enlarge)")) + (text(cur.heroMetric) ? " · " + esc(text(cur.heroMetric)) : "") + "</span>" +
 '<div class="gh-wb-cap-actions"><button type="button" class="gh-btn" data-gh-modal-img="' + esc(cover) + '" data-gh-modal-title="' + esc(text(cur.name) + t(" · 实战预览", " · Live Preview")) + '">' + t("放大看图", "Enlarge") + '</button></div></div></div>';
 }
-var steps = Array.isArray(cur.howSteps) ? cur.howSteps.filter(function (x) { return text(x); }) : [];
-var promptTxt = text(cur.samplePrompt);
-var whenList = Array.isArray(cur.whenToUse) ? cur.whenToUse.filter(function (x) { return text(x); }) : [];
-var reqs = Array.isArray(cur.setupRequires) ? cur.setupRequires.filter(function (x) { return text(x); }) : [];
-var rules = Array.isArray(cur.ruleHighlights) ? cur.ruleHighlights.filter(function (x) { return text(x); }) : [];
-var presets = Array.isArray(cur.presetPreviewNames) ? cur.presetPreviewNames.filter(function (x) { return text(x); }) : [];
-var tags = Array.isArray(cur.tags) ? cur.tags.filter(function (x) { return text(x); }) : [];
+var stepsArr = lv(cur, "howSteps");
+var steps = Array.isArray(stepsArr) ? stepsArr.filter(function (x) { return text(x); }) : [];
+var promptTxt = text(lv(cur, "samplePrompt"));
+var whenArr = lv(cur, "whenToUse");
+var whenList = Array.isArray(whenArr) ? whenArr.filter(function (x) { return text(x); }) : [];
+var reqsArr = lv(cur, "setupRequires");
+var reqs = Array.isArray(reqsArr) ? reqsArr.filter(function (x) { return text(x); }) : [];
+var rulesArr = lv(cur, "ruleHighlights");
+var rules = Array.isArray(rulesArr) ? rulesArr.filter(function (x) { return text(x); }) : [];
+var presetsArr = lv(cur, "presetPreviewNames");
+var presets = Array.isArray(presetsArr) ? presetsArr.filter(function (x) { return text(x); }) : [];
+var tagsArr = lv(cur, "tags");
+var tags = Array.isArray(tagsArr) ? tagsArr.filter(function (x) { return text(x); }) : [];
 var v = cur.verdict || {};
 var rigorLbl = label(dict("rigor"), v.rigor);
 var leftCard = '<div class="gh-wb-card"><h3>' + t("怎么用才对 &amp; 对话触发模板", "How to Use &amp; Prompt") + '</h3>' +
@@ -1411,11 +1434,11 @@ var leftCard = '<div class="gh-wb-card"><h3>' + t("怎么用才对 &amp; 对话�
 (promptTxt ? '<div class="gh-wb-prompt"><div class="gh-wb-prompt-head"><span>' + t("可直接发给 AI 的对话提示词：", "Example prompt for AI:") + '</span><button type="button" class="gh-copy-btn" data-gh-copy="' + esc(promptTxt) + '">' + t("复制提示词", "Copy Prompt") + '</button></div><pre>' + esc(promptTxt) + "</pre></div>" : (text(cur.install) ? '<div class="gh-wb-prompt"><div class="gh-wb-prompt-head"><span>' + t("终端一键安装命令：", "Install command:") + '</span><button type="button" class="gh-copy-btn" data-gh-copy="' + esc(text(cur.install)) + '">' + t("复制命令", "Copy Cmd") + '</button></div><pre>' + esc(text(cur.install)) + "</pre></div>" : "")) +
 "</div>";
 var rightCard = '<div class="gh-wb-card"><h3>' + t("核心亮点、边界与红线", "Highlights, Caveats &amp; Redlines") + '</h3>' +
-(text(cur.verdictHighlight) ? '<p class="gh-wb-kv"><strong>' + t("亮点：", "Highlight: ") + '</strong>' + esc(text(cur.verdictHighlight)) + "</p>" : "") +
-(text(cur.verdictCaveat) ? '<p class="gh-wb-kv is-warn"><strong>' + t("注意：", "Caveat: ") + '</strong>' + esc(text(cur.verdictCaveat)) + "</p>" : "") +
+(text(lv(cur, "verdictHighlight")) ? '<p class="gh-wb-kv"><strong>' + t("亮点：", "Highlight: ") + '</strong>' + esc(text(lv(cur, "verdictHighlight"))) + "</p>" : "") +
+(text(lv(cur, "verdictCaveat")) ? '<p class="gh-wb-kv is-warn"><strong>' + t("注意：", "Caveat: ") + '</strong>' + esc(text(lv(cur, "verdictCaveat"))) + "</p>" : "") +
 (reqs.length ? '<p class="gh-wb-kv"><strong>' + t("运行要求：", "Requires: ") + '</strong>' + esc(reqs.join(t("；", "; "))) + "</p>" : "") +
 (rules.length ? '<ul class="gh-wb-ul">' + rules.map(function (r) { return "<li>" + t("红线：", "Redline: ") + esc(r) + "</li>"; }).join("") + "</ul>" : "") +
-(!text(cur.verdictHighlight) && !rules.length && lead ? '<p class="gh-wb-kv">' + esc(lead) + "</p>" : "") +
+(!text(lv(cur, "verdictHighlight")) && !rules.length && lead ? '<p class="gh-wb-kv">' + esc(lead) + "</p>" : "") +
 "</div>";
 var tagItems = presets.length ? presets : tags;
 var tagsCard = tagItems.length ? '<div class="gh-wb-card is-full"><h3>' + (presets.length ? t("内置风格 / 模板预设（共 " + num(cur.presetCount) + " 项）", "Built-in Presets (" + num(cur.presetCount) + ")") : t("能力标签", "Tags")) + '</h3><div class="gh-wb-tags">' +
@@ -1459,7 +1482,7 @@ var pill = vid ? '<span class="gh-wb-pill is-vid">' + t("视频样片", "Video")
 : isManual(e) ? '<span class="gh-wb-pill">' + t("说明书", "Guide") + '</span>'
 : '<span class="gh-wb-pill">' + t("仅目录", "Catalog") + '</span>';
 var catLbl = label(dict("cat"), e.category);
-var sub = text(e.verdictHighlight) || leadOf(e);
+var sub = text(lv(e, "verdictHighlight")) || leadOf(e);
 return '<button type="button" class="gh-wb-item' + (on ? " is-on" : "") + '" data-gh-select="' + esc(idOf(e)) + '" aria-pressed="' + (on ? "true" : "false") + '">' +
 '<div class="gh-wb-itop"><span class="gh-wb-iname">' + esc(text(e.name)) + '</span>' + starBadge(e) + "</div>" +
 (sub ? '<div class="gh-wb-isub">' + esc(sub) + "</div>" : "") +
@@ -1559,12 +1582,20 @@ return '<li class="gh-empty"><p>' + esc(msg) + '</p><button type="button" class=
 var haystacks = ENTRIES.map(function (e) {
 var en = L.en || {};
 var srcWords = Array.isArray(e.sources) ? e.sources.map(function (k) { return k + " " + label(L.source || {}, k) + " " + label(en.source || {}, k); }).join(" ") : "";
+var enWords = "";
+if (e.en && typeof e.en === "object") {
+enWords = Object.keys(e.en).map(function (k) {
+var v = e.en[k];
+if (Array.isArray(v)) return v.filter(function (x) { return typeof x === "string"; }).join(" ");
+return typeof v === "string" ? v : "";
+}).join(" ");
+}
 return [text(e.name), text(e.slug), text(e.lead), text(e.summary), text(e.tagline), text(e.verdictHighlight),
 e.archetype, label(L.arch, e.archetype), label(en.arch || {}, e.archetype),
 e.domain, label(L.domain || {}, e.domain), label(en.domain || {}, e.domain),
 e.category, label(L.cat, e.category), label(en.cat || {}, e.category),
 e.topology, label(L.topo, e.topology), label(en.topo || {}, e.topology),
-srcWords, words(e.tags), words(e.caseTags), words(e.ruleHighlights)].join("\n").toLowerCase();
+srcWords, words(e.tags), words(e.caseTags), words(e.ruleHighlights), enWords].join("\n").toLowerCase();
 });
 function matches(e, index) {
 var i, h, terms;
@@ -1802,7 +1833,7 @@ return Boolean(L.detailNewTabDefault);
 }
 function syncStaticDetailTargets() {
 if (!document.querySelectorAll) return;
-var links = document.querySelectorAll('#ghSpot a[href^="./"], .gh-feat[href^="./"]');
+var links = document.querySelectorAll('#ghSpot a[href^="./"], .gh-feat[href^="./"], a[href^="./"][href*="index.html"]');
 Array.prototype.forEach.call(links, function (a) {
 if (!a || typeof a.setAttribute !== "function") return;
 if (state.newTab) {
@@ -1812,6 +1843,9 @@ a.setAttribute("rel", "noopener noreferrer");
 a.removeAttribute("target");
 a.removeAttribute("rel");
 }
+var href = a.getAttribute("href") || "";
+var next = withLangHash(href);
+if (next && next !== href) a.setAttribute("href", next);
 });
 }
 function syncNewTabUi() {
@@ -1835,8 +1869,11 @@ syncNewTabUi();
 render();
 }
 function readLang() {
-var v;
-try { v = localStorage.getItem(LANG_KEY); } catch (e) { return "zh"; }
+var v = null;
+try { v = localStorage.getItem(LANG_KEY); } catch (e) { v = null; }
+if (v !== "en" && v !== "zh") {
+try { v = localStorage.getItem(PAGE_LANG_KEY); } catch (e2) { v = null; }
+}
 return v === "en" ? "en" : "zh";
 }
 function setFirstText(el, val) {
@@ -1856,7 +1893,12 @@ if (typeof el.removeAttribute === "function") el.removeAttribute("data-gh-orig-t
 }
 function applyGalleryLang(lang, remember) {
 state.lang = lang === "en" ? "en" : "zh";
-if (remember) { try { localStorage.setItem(LANG_KEY, state.lang); } catch (e) {} }
+if (remember) {
+try {
+localStorage.setItem(LANG_KEY, state.lang);
+localStorage.setItem(PAGE_LANG_KEY, state.lang);
+} catch (e) {}
+}
 hideTip();
 if (document.documentElement) document.documentElement.setAttribute("lang", isEn() ? "en" : "zh-CN");
 if (typeof document.title === "string" && L.siteTitle) {
@@ -2047,7 +2089,10 @@ b.addEventListener("click", function () { applyTheme(b.getAttribute("data-gh-the
 window.addEventListener("storage", function (ev) {
 if (ev.key === L.themeKey || ev.key === null) applyTheme(readTheme(), false);
 if (ev.key === NEW_TAB_KEY || ev.key === null) setNewTab(readNewTab(), false);
-if (ev.key === LANG_KEY || ev.key === null) applyGalleryLang(readLang(), false);
+if (ev.key === LANG_KEY || ev.key === PAGE_LANG_KEY || ev.key === null) {
+var nextLang = ev.key === null ? readLang() : (ev.newValue === "en" ? "en" : ev.newValue === "zh" ? "zh" : readLang());
+if (nextLang !== state.lang) applyGalleryLang(nextLang, false);
+}
 });
 window.addEventListener("pageshow", function () {
 applyTheme(readTheme() || "paper", false);
@@ -2409,7 +2454,13 @@ if (!map || typeof map !== "object") return;
 ENTRIES.forEach(function (e) {
 var d = e && map[idOf(e)];
 if (!d || typeof d !== "object") return;
-Object.keys(d).forEach(function (k) { if (e[k] == null || (Array.isArray(e[k]) && !e[k].length)) e[k] = d[k]; });
+Object.keys(d).forEach(function (k) {
+if (k === "en" && d.en && typeof d.en === "object") {
+e.en = Object.assign({}, e.en || {}, d.en);
+return;
+}
+if (e[k] == null || (Array.isArray(e[k]) && !e[k].length)) e[k] = d[k];
+});
 });
 if (state.view === "workbench") {
 var insp = document.getElementById ? document.getElementById("ghWbInsp") : null;
@@ -2456,12 +2507,23 @@ export function renderGalleryHome({ entries, title, themesCss, wire = null, pres
   const extDetails = str(externalDetailsHref);
   const OMIT_UNUSED = new Set(["deliverables", "detailHref", "cardHref", "templatesHref", "heroThumb", "tokensEntry", "secondaryArchetypes", "tier", "presetKind", "presetTabLabel", "heroCaseId", "readOnly", "nodes"]);
   const WB_ONLY = new Set(["howSteps", "samplePrompt", "whenToUse", "presetPreviewNames", "setupRequires", "verdictCaveat", "heroSummary", "heroMetric"]);
+  const WB_EN_ONLY = new Set(["howSteps", "samplePrompt", "whenToUse", "presetPreviewNames"]);
   const embeddedEntries = extDetails ? entries.map((e, idx) => {
     if (!e || typeof e !== "object") return e;
     const out = {};
     for (const [k, v] of Object.entries(e)) {
       if (OMIT_UNUSED.has(k)) continue;
       if (idx >= 3 && WB_ONLY.has(k)) continue;
+      if (k === "en" && idx >= 3 && v && typeof v === "object") {
+        const enOut = {};
+        for (const [ek, ev] of Object.entries(v)) {
+          if (WB_EN_ONLY.has(ek)) continue;
+          if (ev === null || ev === undefined || ev === "" || (Array.isArray(ev) && !ev.length)) continue;
+          enOut[ek] = ev;
+        }
+        if (Object.keys(enOut).length) out.en = enOut;
+        continue;
+      }
       if (v === null || v === undefined || v === "" || v === false || v === 0) {
         if (k === "hasManual" && v === false) out[k] = false;
         else if (k === "id") out[k] = v;
