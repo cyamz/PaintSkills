@@ -93,7 +93,7 @@ test("external：大块 artifact/process HTML 抽离为文件且 payload 改为 
     assert.ok(res.assets.includes("assets/big-page-artifact.html"));
     assert.ok(res.assets.includes("assets/big-page-part-process.html"));
     assert.equal(res.assetsMode, "external");
-    assert.ok(res.bytes < 400 * 1024, "external page payload stays small");
+    assert.ok(res.bytes < 420 * 1024, "external page payload stays small");
     assert.ok(photo, "second case survives external rewrite");
   } finally {
     await rm(tmp, { recursive: true, force: true });

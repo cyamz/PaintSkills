@@ -31,6 +31,7 @@ var VIEWPORTS = { desktop: 1280, tablet: 800, mobile: 390 };
 var VIEWPORT_H = { desktop: 640, tablet: 720, mobile: 720, auto: 640 };
 var SEVERITIES = ["P0", "P1", "P2", "P3"];
 var PBD_LABEL = { need: "用户需求", skill: "Skill 注入", ref: "参考", negative: "排除" };
+var PBD_LABEL_EN = { need: "User Need", skill: "Skill Injection", ref: "Reference", negative: "Excluded" };
 var MAX_SRC = 400000;
 function esc(s) {
 return String(s == null ? "" : s).replace(/[&<>"]/g, function (ch) {
@@ -132,12 +133,12 @@ if (at < 0) at = html.length;
 return html.slice(0, at) + agent + html.slice(at);
 }
 var withHeightAgent = injectHeightAgent;
-function deltaKind(r) {
+function deltaKind(r, en) {
 var b = num(r.before), a = num(r.after);
 if (b === null || a === null || a === b) return null;
 var up = a > b;
 var improved = r.better === "higher" ? up : r.better === "lower" ? !up : null;
-return { up: up, improved: improved, cls: improved === null ? "is-neut" : improved ? "is-ok" : "is-bad", word: improved === null ? "变化" : improved ? "更好" : "变差" };
+return { up: up, improved: improved, cls: improved === null ? "is-neut" : improved ? "is-ok" : "is-bad", word: en ? (improved === null ? "changed" : improved ? "better" : "worse") : (improved === null ? "变化" : improved ? "更好" : "变差") };
 }
 function uniqueId(wanted, fallback, used) {
 var base = norm(wanted) || fallback;
@@ -247,6 +248,7 @@ if (!host) return { show: function () { return false; } };
 var ir = (ctx && ctx.ir) || {};
 var lc = liveCase && typeof liveCase === "object" ? liveCase : {};
 var isEn = Boolean(ctx && typeof ctx.lang === "string" && /^en\b/i.test(ctx.lang.trim()));
+function L(zh, en) { return isEn ? en : zh; }
 var caseLangInfo = (ctx && ctx.caseLangInfo) || null;
 var kindTable = isEn ? KIND_LABEL_EN : KIND_LABEL;
 var cases = normalizeCases(lc);
@@ -367,7 +369,7 @@ function visual(view, o) {
 var v = view && typeof view === "object" ? view : {};
 o = o || {};
 var cls = o.cls ? " " + o.cls : "";
-var label = o.label || "成品";
+var label = o.label || L("成品", "Deliverable");
 if (typeof v.isolated_html === "string") {
 S.shadowReg.push({ css: text(v.isolated_css), html: v.isolated_html });
 return '<div class="cs-sandbox' + cls + '" data-cs-shadow="' + (S.shadowReg.length - 1) + '"></div>';
@@ -379,7 +381,7 @@ return '<iframe class="cs-frame' + cls + '" sandbox="allow-scripts" srcdoc="' + 
 }
 var img = safePic(v.image || list(v.images)[0]);
 if (img) return '<img class="cs-img' + cls + '" src="' + esc(img) + '" alt="' + esc(label) + '" loading="lazy">';
-return '<div class="cs-empty' + cls + '">' + esc(o.empty || "这里没有可展示的内容") + "</div>";
+return '<div class="cs-empty' + cls + '">' + esc(o.empty || L("这里没有可展示的内容", "Nothing to display here.")) + "</div>";
 }
 function seg(act, val, label) {
 var on = S[act] === val;
@@ -407,8 +409,8 @@ var tags = group ? "" : strList(c.tags).map(function (t) { return '<span class="
 var preset = group ? "" : presetName(c.preset_used);
 var title = group
 ? (S.tag && shown < item.ids.length
-? "已按「" + S.tag + "」筛出 " + shown + " / " + item.ids.length + " 个版本"
-: "同一个需求的 " + item.ids.length + " 个版本")
+? (isEn ? "Filtered by \"" + S.tag + "\": " + shown + " / " + item.ids.length + " variants" : "已按「" + S.tag + "」筛出 " + shown + " / " + item.ids.length + " 个版本")
+: L("同一个需求的 " + item.ids.length + " 个版本", item.ids.length + " variants for the same brief"))
 : c.title;
 return '<header class="cs-stage-head">' +
 '<div class="cs-stage-title"><span class="cs-kind">' + esc(kindTable[c.kind] || (isEn ? "Case" : "案例")) + "</span><h3>" + esc(title) + "</h3>" +
@@ -440,25 +442,25 @@ return '<button type="button" class="cs-subtab' + (on ? " is-on" : "") + '" role
 function contextPanelHtml(c) {
 var blocks = [];
 if (text(c.brief)) {
-blocks.push('<div class="cs-ctx-card cs-ctx-wide"><h4>任务简报 / 案例题目</h4><p class="cs-brief is-open" data-cs-brief>' + esc(c.brief) + "</p></div>");
+blocks.push('<div class="cs-ctx-card cs-ctx-wide"><h4>' + L("任务简报 / 案例题目", "Task Brief / Case Prompt") + '</h4><p class="cs-brief is-open" data-cs-brief>' + esc(c.brief) + "</p></div>");
 }
 if (pageLevel && text(lc.lead)) {
-blocks.push('<div class="cs-ctx-card cs-ctx-wide"><h4>案例说明与口径</h4><p class="cs-prewrap">' + esc(lc.lead) + "</p></div>");
+blocks.push('<div class="cs-ctx-card cs-ctx-wide"><h4>' + L("案例说明与口径", "Case Notes & Scope") + '</h4><p class="cs-prewrap">' + esc(lc.lead) + "</p></div>");
 }
 var prompts = strList(c.prompts);
 if (prompts.length) {
-blocks.push('<div class="cs-ctx-card cs-ctx-wide"><h4>提示词原文 <span>' + prompts.length + " 条</span></h4>" +
+blocks.push('<div class="cs-ctx-card cs-ctx-wide"><h4>' + L("提示词原文", "Original Prompts") + ' <span>' + prompts.length + L(" 条", prompts.length === 1 ? " prompt" : " prompts") + "</span></h4>" +
 prompts.map(function (p, i) {
-return '<details class="cs-details"' + (prompts.length === 1 ? " open" : "") + '><summary>第 ' + (i + 1) + ' 条提示词</summary><pre class="cs-code">' + esc(p) + "</pre></details>";
+return '<details class="cs-details"' + (prompts.length === 1 ? " open" : "") + '><summary>' + L("第 " + (i + 1) + " 条提示词", "Prompt " + (i + 1)) + '</summary><pre class="cs-code">' + esc(p) + "</pre></details>";
 }).join("") + "</div>");
 }
 var cards = list(lc.meta_cards).filter(function (m) { return m && typeof m === "object"; });
 if (cards.length) {
-blocks.push('<div class="cs-ctx-card"><h4>案例信息</h4><dl class="cs-meta">' +
+blocks.push('<div class="cs-ctx-card"><h4>' + L("案例信息", "Case Info") + '</h4><dl class="cs-meta">' +
 cards.map(function (m) { return "<dt>" + esc(m.label) + "</dt><dd>" + esc(m.value) + "</dd>"; }).join("") + "</dl></div>");
 }
 if (text(lc.direction_choice) && lc.direction_choice !== "default") {
-blocks.push('<div class="cs-ctx-card"><h4>案例方向</h4><p class="cs-prewrap">' + esc(lc.direction_choice) + "</p></div>");
+blocks.push('<div class="cs-ctx-card"><h4>' + L("案例方向", "Case Direction") + '</h4><p class="cs-prewrap">' + esc(lc.direction_choice) + "</p></div>");
 }
 var pbd = pbdBlock(c);
 var met = metricsBlock(c);
@@ -471,31 +473,31 @@ function processPanelHtml(c) {
 var blocks = [];
 var basis = strList(c.basis);
 if (basis.length) {
-blocks.push('<div class="cs-evidence-block"><h4>为什么这样做 <span>' + basis.length + ' 条</span></h4><ol class="cs-basis">' +
+blocks.push('<div class="cs-evidence-block"><h4>' + L("为什么这样做", "Why This Approach") + ' <span>' + basis.length + L(" 条", basis.length === 1 ? " item" : " items") + '</span></h4><ol class="cs-basis">' +
 basis.map(function (b) { return "<li>" + esc(b) + "</li>"; }).join("") + "</ol></div>");
 }
 if (text(c.notes)) {
-blocks.push('<div class="cs-evidence-block"><h4>实际怎么做</h4><p class="cs-prewrap">' + esc(c.notes) + "</p></div>");
+blocks.push('<div class="cs-evidence-block"><h4>' + L("实际怎么做", "How It Was Actually Done") + '</h4><p class="cs-prewrap">' + esc(c.notes) + "</p></div>");
 }
 if (text(c.limits)) {
-blocks.push('<div class="cs-evidence-block is-warn"><h4><span class="cs-sev is-P1">限制</span>没有验证的部分</h4><p class="cs-prewrap">' + esc(c.limits) + "</p></div>");
+blocks.push('<div class="cs-evidence-block is-warn"><h4><span class="cs-sev is-P1">' + L("限制", "Limits") + "</span>" + L("没有验证的部分", "What Was Not Verified") + '</h4><p class="cs-prewrap">' + esc(c.limits) + "</p></div>");
 }
 var src = c.source || {};
-var srcLine = [text(src.label), text(src.snapshot_date) ? "快照 " + text(src.snapshot_date) : ""].filter(Boolean).join(" · ");
+var srcLine = [text(src.label), text(src.snapshot_date) ? L("快照 " + text(src.snapshot_date), "Snapshot " + text(src.snapshot_date)) : ""].filter(Boolean).join(" · ");
 if (srcLine) {
-blocks.push('<div class="cs-evidence-block"><h4>用的是哪个版本</h4><p class="cs-prewrap">' + esc(srcLine) + "</p></div>");
+blocks.push('<div class="cs-evidence-block"><h4>' + L("用的是哪个版本", "Which Version Was Used") + '</h4><p class="cs-prewrap">' + esc(srcLine) + "</p></div>");
 }
 var parts = processPartsOf(c);
 var procSection = "";
 if (parts.length) {
 procSection = '<div class="cs-proc-box">' +
-'<div class="cs-proc-head"><strong>执行过程页 <span>' + parts.length + ' 页</span></strong>' +
+'<div class="cs-proc-head"><strong>' + L("执行过程页", "Process Pages") + ' <span>' + parts.length + L(" 页", parts.length === 1 ? " page" : " pages") + '</span></strong>' +
 '<div class="cs-tabs">' +
 parts.map(function (p, i) {
-return '<button type="button" class="cs-tab' + (i === S.part ? " is-on" : "") + '" data-cs-act="inline-part" data-cs-val="' + i + '">' + esc(text(p.label) || "过程 " + (i + 1)) + "</button>";
+return '<button type="button" class="cs-tab' + (i === S.part ? " is-on" : "") + '" data-cs-act="inline-part" data-cs-val="' + i + '">' + esc(text(p.label) || L("过程 " + (i + 1), "Process " + (i + 1))) + "</button>";
 }).join("") +
 '</div>' +
-'<button type="button" class="cs-btn cs-btn-sm" data-cs-act="process">抽屉放大查看</button>' +
+'<button type="button" class="cs-btn cs-btn-sm" data-cs-act="process">' + L("抽屉放大查看", "Open in Drawer") + '</button>' +
 '</div>' +
 '<div class="cs-proc-body" data-cs-inline-part></div>' +
 '</div>';
@@ -524,13 +526,13 @@ if (typeof m.x === "number" && typeof m.y === "number") {
 style = "left:" + Math.max(0, Math.min(100, m.x)) + "%;top:" + Math.max(0, Math.min(100, m.y)) + "%;";
 }
 return '<button class="cs-dot" data-cs-act="dot" data-cs-val="' + esc(f ? f.id : "") + '"' + (style ? ' style="' + style + '"' : ' data-cs-sel="' + esc(text(m.selector)) + '" hidden') +
-' aria-label="问题 ' + (i + 1) + '">' + (i + 1) + "</button>";
+' aria-label="' + L("问题 " + (i + 1), "Finding " + (i + 1)) + '">' + (i + 1) + "</button>";
 }).join("");
 var fit = typeof b.isolated_html === "string" || (!safeUrl(b.html_src) && !(typeof b.html === "string")) ? " is-fit" : "";
 var view = '<div class="cs-ab-view' + fit + '"><div class="cs-visual" data-cs-visual>' +
-visual(b, { key: "baseline", label: "改造前", empty: standalone ? "没有附上被评对象。" : "没有附上改造前的样稿。" }) +
+visual(b, { key: "baseline", label: L("改造前", "Before"), empty: standalone ? L("没有附上被评对象。", "No object under review was attached.") : L("没有附上改造前的样稿。", "No before draft was attached.") }) +
 (dots ? '<div class="cs-dots">' + dots + "</div>" : "") + "</div></div>";
-return '<div class="cs-audit-obj">' + pane(b.label || (standalone ? "被评对象" : "无 Skill 默认输出"), false, null, b.caption, { wrap: view }) + "</div>";
+return '<div class="cs-audit-obj">' + pane(b.label || (standalone ? L("被评对象", "Object Under Review") : L("无 Skill 默认输出", "Default Output Without Skill")), false, null, b.caption, { wrap: view }) + "</div>";
 }
 function markerNo(c, f) {
 var i = list(c.baseline && c.baseline.markers).findIndex(function (m) { return m && text(m.finding) === f.id; });
@@ -540,12 +542,12 @@ function sevFilter(c) {
 var fs = findingsOf(c);
 if (fs.length < 2) return "";
 var count = function (s) { return fs.filter(function (f) { return sevOf(f.severity) === s; }).length; };
-return '<div class="cs-seg" role="group" aria-label="按严重程度筛选">' + seg("sev", "all", "全部 " + fs.length) +
+return '<div class="cs-seg" role="group" aria-label="' + L("按严重程度筛选", "Filter by severity") + '">' + seg("sev", "all", L("全部 " + fs.length, "All " + fs.length)) +
 SEVERITIES.filter(function (s) { return count(s); }).map(function (s) { return seg("sev", s, s + " " + count(s)); }).join("") + "</div>";
 }
 function findingsBlock(c) {
 var fs = findingsOf(c);
-if (!fs.length) return '<div class="cs-empty" style="min-height:120px">没有附上诊断清单。</div>';
+if (!fs.length) return '<div class="cs-empty" style="min-height:120px">' + L("没有附上诊断清单。", "No critique checklist was attached.") + "</div>";
 return '<ol class="cs-findings" data-cs-findings>' + fs.map(function (f) {
 var sev = sevOf(f.severity);
 var no = markerNo(c, f);
@@ -553,7 +555,7 @@ return '<li><button class="cs-finding" data-cs-act="finding" data-cs-val="' + es
 '<span class="cs-sev is-' + sev + '">' + sev + "</span>" +
 '<span class="cs-finding-body"><span class="cs-finding-title">' + (no ? '<span class="cs-finding-no">#' + no + "</span>" : "") + esc(f.title) + "</span>" +
 (text(f.note) ? '<span class="cs-finding-note">' + esc(f.note) + "</span>" : "") +
-(text(f.fix) ? '<span class="cs-fix"><span class="cs-fix-label">最小修正</span>' + esc(f.fix) + "</span>" : "") +
+(text(f.fix) ? '<span class="cs-fix"><span class="cs-fix-label">' + L("最小修正", "Minimal Fix") + '</span>' + esc(f.fix) + "</span>" : "") +
 "</span></button></li>";
 }).join("") + "</ol>";
 }
@@ -567,45 +569,45 @@ var hasHow = rows.some(function (r) { return r.how != null; });
 var body = rows.map(function (r) {
 var afterCls = "cs-num-after";
 var delta = "";
-var d = deltaKind(r);
+var d = deltaKind(r, isEn);
 if (d) {
 delta = ' <span class="cs-delta ' + d.cls + '">' + (d.up ? "↑" : "↓") + " " + d.word + "</span>";
 if (d.improved === false) afterCls = "cs-num-after is-worse";
 } else if (num(r.before) !== null && num(r.after) !== null) afterCls = "cs-num-same";
-return "<tr><td>" + esc(r.metric) + (r.target != null ? '<span class="cs-cell-sub">要求：' + esc(r.target) + "</span>" : "") + "</td>" +
+return "<tr><td>" + esc(r.metric) + (r.target != null ? '<span class="cs-cell-sub">' + L("要求：", "Target: ") + esc(r.target) + "</span>" : "") + "</td>" +
 '<td class="num cs-num-before">' + esc(r.before) + "</td>" + '<td class="cs-arrow">→</td>' +
 '<td class="num ' + afterCls + '">' + esc(r.after) + delta + "</td>" +
 (hasHow ? "<td>" + (r.how != null ? '<span class="cs-cell-sub">' + esc(r.how) + "</span>" : "") + "</td>" : "") + "</tr>";
 }).join("");
-return '<section class="cs-sec"><h4 class="cs-sec-title">关键数字的对比 <span>' + rows.length + ' 项</span></h4>' +
-'<div class="cs-table-wrap"><table class="cs-table"><thead><tr><th>指标</th><th>改造前</th><th></th><th>改造后</th>' + (hasHow ? "<th>怎么做到的</th>" : "") +
+return '<section class="cs-sec"><h4 class="cs-sec-title">' + L("关键数字的对比", "Key Metric Comparison") + ' <span>' + rows.length + L(" 项", rows.length === 1 ? " item" : " items") + '</span></h4>' +
+'<div class="cs-table-wrap"><table class="cs-table"><thead><tr><th>' + L("指标", "Metric") + "</th><th>" + L("改造前", "Before") + "</th><th></th><th>" + L("改造后", "After") + "</th>" + (hasHow ? "<th>" + L("怎么做到的", "How") + "</th>" : "") +
 "</tr></thead><tbody>" + body + "</tbody></table></div></section>";
 }
 function beforeAfterBlock(c) {
 var hasBase = hasVisual(c.baseline);
 var b = c.baseline || {};
-var modes = [["side", "并排对比"], ["curtain", "卷帘拖动"], ["after", "仅看改造后"]];
-if (hasBase) modes.push(["audit", "改造前诊断"]);
+var modes = [["side", L("并排对比", "Side by Side")], ["curtain", L("卷帘拖动", "Curtain Slider")], ["after", L("仅看改造后", "After Only")]];
+if (hasBase) modes.push(["audit", L("改造前诊断", "Before Audit")]);
 var tools = hasBase
-? '<div class="cs-ab-tools"><div class="cs-seg" role="group" aria-label="对比方式">' + modes.map(function (m) { return seg("mode", m[0], m[1]); }).join("") + "</div>" +
-'<button class="cs-btn" data-cs-act="tall" aria-pressed="' + S.tall + '">' + (S.tall ? "复原高度" : "加高") + "</button></div>"
+? '<div class="cs-ab-tools"><div class="cs-seg" role="group" aria-label="' + L("对比方式", "Comparison mode") + '">' + modes.map(function (m) { return seg("mode", m[0], m[1]); }).join("") + "</div>" +
+'<button class="cs-btn" data-cs-act="tall" aria-pressed="' + S.tall + '">' + (S.tall ? L("复原高度", "Reset Height") : L("加高", "Taller")) + "</button></div>"
 : "";
 var ab;
 if (!hasBase || S.mode === "after") {
-ab = '<div class="cs-ab is-single">' + pane("启用 Skill 后", true, c.artifact, null, { key: "after", empty: "没有附上改造后的成品。" }) + "</div>";
+ab = '<div class="cs-ab is-single">' + pane(L("启用 Skill 后", "With Skill Enabled"), true, c.artifact, null, { key: "after", empty: L("没有附上改造后的成品。", "No after deliverable was attached.") }) + "</div>";
 } else if (S.mode === "curtain") {
 ab = '<div class="cs-curtain" data-cs-curtain style="--cs-split:50%">' +
-'<div class="cs-curtain-layer is-after">' + visual(c.artifact, { key: "after", label: "启用 Skill 后", empty: "没有附上改造后的成品。" }) + "</div>" +
-'<div class="cs-curtain-layer is-before">' + visual(b, { key: "before", label: "无 Skill 默认输出" }) + "</div>" +
-'<span class="cs-curtain-tag is-l">无 Skill</span><span class="cs-curtain-tag is-r">启用 Skill</span>' +
-'<div class="cs-curtain-line" data-cs-line><button class="cs-curtain-grip" role="slider" aria-label="拖动对比改造前后" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="改造前占一半"></button></div>' +
+'<div class="cs-curtain-layer is-after">' + visual(c.artifact, { key: "after", label: L("启用 Skill 后", "With Skill Enabled"), empty: L("没有附上改造后的成品。", "No after deliverable was attached.") }) + "</div>" +
+'<div class="cs-curtain-layer is-before">' + visual(b, { key: "before", label: L("无 Skill 默认输出", "Default Output Without Skill") }) + "</div>" +
+'<span class="cs-curtain-tag is-l">' + L("无 Skill", "No Skill") + '</span><span class="cs-curtain-tag is-r">' + L("启用 Skill", "With Skill") + "</span>" +
+'<div class="cs-curtain-line" data-cs-line><button class="cs-curtain-grip" role="slider" aria-label="' + L("拖动对比改造前后", "Drag to compare before and after") + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="' + L("改造前占一半", "Before takes half") + '"></button></div>' +
 "</div>";
 } else if (S.mode === "audit") {
 ab = auditBlock(c, false);
 } else {
 ab = '<div class="cs-ab">' +
-pane(b.label || "无 Skill 默认输出", false, b, b.caption, { key: "before", empty: "没有附上改造前的样稿。" }) +
-pane("启用 Skill 后", true, c.artifact, null, { key: "after", empty: "没有附上改造后的成品。" }) +
+pane(b.label || L("无 Skill 默认输出", "Default Output Without Skill"), false, b, b.caption, { key: "before", empty: L("没有附上改造前的样稿。", "No before draft was attached.") }) +
+pane(L("启用 Skill 后", "With Skill Enabled"), true, c.artifact, null, { key: "after", empty: L("没有附上改造后的成品。", "No after deliverable was attached.") }) +
 "</div>";
 }
 return tools + ab;
@@ -614,23 +616,23 @@ function downloads(a, extra) {
 var items = filesOf(a).concat(extra || []);
 if (!items.length) return "";
 return '<div class="cs-files">' + items.map(function (f) {
-return '<a class="cs-btn" href="' + esc(f.href) + '" download>下载 ' + esc(f.label) + "</a>";
+return '<a class="cs-btn" href="' + esc(f.href) + '" download>' + L("下载 ", "Download ") + esc(f.label) + "</a>";
 }).join("") + "</div>";
 }
 function htmlStage(a, c) {
 var inline = typeof a.html === "string" && a.html.trim();
 var src = inline ? "" : safeUrl(a.html_src);
-if (!inline && !src) return '<div class="cs-empty">这个案例没有附上页面成品。</div>';
+if (!inline && !src) return '<div class="cs-empty">' + L("这个案例没有附上页面成品。", "No HTML deliverable was attached to this case.") + "</div>";
 var auto = S.vp === "auto";
 var frame = '<iframe class="cs-frame cs-device" sandbox="allow-scripts"' + (inline ? ' srcdoc="' + esc(withHeightAgent(a.html, S.heightId + ":page")) + '"' : ' src="' + esc(src) + '" loading="lazy"') +
-' title="' + esc(c.title || "成品页面") + '"></iframe>';
+' title="' + esc(c.title || L("成品页面", "Deliverable Page")) + '"></iframe>';
 return '<div class="cs-vp-bar">' +
-'<div class="cs-seg" role="group" aria-label="预览宽度">' + seg("vp", "desktop", "桌面 1280") + seg("vp", "tablet", "平板 800") + seg("vp", "mobile", "手机 390") + seg("vp", "auto", "自适应") + "</div>" +
+'<div class="cs-seg" role="group" aria-label="' + L("预览宽度", "Preview width") + '">' + seg("vp", "desktop", L("桌面 1280", "Desktop 1280")) + seg("vp", "tablet", L("平板 800", "Tablet 800")) + seg("vp", "mobile", L("手机 390", "Mobile 390")) + seg("vp", "auto", L("自适应", "Auto")) + "</div>" +
 '<div class="cs-tools">' +
-'<button class="cs-btn" data-cs-act="tall" aria-pressed="' + S.tall + '">' + (S.tall ? "复原高度" : "加高") + "</button>" +
-(inline ? '<button class="cs-btn" data-cs-act="fit" aria-pressed="' + S.fit + '">' + (S.fit ? "固定高度" : "按内容撑开") + "</button>" : "") +
-'<button class="cs-btn" data-cs-act="open">新窗口打开</button>' +
-'<button class="cs-btn" data-cs-act="source" aria-expanded="false">查看源码</button>' +
+'<button class="cs-btn" data-cs-act="tall" aria-pressed="' + S.tall + '">' + (S.tall ? L("复原高度", "Reset Height") : L("加高", "Taller")) + "</button>" +
+(inline ? '<button class="cs-btn" data-cs-act="fit" aria-pressed="' + S.fit + '">' + (S.fit ? L("固定高度", "Fixed Height") : L("按内容撑开", "Fit Content")) + "</button>" : "") +
+'<button class="cs-btn" data-cs-act="open">' + L("新窗口打开", "Open in New Window") + '</button>' +
+'<button class="cs-btn" data-cs-act="source" aria-expanded="false">' + L("查看源码", "View Source") + '</button>' +
 "</div></div>" +
 '<div class="cs-desk" data-cs-desk><div class="cs-device-box' + (auto ? " is-auto" : "") + '" data-cs-device-box data-w="' + (auto ? 0 : VIEWPORTS[S.vp]) + '">' + frame + "</div></div>" +
 '<pre class="cs-src" data-cs-src hidden></pre>';
@@ -638,23 +640,24 @@ return '<div class="cs-vp-bar">' +
 function pbdBlock(c) {
 var rows = list(c.prompt_breakdown).filter(function (r) { return r && text(r.text); });
 if (!rows.length) return "";
-return '<section class="cs-sec"><h4 class="cs-sec-title">提示词是怎么拼出来的 <span>' + rows.length + ' 段</span></h4><ol class="cs-pbd">' +
+var pbdTable = isEn ? PBD_LABEL_EN : PBD_LABEL;
+return '<section class="cs-sec"><h4 class="cs-sec-title">' + L("提示词是怎么拼出来的", "How the Prompt Was Assembled") + ' <span>' + rows.length + L(" 段", rows.length === 1 ? " part" : " parts") + '</span></h4><ol class="cs-pbd">' +
 rows.map(function (r) {
 var k = PBD_LABEL[r.kind] ? r.kind : "ref";
-var label = text(r.label) && text(r.label) !== PBD_LABEL[k] ? text(r.label) + "：" : "";
-return '<li class="cs-pbd-row"><span class="cs-pbd-chip is-' + k + '">' + PBD_LABEL[k] + '</span><span class="cs-pbd-text">' +
+var label = text(r.label) && text(r.label) !== pbdTable[k] ? text(r.label) + L("：", ": ") : "";
+return '<li class="cs-pbd-row"><span class="cs-pbd-chip is-' + k + '">' + pbdTable[k] + '</span><span class="cs-pbd-text">' +
 esc(label) + esc(r.text) + "</span></li>";
 }).join("") + "</ol></section>";
 }
 function imageStage(a, c) {
 var imgs = list(a.images).map(safePic).filter(Boolean);
-if (!imgs.length) return '<div class="cs-empty">图片还没有生成。</div>';
+if (!imgs.length) return '<div class="cs-empty">' + L("图片还没有生成。", "Images have not been generated yet.") + "</div>";
 var caps = list(a.image_prompts);
 var cls = imgs.length === 1 ? " is-1" : imgs.length >= 3 ? " is-3up" : "";
 return '<div class="cs-gallery' + cls + '">' + imgs.map(function (u, i) {
-return '<figure class="cs-figure"><button class="cs-fig-btn" data-cs-act="img" data-cs-val="' + i + '" aria-label="放大第 ' + (i + 1) + ' 张图片">' +
-'<img class="cs-img" src="' + esc(u) + '" alt="' + esc(c.title || "生成结果") + " " + (i + 1) + '" loading="lazy"></button>' +
-(caps[i] ? '<details class="cs-details"><summary>第 ' + (i + 1) + ' 张的提示词原文</summary><pre class="cs-code">' + esc(caps[i]) + "</pre></details>" : "") +
+return '<figure class="cs-figure"><button class="cs-fig-btn" data-cs-act="img" data-cs-val="' + i + '" aria-label="' + L("放大第 " + (i + 1) + " 张图片", "Enlarge image " + (i + 1)) + '">' +
+'<img class="cs-img" src="' + esc(u) + '" alt="' + esc(c.title || L("生成结果", "Generated Result")) + " " + (i + 1) + '" loading="lazy"></button>' +
+(caps[i] ? '<details class="cs-details"><summary>' + L("第 " + (i + 1) + " 张的提示词原文", "Prompt for image " + (i + 1)) + '</summary><pre class="cs-code">' + esc(caps[i]) + "</pre></details>" : "") +
 "</figure>";
 }).join("") + "</div>" + downloads(a);
 }
@@ -663,29 +666,29 @@ var inline = typeof a.html === "string" && a.html.trim();
 var picks = list(a.images).concat(filesOf(a).map(function (f) { return f.href; })).filter(function (u) { return /\.svg(\?|#|$)/i.test(text(u)); });
 var fileSrc = picks.map(safeUrl).filter(Boolean)[0] || "";
 var src = inline ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(a.html) : picks.map(safePic).filter(Boolean)[0] || "";
-if (!src) return '<div class="cs-empty">这个案例没有附上 SVG 文件。</div>';
+if (!src) return '<div class="cs-empty">' + L("这个案例没有附上 SVG 文件。", "No SVG file was attached to this case.") + "</div>";
 return '<div class="cs-svg-stage"><div class="cs-tools">' +
-'<div class="cs-seg" role="group" aria-label="底色">' + seg("bg", "checker", "透明棋盘格") + seg("bg", "light", "浅色底") + seg("bg", "dark", "深色底") + "</div>" +
-'<button class="cs-btn cs-btn-sm" data-cs-act="zoom-out">缩小</button><span class="cs-zoom-val" data-cs-zoom-val>100%</span><button class="cs-btn cs-btn-sm" data-cs-act="zoom-in">放大</button>' +
-'<button class="cs-btn cs-btn-sm" data-cs-act="zoom-reset">复位</button>' +
-'<button class="cs-btn cs-btn-sm" data-cs-act="svg-code" aria-expanded="false">查看源码</button>' +
-(inline || fileSrc ? '<a class="cs-btn" href="' + esc(inline ? src : fileSrc) + '" download="artifact.svg">下载 SVG</a>' : "") + "</div>" +
-'<div class="cs-svg-view is-checker" data-cs-svg-view><img src="' + esc(src) + '" alt="SVG 成品"></div>' +
+'<div class="cs-seg" role="group" aria-label="' + L("底色", "Background") + '">' + seg("bg", "checker", L("透明棋盘格", "Transparent Checker")) + seg("bg", "light", L("浅色底", "Light")) + seg("bg", "dark", L("深色底", "Dark")) + "</div>" +
+'<button class="cs-btn cs-btn-sm" data-cs-act="zoom-out">' + L("缩小", "Zoom Out") + '</button><span class="cs-zoom-val" data-cs-zoom-val>100%</span><button class="cs-btn cs-btn-sm" data-cs-act="zoom-in">' + L("放大", "Zoom In") + '</button>' +
+'<button class="cs-btn cs-btn-sm" data-cs-act="zoom-reset">' + L("复位", "Reset") + '</button>' +
+'<button class="cs-btn cs-btn-sm" data-cs-act="svg-code" aria-expanded="false">' + L("查看源码", "View Source") + '</button>' +
+(inline || fileSrc ? '<a class="cs-btn" href="' + esc(inline ? src : fileSrc) + '" download="artifact.svg">' + L("下载 SVG", "Download SVG") + '</a>' : "") + "</div>" +
+'<div class="cs-svg-view is-checker" data-cs-svg-view><img src="' + esc(src) + '" alt="' + L("SVG 成品", "SVG Deliverable") + '"></div>' +
 '<pre class="cs-src" data-cs-svg-src' + (fileSrc ? ' data-src="' + esc(fileSrc) + '"' : "") + " hidden></pre></div>";
 }
 function videoStage(a) {
 var v = safeUrl(a.video);
-if (!v) return '<div class="cs-empty">这个案例没有附上视频。</div>';
+if (!v) return '<div class="cs-empty">' + L("这个案例没有附上视频。", "No video was attached to this case.") + "</div>";
 var p = safePic(a.poster);
-return '<video class="cs-video" controls preload="metadata" playsinline' + (p ? ' poster="' + esc(p) + '"' : "") + ' src="' + esc(v) + '"></video>' + downloads(a, [{ href: v, label: "视频" }]);
+return '<video class="cs-video" controls preload="metadata" playsinline' + (p ? ' poster="' + esc(p) + '"' : "") + ' src="' + esc(v) + '"></video>' + downloads(a, [{ href: v, label: L("视频", "Video") }]);
 }
 function slidesStage(a) {
 var slides = list(a.slides).map(safePic).filter(Boolean);
-if (!slides.length) return '<div class="cs-empty">这个案例没有附上幻灯片预览。</div>' + downloads(a);
+if (!slides.length) return '<div class="cs-empty">' + L("这个案例没有附上幻灯片预览。", "No slide preview was attached to this case.") + "</div>" + downloads(a);
 return '<div class="cs-slides" data-cs-slides><div class="cs-slide-main" data-cs-slide-main></div>' +
-'<div class="cs-slide-nav"><button class="cs-btn" data-cs-act="slide-prev">上一页</button><span class="cs-slide-count" data-cs-slide-count></span><button class="cs-btn" data-cs-act="slide-next">下一页</button></div>' +
+'<div class="cs-slide-nav"><button class="cs-btn" data-cs-act="slide-prev">' + L("上一页", "Previous") + '</button><span class="cs-slide-count" data-cs-slide-count></span><button class="cs-btn" data-cs-act="slide-next">' + L("下一页", "Next") + "</button></div>" +
 '<div class="cs-slide-dots">' + slides.map(function (_, i) {
-return '<button class="cs-slide-dot" data-cs-act="slide-to" data-cs-val="' + i + '" aria-label="第 ' + (i + 1) + ' 页"></button>';
+return '<button class="cs-slide-dot" data-cs-act="slide-to" data-cs-val="' + i + '" aria-label="' + L("第 " + (i + 1) + " 页", "Slide " + (i + 1)) + '"></button>';
 }).join("") + "</div></div>" + downloads(a);
 }
 function artifactBlock(c) {
@@ -697,7 +700,7 @@ else if (medium === "svg") body = svgStage(a);
 else if (medium === "video") body = videoStage(a);
 else if (medium === "slides") body = slidesStage(a);
 else if (medium === "html") body = htmlStage(a, c);
-else body = '<div class="cs-empty">暂不支持这种展示媒介。</div>';
+else body = '<div class="cs-empty">' + L("暂不支持这种展示媒介。", "This media type is not supported yet.") + "</div>";
 return body;
 }
 function miniPreview(v) {
@@ -706,11 +709,11 @@ if (typeof a.isolated_html === "string") return visual(a, { key: "mv", cls: "mv"
 if (typeof a.html === "string" && a.html.trim() || safeUrl(a.html_src)) {
 var inline = typeof a.html === "string" && a.html.trim();
 return '<span class="cs-device-box" data-cs-mini-box><iframe class="cs-frame cs-device" sandbox="allow-scripts"' +
-(inline ? ' srcdoc="' + esc(a.html) + '"' : ' src="' + esc(safeUrl(a.html_src)) + '"') + ' loading="lazy" title="' + esc(text(v.title) || "预览") + '" tabindex="-1"></iframe></span>';
+(inline ? ' srcdoc="' + esc(a.html) + '"' : ' src="' + esc(safeUrl(a.html_src)) + '"') + ' loading="lazy" title="' + esc(text(v.title) || L("预览", "Preview")) + '" tabindex="-1"></iframe></span>';
 }
 var img = safePic(a.image || list(a.images)[0]);
 if (img) return '<img class="cs-img" src="' + esc(img) + '" alt="" loading="lazy">';
-return '<div class="cs-empty">没有可预览的成品</div>';
+return '<div class="cs-empty">' + L("没有可预览的成品", "No deliverable to preview") + "</div>";
 }
 function multiVariantBlock(c, item) {
 var ids = mvVisibleIds(item);
@@ -718,7 +721,7 @@ var vs = ids.map(function (i) { return S.cases[i]; });
 var cls = vs.length === 1 ? " is-1" : vs.length === 2 ? " is-2" : "";
 return '<div class="cs-mv' + cls + '">' + vs.map(function (v, i) {
 var preset = presetName(v.preset_used);
-return '<div class="cs-mv-card" role="button" tabindex="0" data-cs-act="mv" data-cs-val="' + ids[i] + '" aria-label="放大查看：' + esc(v.title) + '">' +
+return '<div class="cs-mv-card" role="button" tabindex="0" data-cs-act="mv" data-cs-val="' + ids[i] + '" aria-label="' + L("放大查看：", "Enlarge: ") + esc(v.title) + '">' +
 '<span class="cs-mv-view" data-cs-mv-view>' + miniPreview(v.artifact) + "</span>" +
 '<span class="cs-mv-head">' + (preset ? '<span class="cs-mv-preset">' + esc(preset) + "</span>" : "") +
 strList(v.tags).map(function (t) { return '<span class="cs-tag">' + esc(t) + "</span>"; }).join("") + "</span>" +
@@ -738,25 +741,25 @@ return active ? '<mark class="cs-mark">' + esc(p) + "</mark>" : "<p>" + esc(p) +
 }
 function dialogueBlock(c) {
 var turns = list(c.dialogue_turns).filter(function (t) { return t && text(t.text); });
-if (!turns.length) return '<div class="cs-empty">没有附上访谈记录。</div>';
+if (!turns.length) return '<div class="cs-empty">' + L("没有附上访谈记录。", "No interview transcript was attached.") + "</div>";
 var hasDoc = turns.some(function (t) { return text(t.doc_delta).trim(); });
 var list_ = '<ol class="cs-turns" data-cs-turns>' + turns.map(function (t, i) {
 var user = t.role === "user";
 var round = Math.floor(i / 2) + 1;
 return '<li><button class="cs-turn' + (user ? " is-user" : "") + (i === S.turn ? " is-on" : "") + '" data-cs-act="turn" data-cs-val="' + i + '">' +
 '<span class="cs-turn-no">' + round + "</span>" +
-'<span class="cs-turn-body"><span class="cs-turn-role">' + (user ? "用户回答" : "AI 追问") + " · 第 " + round + ' 轮</span>' +
+'<span class="cs-turn-body"><span class="cs-turn-role">' + (user ? L("用户回答", "User Answer") : L("AI 追问", "AI Follow-up")) + L(" · 第 " + round + " 轮", " · Round " + round) + '</span>' +
 '<span class="cs-turn-text">' + esc(t.text) + "</span>" +
-(text(t.doc_delta).trim() ? '<span class="cs-turn-delta">这一轮写进文档：' + esc(firstLine(t.doc_delta)) + "</span>" : "") +
+(text(t.doc_delta).trim() ? '<span class="cs-turn-delta">' + L("这一轮写进文档：", "Added to the document this round: ") + esc(firstLine(t.doc_delta)) + "</span>" : "") +
 "</span></button></li>";
 }).join("") + "</ol>";
-var doc = '<div class="cs-dlg-doc" data-cs-doc><div class="cs-dlg-doc-head"><strong>逐步成形的文档</strong>' +
-(hasDoc ? '<span class="cs-dlg-progress">第 ' + (S.turn + 1) + " / " + turns.length + ' 条</span><div class="cs-tools">' +
-'<button class="cs-btn cs-btn-sm" data-cs-act="turn-prev"' + (S.turn <= 0 ? " disabled" : "") + ">上一条</button>" +
-'<button class="cs-btn cs-btn-sm" data-cs-act="turn-next"' + (S.turn >= turns.length - 1 ? " disabled" : "") + ">下一条</button></div>" : "") +
-(hasVisual(c.artifact) ? '<button class="cs-btn cs-btn-sm" data-cs-act="doc">查看完整文档</button>' : "") +
+var doc = '<div class="cs-dlg-doc" data-cs-doc><div class="cs-dlg-doc-head"><strong>' + L("逐步成形的文档", "Document Taking Shape") + "</strong>" +
+(hasDoc ? '<span class="cs-dlg-progress">' + L("第 " + (S.turn + 1) + " / " + turns.length + " 条", "Turn " + (S.turn + 1) + " / " + turns.length) + '</span><div class="cs-tools">' +
+'<button class="cs-btn cs-btn-sm" data-cs-act="turn-prev"' + (S.turn <= 0 ? " disabled" : "") + ">" + L("上一条", "Previous") + "</button>" +
+'<button class="cs-btn cs-btn-sm" data-cs-act="turn-next"' + (S.turn >= turns.length - 1 ? " disabled" : "") + ">" + L("下一条", "Next") + "</button></div>" : "") +
+(hasVisual(c.artifact) ? '<button class="cs-btn cs-btn-sm" data-cs-act="doc">' + L("查看完整文档", "View Full Document") + "</button>" : "") +
 '</div><div class="cs-dlg-doc-body">' +
-(hasDoc ? turns.slice(0, S.turn + 1).map(function (t, i) { return docParas(t.doc_delta, i === S.turn); }).join("") : "访谈过程中还没有沉淀出文档内容。") +
+(hasDoc ? turns.slice(0, S.turn + 1).map(function (t, i) { return docParas(t.doc_delta, i === S.turn); }).join("") : L("访谈过程中还没有沉淀出文档内容。", "No document content has been produced during the interview yet.")) +
 "</div></div>";
 return '<div class="cs-dlg" data-cs-dlg>' + list_ + doc + "</div>";
 }
@@ -770,9 +773,9 @@ return dl ? '<a class="cs-chip" href="' + esc(dl.href) + '" download>' + esc(f) 
 }
 function terminalBlock(c) {
 var steps = list(c.terminal_trace).filter(function (s) { return s && (text(s.cmd) || text(s.output)); });
-if (!steps.length) return '<div class="cs-empty">没有附上命令执行记录。</div>';
+if (!steps.length) return '<div class="cs-empty">' + L("没有附上命令执行记录。", "No command execution trace was attached.") + "</div>";
 return '<div class="cs-term" data-cs-term><div class="cs-term-bar"><span class="cs-term-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
-"<span>命令执行记录 · " + steps.length + ' 步</span><button class="cs-term-btn" data-cs-act="replay">逐步重放</button></div>' +
+"<span>" + L("命令执行记录 · " + steps.length + " 步", "Command Trace · " + steps.length + (steps.length === 1 ? " step" : " steps")) + '</span><button class="cs-term-btn" data-cs-act="replay">' + L("逐步重放", "Replay Step by Step") + "</button></div>" +
 '<ol class="cs-term-steps">' + steps.map(function (s) {
 var files = strList(s.files);
 return '<li class="cs-term-step" data-cs-step><div class="cs-term-cmd"><span class="cs-term-prompt">$</span><code>' + esc(s.cmd) + "</code>" + exitBadge(s) + "</div>" +
@@ -783,7 +786,7 @@ return '<li class="cs-term-step" data-cs-step><div class="cs-term-cmd"><span cla
 }).join("") + "</ol></div>" + downloads(c.artifact);
 }
 function critiqueBlock(c) {
-var fixed = hasVisual(c.artifact) ? '<div class="cs-ab is-single" style="margin-top:16px">' + pane("修正后", true, c.artifact, null, { key: "fixed", empty: "" }) + "</div>" : "";
+var fixed = hasVisual(c.artifact) ? '<div class="cs-ab is-single" style="margin-top:16px">' + pane(L("修正后", "After Fix"), true, c.artifact, null, { key: "fixed", empty: "" }) + "</div>" : "";
 return auditBlock(c, true) + fixed;
 }
 function resetCaseState(c) {
@@ -809,7 +812,7 @@ if (!p || !body) return;
 S.part = i;
 if (body.dataset.mounted !== String(i)) {
 body.dataset.mounted = String(i);
-body.innerHTML = visual(p, { key: "inline-part-" + i, label: text(p.label) || "执行过程页", empty: "这一页还没有内容。" });
+body.innerHTML = visual(p, { key: "inline-part-" + i, label: text(p.label) || L("执行过程页", "Process Page"), empty: L("这一页还没有内容。", "This page has no content yet.") });
 hydrateShadows(body);
 }
 root.querySelectorAll('[data-cs-act="inline-part"]').forEach(function (b) {
@@ -842,7 +845,7 @@ S.shadowReg.length = 0;
 var item = S.nav[S.navIndex] || { ids: [] };
 var c = S.cases[item.ids[0]];
 if (!c) {
-stage.innerHTML = '<div class="cs-empty">这个页面没有附上实战案例。</div>';
+stage.innerHTML = '<div class="cs-empty">' + L("这个页面没有附上实战案例。", "No live case was attached to this page.") + "</div>";
 syncBar();
 return;
 }
@@ -869,7 +872,7 @@ syncBar();
 function navTitle(item) {
 if (item.ids.length > 1) {
 var names = uniq(item.ids.map(function (i) { return presetName(S.cases[i].preset_used); }).filter(Boolean));
-return names.length ? names.join(" / ") : "同题多风格";
+return names.length ? names.join(" / ") : L("同题多风格", "Multi-Variant");
 }
 return S.cases[item.ids[0]].title;
 }
@@ -890,7 +893,7 @@ return;
 var thumb = safePic(hp.thumb);
 heroEl.hidden = false;
 heroEl.innerHTML = (thumb ? '<img class="cs-hero-thumb" src="' + esc(thumb) + '" alt="">' : "") +
-'<span class="cs-hero-text"><span class="cs-hero-kicker">效果最好的案例 · 点击查看</span>' +
+'<span class="cs-hero-text"><span class="cs-hero-kicker">' + L("效果最好的案例 · 点击查看", "Best-Result Case · Click to View") + "</span>" +
 (text(hp.summary) ? '<span class="cs-hero-summary">' + esc(hp.summary) + "</span>" : "") + "</span>" +
 (text(hp.metric_highlight) ? '<span class="cs-hero-metric">' + esc(hp.metric_highlight) + "</span>" : "");
 }
@@ -909,16 +912,16 @@ navRow.hidden = !showTags && !showNav;
 tagsEl.hidden = !showTags;
 navEl.hidden = !showNav;
 tagsEl.innerHTML = !showTags ? "" :
-'<button class="cs-pill' + (S.tag ? "" : " is-on") + '" data-cs-act="tag" data-cs-val="">全部</button>' +
+'<button class="cs-pill' + (S.tag ? "" : " is-on") + '" data-cs-act="tag" data-cs-val="">' + L("全部", "All") + "</button>" +
 filterTags.map(function (t) { return '<button class="cs-pill' + (S.tag === t ? " is-on" : "") + '" data-cs-act="tag" data-cs-val="' + esc(t) + '"><span>' + esc(t) + "</span></button>"; }).join("");
 navEl.innerHTML = !showNav ? "" : vis.map(function (i) {
 var n = S.nav[i].ids.length;
 return '<button class="cs-pill' + (i === S.navIndex ? " is-on" : "") + '" data-cs-act="nav" data-cs-val="' + i + '"><span>' + esc(navTitle(S.nav[i])) + "</span>" +
 (n > 1 ? '<span class="cs-pill-num">' + n + "</span>" : "") + "</button>";
 }).join("");
-countEl.textContent = S.cases.length ? "共 " + S.cases.length + " 个案例" : "";
+countEl.textContent = S.cases.length ? L("共 " + S.cases.length + " 个案例", S.cases.length + (S.cases.length === 1 ? " case" : " cases") + " in total") : "";
 renderHero();
-footEl.textContent = S.cases.length ? "本页含 " + S.cases.length + " 个真实案例；其余内容（剧本、步骤）是 AI 依据源文件写的示例，不是真实执行记录。" : "";
+footEl.textContent = S.cases.length ? L("本页含 " + S.cases.length + " 个真实案例；其余内容（剧本、步骤）是 AI 依据源文件写的示例，不是真实执行记录。", "This page contains " + S.cases.length + " real case(s); the remaining content (scripts, steps) is an AI-written example based on the source files, not a real execution record.") : "";
 }
 function padOf(el) { return parseFloat(getComputedStyle(el).paddingLeft) || 20; }
 function deviceHeight() { return S.fit && S.fitH ? S.fitH : S.tall ? 1100 : VIEWPORT_H[S.vp] || 640; }
@@ -1049,7 +1052,7 @@ var p = Math.max(0, Math.min(1, (clientX - r.left) / Math.max(1, r.width)));
 var pct = Math.round(p * 100);
 el.style.setProperty("--cs-split", pct + "%");
 grip.setAttribute("aria-valuenow", String(pct));
-grip.setAttribute("aria-valuetext", "改造前占 " + pct + "%");
+grip.setAttribute("aria-valuetext", L("改造前占 " + pct + "%", "Before takes " + pct + "%"));
 }
 var active = -1;
 line.addEventListener("pointerdown", function (e) {
@@ -1105,7 +1108,7 @@ var c = cur();
 var slides = list(c.artifact && c.artifact.slides).map(safePic).filter(Boolean);
 S.slide = Math.max(0, Math.min(slides.length - 1, i));
 var main = host.querySelector("[data-cs-slide-main]");
-if (main) main.innerHTML = '<img src="' + esc(slides[S.slide]) + '" alt="第 ' + (S.slide + 1) + ' 页" loading="lazy">';
+if (main) main.innerHTML = '<img src="' + esc(slides[S.slide]) + '" alt="' + L("第 " + (S.slide + 1) + " 页", "Slide " + (S.slide + 1)) + '" loading="lazy">';
 var count = host.querySelector("[data-cs-slide-count]");
 if (count) count.textContent = S.slide + 1 + " / " + slides.length;
 host.querySelectorAll(".cs-slide-dot").forEach(function (d, k) { d.classList.toggle("is-on", k === S.slide); });
@@ -1165,9 +1168,9 @@ else if (e.key === "ArrowRight") stepLightbox(1);
 function renderLightbox() {
 var lb = S.lb;
 zoomDlg.innerHTML = '<div class="cs-lb"><img class="cs-lb-img" src="' + esc(lb.images[lb.index]) + '" alt="' + esc(lb.title) + " " + (lb.index + 1) + '">' +
-'<div class="cs-lb-nav"><button class="cs-lb-btn cs-lb-prev" data-cs-act="lb-prev" aria-label="上一张"' + (lb.images.length < 2 ? " hidden" : "") + "></button>" +
-'<button class="cs-lb-btn cs-lb-next" data-cs-act="lb-next" aria-label="下一张"' + (lb.images.length < 2 ? " hidden" : "") + "></button></div>" +
-'<span class="cs-lb-count">' + (lb.index + 1) + " / " + lb.images.length + '</span><button class="cs-btn cs-close" data-cs-act="dialog-close">关闭</button></div>';
+'<div class="cs-lb-nav"><button class="cs-lb-btn cs-lb-prev" data-cs-act="lb-prev" aria-label="' + L("上一张", "Previous image") + '"' + (lb.images.length < 2 ? " hidden" : "") + "></button>" +
+'<button class="cs-lb-btn cs-lb-next" data-cs-act="lb-next" aria-label="' + L("下一张", "Next image") + '"' + (lb.images.length < 2 ? " hidden" : "") + "></button></div>" +
+'<span class="cs-lb-count">' + (lb.index + 1) + " / " + lb.images.length + '</span><button class="cs-btn cs-close" data-cs-act="dialog-close">' + L("关闭", "Close") + "</button></div>";
 zoomDlg.focus();
 }
 function stepLightbox(d) {
@@ -1194,7 +1197,7 @@ openZoom(title, view, { fill: true });
 function openZoom(title, view, o) {
 o = o || {};
 zoomDlg.innerHTML = '<div class="cs-dialog-box' + (o.fill ? " is-fill" : "") + '"><div class="cs-dialog-head"><strong class="cs-dialog-title">' + esc(title) + '</strong>' +
-'<button class="cs-btn cs-close" data-cs-act="dialog-close">关闭</button></div><div class="cs-dialog-body">' + visual(view, { key: "zoom", label: title }) + "</div></div>";
+'<button class="cs-btn cs-close" data-cs-act="dialog-close">' + L("关闭", "Close") + '</button></div><div class="cs-dialog-body">' + visual(view, { key: "zoom", label: title }) + "</div></div>";
 zoomDlg.focus();
 openDialog(zoomDlg);
 }
@@ -1202,9 +1205,9 @@ function openProcess() {
 var parts = list(cur().process_parts).filter(function (p) { return p && (p.html || safeUrl(p.html_src)); });
 if (!parts.length) return;
 S.part = 0;
-drawer.innerHTML = '<div class="cs-dialog-box"><div class="cs-dialog-head"><strong class="cs-dialog-title">执行过程页</strong><div class="cs-tabs">' +
-parts.map(function (p, i) { return '<button class="cs-tab' + (i === 0 ? " is-on" : "") + '" data-cs-act="part" data-cs-val="' + i + '">' + esc(text(p.label) || "过程 " + (i + 1)) + "</button>"; }).join("") +
-'</div><button class="cs-btn cs-close" data-cs-act="dialog-close">关闭</button></div><div class="cs-dialog-body" data-cs-drawer-body></div></div>';
+drawer.innerHTML = '<div class="cs-dialog-box"><div class="cs-dialog-head"><strong class="cs-dialog-title">' + L("执行过程页", "Process Pages") + '</strong><div class="cs-tabs">' +
+parts.map(function (p, i) { return '<button class="cs-tab' + (i === 0 ? " is-on" : "") + '" data-cs-act="part" data-cs-val="' + i + '">' + esc(text(p.label) || L("过程 " + (i + 1), "Process " + (i + 1))) + "</button>"; }).join("") +
+'</div><button class="cs-btn cs-close" data-cs-act="dialog-close">' + L("关闭", "Close") + '</button></div><div class="cs-dialog-body" data-cs-drawer-body></div></div>';
 mountPart(0);
 openDialog(drawer);
 }
@@ -1213,7 +1216,7 @@ var p = list(cur().process_parts)[i];
 var body = drawer.querySelector("[data-cs-drawer-body]");
 if (!p || !body || body.dataset.mounted === String(i)) return;
 body.dataset.mounted = String(i);
-body.innerHTML = visual(p, { key: "part-" + i, label: text(p.label) || "执行过程页", empty: "这一页还没有内容。" });
+body.innerHTML = visual(p, { key: "part-" + i, label: text(p.label) || L("执行过程页", "Process Page"), empty: L("这一页还没有内容。", "This page has no content yet.") });
 hydrateShadows(body);
 drawer.querySelectorAll('[data-cs-act="part"]').forEach(function (b) { b.classList.toggle("is-on", Number(b.getAttribute("data-cs-val")) === i); });
 }
@@ -1233,7 +1236,7 @@ function sourceText(c) {
 var a = c.artifact || {};
 if (typeof a.html === "string" && a.html.trim()) {
 var h = String(a.html);
-return h.length > MAX_SRC ? h.slice(0, MAX_SRC) + "\n\n……源码过长，已截断。完整源码请用「新窗口打开」后另存。" : h;
+return h.length > MAX_SRC ? h.slice(0, MAX_SRC) + L("\n\n……源码过长，已截断。完整源码请用「新窗口打开」后另存。", "\n\n...Source is too long and was truncated. Use \"Open in New Window\" to save the full source.") : h;
 }
 return "";
 }
@@ -1268,7 +1271,7 @@ case "tall": {
 S.tall = !S.tall;
 root.querySelectorAll('[data-cs-act="tall"]').forEach(function (b) {
 b.setAttribute("aria-pressed", String(S.tall));
-b.textContent = S.tall ? "复原高度" : "加高";
+b.textContent = S.tall ? L("复原高度", "Reset Height") : L("加高", "Taller");
 });
 var cs = root.querySelector("[data-cs-case]");
 if (cs) cs.classList.toggle("is-tall", S.tall);
@@ -1290,7 +1293,7 @@ break;
 case "fit": {
 S.fit = !S.fit;
 el.setAttribute("aria-pressed", String(S.fit));
-el.textContent = S.fit ? "固定高度" : "按内容撑开";
+el.textContent = S.fit ? L("固定高度", "Fixed Height") : L("按内容撑开", "Fit Content");
 applyAllDevices();
 break;
 }
@@ -1310,17 +1313,17 @@ if (!pre) break;
 var showing = pre.hidden;
 pre.hidden = !showing;
 el.setAttribute("aria-expanded", String(showing));
-el.textContent = showing ? "收起源码" : "查看源码";
+el.textContent = showing ? L("收起源码", "Hide Source") : L("查看源码", "View Source");
 if (showing && !pre.dataset.loaded) {
 pre.dataset.loaded = "1";
 var body = sourceText(c);
 if (body) pre.textContent = body;
 else {
-pre.textContent = "正在读取源码…";
+pre.textContent = L("正在读取源码…", "Loading source...");
 fetch(safeUrl(a.html_src)).then(function (r) { return r.text(); }).then(function (t) {
-pre.textContent = t.length > MAX_SRC ? t.slice(0, MAX_SRC) + "\n\n……源码过长，已截断。" : t;
+pre.textContent = t.length > MAX_SRC ? t.slice(0, MAX_SRC) + L("\n\n……源码过长，已截断。", "\n\n...Source is too long and was truncated.") : t;
 }).catch(function () {
-pre.textContent = "当前浏览器不允许脚本读取本地文件。请用「新窗口打开」查看，或直接打开该文件。";
+pre.textContent = L("当前浏览器不允许脚本读取本地文件。请用「新窗口打开」查看，或直接打开该文件。", "The browser does not allow scripts to read local files. Use \"Open in New Window\" or open the file directly.");
 });
 }
 }
@@ -1328,7 +1331,7 @@ break;
 }
 case "img": {
 var imgs = list(a.images).map(safePic).filter(Boolean);
-if (imgs.length) { S.lb = { images: imgs, index: Math.max(0, Math.min(imgs.length - 1, Number(val) || 0)), title: c.title || "生成结果" }; renderLightbox(); openDialog(zoomDlg); }
+if (imgs.length) { S.lb = { images: imgs, index: Math.max(0, Math.min(imgs.length - 1, Number(val) || 0)), title: c.title || L("生成结果", "Generated Result") }; renderLightbox(); openDialog(zoomDlg); }
 break;
 }
 case "lb-prev": stepLightbox(-1); break;
@@ -1352,14 +1355,14 @@ if (!sp) break;
 var show = sp.hidden;
 sp.hidden = !show;
 el.setAttribute("aria-expanded", String(show));
-el.textContent = show ? "收起源码" : "查看源码";
+el.textContent = show ? L("收起源码", "Hide Source") : L("查看源码", "View Source");
 if (show && !sp.dataset.loaded) {
 sp.dataset.loaded = "1";
 if (typeof a.html === "string" && a.html.trim()) sp.textContent = String(a.html).slice(0, MAX_SRC);
 else {
-sp.textContent = "正在读取源码…";
+sp.textContent = L("正在读取源码…", "Loading source...");
 fetch(safeUrl(sp.dataset.src)).then(function (r) { return r.text(); }).then(function (t) { sp.textContent = t.slice(0, MAX_SRC); })
-.catch(function () { sp.textContent = "当前浏览器不允许脚本读取本地文件。请用「下载 SVG」保存后查看。"; });
+.catch(function () { sp.textContent = L("当前浏览器不允许脚本读取本地文件。请用「下载 SVG」保存后查看。", "The browser does not allow scripts to read local files. Use \"Download SVG\" to save and inspect it."); });
 }
 }
 break;
@@ -1372,7 +1375,7 @@ var v = S.cases[Number(val)];
 if (v) enlarge(v.title, v.artifact);
 break;
 }
-case "doc": enlarge(c.title + " · 文档", a); break;
+case "doc": enlarge(c.title + L(" · 文档", " · Document"), a); break;
 case "finding": selectFinding(val, "list"); break;
 case "dot": selectFinding(val, "dot"); break;
 case "sev": { S.sev = val; paintSeg("sev"); paintFindings(); break; }
@@ -1393,7 +1396,7 @@ case "part": mountPart(Number(val)); break;
 case "dialog-close": { var d = el.closest("dialog"); if (d) closeDialog(d); break; }
 case "brief": {
 var b = root.querySelector("[data-cs-brief]");
-if (b) { var open = b.classList.toggle("is-open"); el.textContent = open ? "收起" : "展开"; }
+if (b) { var open = b.classList.toggle("is-open"); el.textContent = open ? L("收起", "Collapse") : L("展开", "Expand"); }
 break;
 }
 default: break;

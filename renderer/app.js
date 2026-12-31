@@ -170,6 +170,16 @@ return le ? { ...be, label: le.label ?? be.label } : be;
 }),
 };
 }
+function mergeLc(base, over) {
+if (Array.isArray(over)) return Array.isArray(base) ? base.map((v, i) => (i < over.length ? mergeLc(v, over[i]) : v)) : over;
+if (over && typeof over === "object") {
+if (!base || typeof base !== "object" || Array.isArray(base)) return over;
+const r = { ...base };
+for (const k of Object.keys(over)) r[k] = mergeLc(base[k], over[k]);
+return r;
+}
+return over;
+}
 function resolveLiveCaseForLang(baseLc, activeLang, pageI18n, forcedCaseLang) {
 if (!baseLc || typeof baseLc !== "object") return { liveCase: null, info: null };
 const lcI18n = baseLc.i18n && typeof baseLc.i18n === "object" ? baseLc.i18n : null;
@@ -194,11 +204,12 @@ const lcLoc = lookupLocaleEntry(lcI18n?.locales, chosenLang);
 if (lcLoc) {
 if (typeof lcLoc.title === "string") out.title = lcLoc.title;
 if (typeof lcLoc.lead === "string") out.lead = lcLoc.lead;
+if (typeof lcLoc.direction_choice === "string") out.direction_choice = lcLoc.direction_choice;
 if (lcLoc.hero_preview && typeof lcLoc.hero_preview === "object") {
 out.hero_preview = { ...(out.hero_preview || {}), ...lcLoc.hero_preview };
 }
 if (lcLoc.cases && typeof lcLoc.cases === "object" && Array.isArray(out.cases)) {
-out.cases = out.cases.map((c) => (c && lcLoc.cases[c.id] ? { ...c, ...lcLoc.cases[c.id] } : c));
+out.cases = out.cases.map((c) => (c && lcLoc.cases[c.id] ? mergeLc(c, lcLoc.cases[c.id]) : c));
 }
 }
 if (Array.isArray(out.cases) && taggedLangs.length) {
