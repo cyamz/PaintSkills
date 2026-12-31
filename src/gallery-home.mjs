@@ -740,6 +740,21 @@ body.gh{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
 .gh-controls.is-collapsed .gh-controls-body{display:none}
 .gh-controls-row{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
 .gh-controls-row + .gh-controls-row{padding-top:8px;border-top:1px solid var(--border)}
+.gh-controls-row.gh-controls-filters{height:37px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.gh-controls-filters::-webkit-scrollbar{display:none}
+.gh-controls-filters .gh-selects{flex:1 1 auto;min-width:0;flex-wrap:nowrap}
+.gh-controls-filters .gh-sel-wrap{flex:0 1 auto;min-width:72px}
+.gh-controls-filters .gh-sel-wrap>span{flex:0 0 auto;white-space:nowrap}
+.gh-controls-filters .gh-sel{flex:0 1 auto;min-width:0;max-width:100%;text-overflow:ellipsis}
+.gh-controls-filters .gh-tools{flex:0 0 auto;min-width:0;flex-wrap:nowrap}
+.gh-controls-filters .gh-tools .gh-sel-wrap{flex:0 1 auto;min-width:72px}
+@media(max-width:860px){
+.gh-controls-filters .gh-sel-wrap>span{display:none}
+.gh-controls-filters .gh-selects{flex:0 0 auto}
+.gh-controls-filters .gh-sel-wrap{flex:0 0 auto;min-width:72px}
+.gh-controls-filters .gh-sel{width:72px}
+.gh-controls-filters .gh-tools .gh-sel{width:96px}
+}
 .gh-controls-domains{flex-direction:column;align-items:flex-start;gap:6px}
 .gh-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
 .gh-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:var(--border-w) solid var(--border);border-radius:var(--radius-sm);background:var(--bg-surface);color:var(--ink-1);font-size:12px;font-weight:600;white-space:nowrap;transition:border-color 0.15s,background-color 0.15s,color 0.15s}
@@ -2842,7 +2857,7 @@ ${hasNav ? '<button type="button" class="gh-btn" id="ghNavToggle" data-gh-nav-to
 <div class="gh-controls-body" id="ghControlsBody">
 ${domainsHtml ? `<div class="gh-controls-row gh-controls-domains">${domainsHtml}</div>` : ""}
 ${readerHtml ? `<div class="gh-controls-row">${readerHtml}</div>` : ""}
-${hasFilterRow2 ? `<div class="gh-controls-row">
+${hasFilterRow2 ? `<div class="gh-controls-row gh-controls-filters">
 <div class="gh-selects">${starSelHtml}${sourceSelHtml}${archSelHtml}${topoSelHtml}</div>
 <div class="gh-tools">${sortSelHtml}<button type="button" class="gh-btn gh-reset-btn" id="ghResetBtn" data-gh-clear data-i18n="resetBtn" hidden>重置筛选</button></div>
 </div>` : ""}
