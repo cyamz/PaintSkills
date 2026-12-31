@@ -256,6 +256,32 @@ lcLoc.hero_preview.thumb = planAsset(plan, lcLoc.hero_preview.thumb, {
 baseDir, required: false, warningHint: `i18n.locales.${lcLang}.hero_preview.thumb`, warnings,
 });
 }
+if (lcLoc?.cases && typeof lcLoc.cases === "object") {
+for (const [cid, cLoc] of Object.entries(lcLoc.cases)) {
+if (!cLoc || typeof cLoc !== "object") continue;
+const hint = `i18n.locales.${lcLang}.cases.${cid}`;
+if (cLoc.artifact && typeof cLoc.artifact.html_src === "string" && cLoc.artifact.html_src.trim() && !isDataUri(cLoc.artifact.html_src)) {
+cLoc.artifact.html_src = planAsset(plan, cLoc.artifact.html_src, {
+baseDir, required: true, warningHint: `${hint}.artifact`, warnings,
+});
+}
+if (cLoc.baseline && typeof cLoc.baseline.html_src === "string" && cLoc.baseline.html_src.trim() && !isDataUri(cLoc.baseline.html_src)) {
+cLoc.baseline.html_src = planAsset(plan, cLoc.baseline.html_src, {
+baseDir, required: true, warningHint: `${hint}.baseline`, warnings,
+});
+}
+if (Array.isArray(cLoc.process_parts)) {
+for (let pi = 0; pi < cLoc.process_parts.length; pi++) {
+const partLoc = cLoc.process_parts[pi];
+if (partLoc && typeof partLoc.html_src === "string" && partLoc.html_src.trim() && !isDataUri(partLoc.html_src)) {
+partLoc.html_src = planAsset(plan, partLoc.html_src, {
+baseDir, required: true, warningHint: `${hint}.process_parts[${pi}].html_src`, warnings,
+});
+}
+}
+}
+}
+}
 }
 }
 const presetItems = Array.isArray(ir?.presets?.items) ? ir.presets.items : [];
