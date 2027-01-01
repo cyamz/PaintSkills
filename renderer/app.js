@@ -2286,6 +2286,28 @@ const el = document.getElementById(id);
 if (el) el.hidden = hidden;
 }
 
+function buildTryPrompt(meta, samplePrompt, lang) {
+const m = meta || {};
+const url = safeUrl(m.url);
+const gh = safeUrl(m.gh);
+const primary = url || gh;
+if (!primary) return "";
+const fallback = gh && gh !== primary ? gh : "";
+const name = norm(m.name) || norm(m.id) || "Skill";
+const sample = norm(samplePrompt);
+const isEn = typeof lang === "string" ? lang.toLowerCase().startsWith("en") : isEnUi();
+if (isEn) {
+const src = fallback ? `${primary}, or GitHub: ${fallback}` : primary;
+return sample
+? `Please fetch and read the open-source Agent Skill "${name}" online (${src}) without installing it or modifying my local skill setup. Follow its rules and workflow strictly to complete this task (replace with your own brief if needed): ${sample}`
+: `Please fetch and read the open-source Agent Skill "${name}" online (${src}) without installing it or modifying my local skill setup. Follow its rules and workflow strictly for this task: [Paste your specific request here]`;
+}
+const src = fallback ? `${primary}，或 GitHub 源码：${fallback}` : primary;
+return sample
+? `请先联网阅读开源 Skill「${name}」的完整说明（${src}），无需在本机下载安装，也不要改动我的本地技能配置。读完后严格遵循其中的流程与红线，帮我完成这个任务（可将下方需求替换为你的实际需求）：${sample}`
+: `请先联网阅读开源 Skill「${name}」的完整说明（${src}），无需在本机下载安装，也不要改动我的本地技能配置。读完后严格遵循其中的流程与红线，帮我完成下面的任务：【在此替换为你的具体需求】`;
+}
+
 // ---- Source strip: install command, outbound links, badges, and one quiet provenance badge ----
 function renderSourceStrip() {
 const m = IR.meta || {};
@@ -2293,6 +2315,8 @@ const host = document.getElementById("sourceStrip");
 const install = norm(m.install);
 const url = safeUrl(m.url);
 const gh = safeUrl(m.gh);
+const samplePrompt = (IR.overview?.how_to_use?.prompts || []).find((x) => norm(x)) || "";
+const tryPrompt = buildTryPrompt(m, samplePrompt, activeLang);
 const links = [];
 if (url) links.push(`<a class="source-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${tr("skills.sh 页面 ↗", "shLink")}</a>`);
 if (gh) links.push(`<a class="source-link" href="${esc(gh)}" target="_blank" rel="noopener noreferrer">${tr("GitHub 仓库 ↗", "ghLink")}</a>`);
@@ -2325,7 +2349,7 @@ const datesHtml = dateBits.length ? `<span class="source-dates">${esc(dateBits.j
 host.hidden = false;
 host.innerHTML = `
 <div class="source-main">
-${install ? `<div class="install-line"><span class="install-code">${esc(install)}</span><button class="btn" data-copy="${esc(install)}">${tr("复制安装命令", "copyInst")}</button></div>` : ""}
+${(install || tryPrompt) ? `<div class="install-line">${install ? `<span class="install-code">${esc(install)}</span><button class="btn" data-copy="${esc(install)}">${tr("复制安装命令", "copyInst")}</button>` : ""}${tryPrompt ? `<button class="btn btn-try" type="button" data-copy="${esc(tryPrompt)}" data-tip-title="${tr("免安装联网试用 Prompt", "Try Without Installing")}" data-tip-tag="${tr("零下载体验", "Zero Install")}" data-tip="${esc(tryPrompt)}">${tr("免安装试用 Prompt", "Try Online Prompt")}</button>` : ""}</div>` : ""}
 <div class="source-links">${links.join("")}${datesHtml}</div>
 </div>
 <div class="source-badges">
@@ -2734,7 +2758,82 @@ ${list(forks.map((f) => `<li><span class="rel-chip">${esc(f)}</span></li>`))}
 return vars + rel + fork;
 }
 
+function collectionColor(repo) {
+const palette = ["#8A2E1F", "#1D4ED8", "#0F766E", "#7C3AED", "#B45309", "#BE185D", "#0369A1", "#4D7C0F", "#9333EA", "#C2410C"];
+let h = 0;
+const s = String(repo || "");
+for (let i = 0; i < s.length; i++) h = ((h * 31) + s.charCodeAt(i)) >>> 0;
+return palette[h % palette.length];
+}
+
+function collectionHtml(col) {
+if (!col || !col.repo || !Array.isArray(col.siblings) || col.siblings.length < 2) return "";
+const en = isEnUi();
+const title = en ? (norm(col.titleEn) || norm(col.title) || col.repo) : (norm(col.title) || col.repo);
+const summary = en ? (norm(col.summaryEn) || norm(col.summary)) : norm(col.summary);
+const more = en && Array.isArray(col.moreSkillsEn) && col.moreSkillsEn.length ? col.moreSkillsEn : (Array.isArray(col.moreSkills) ? col.moreSkills : []);
+const dotColor = collectionColor(col.repo);
+const galHref = safeUrl(col.galleryHref) || (typeof col.galleryHref === "string" && /^\.\.\//.test(col.galleryHref) ? col.galleryHref : "");
+const ghHref = safeUrl(col.gh);
+const countNote = en
+? `${col.totalIndexed} indexed (${col.manualCount} guides${col.upstreamTotal ? ` · ${col.upstreamTotal} upstream` : ""})`
+: `画廊已收 ${col.totalIndexed} 项（${col.manualCount} 份说明书${col.upstreamTotal ? ` · 上游共 ${col.upstreamTotal} 技能` : ""}）`;
+const sibs = col.siblings.map((s) => {
+const isSelf = Boolean(s.isSelf);
+const href = s.hasManual ? (typeof s.href === "string" && /^\.\.\//.test(s.href) ? s.href : "") : safeUrl(s.href);
+const tip = (en ? (norm(s.taglineEn) || norm(s.tagline)) : norm(s.tagline)) || (s.hasManual ? tr("打开交互说明书", "Open guide") : tr("仅目录条目，点击前往源页面", "Catalog entry — open source"));
+const star = s.flagship ? `<span class="col-sib-star">${tr("★ 代表", "★ Core")}</span>` : "";
+const inst = s.installsText ? `<span class="col-sib-inst">${esc(s.installsText)}</span>` : "";
+const cls = `col-sib${isSelf ? " is-self" : ""}${s.hasManual ? "" : " is-cat"}`;
+if (isSelf || !href) {
+return `<span class="${cls}" title="${esc(tip)}">${star}${esc(s.name)}${inst}${isSelf ? ` <span>${tr("(当前)", "(here)")}</span>` : ""}</span>`;
+}
+const extAttr = s.hasManual ? "" : ' target="_blank" rel="noopener noreferrer"';
+return `<a class="${cls}" href="${esc(href)}"${extAttr} title="${esc(tip)}">${star}${esc(s.name)}${inst}${s.hasManual ? "" : " ↗"}</a>`;
+}).join("");
+const moreHtml = more.length
+? `<div class="col-more"><strong>${tr("合集上游还有：", "More in upstream repo: ")}</strong>${esc(more.join(" · "))}${ghHref ? ` · <a class="source-link" href="${esc(ghHref)}" target="_blank" rel="noopener noreferrer">${tr("去仓库看全部 ↗", "Browse all on GitHub ↗")}</a>` : ""}</div>`
+: "";
+return `
+<div class="col-head">
+<div class="col-title-wrap">
+<span class="col-dot" style="background:${dotColor}" aria-hidden="true"></span>
+<span class="col-title">${tr("所属合集：", "Collection: ")}${esc(title)}</span>
+${title !== col.repo ? `<span class="col-repo">${esc(col.repo)}</span>` : ""}
+<span class="tag">${esc(countNote)}</span>
+</div>
+<div class="col-actions">
+${galHref ? `<a class="btn" href="${esc(galHref)}">${tr("在画廊看本合集全部 ›", "View Collection in Gallery ›")}</a>` : ""}
+${ghHref ? `<a class="source-link" href="${esc(ghHref)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>` : ""}
+</div>
+</div>
+${summary ? `<p class="col-summary">${esc(summary)}</p>` : ""}
+<div class="col-siblings">${sibs}</div>
+${moreHtml}`;
+}
+
+function renderCollectionStrip() {
+const rel = document.getElementById("relatedStrip");
+if (!rel) return;
+let host = document.getElementById("collectionStrip");
+const html = collectionHtml(DATA.buildMeta?.collection);
+if (!html) {
+if (host) host.hidden = true;
+return;
+}
+if (!host) {
+host = document.createElement("section");
+host.id = "collectionStrip";
+host.className = "col-strip";
+host.setAttribute("aria-label", tr("所属技能合集", "Skill Collection"));
+rel.insertAdjacentElement("beforebegin", host);
+}
+host.hidden = false;
+host.innerHTML = html;
+}
+
 function renderRelated() {
+renderCollectionStrip();
 const host = document.getElementById("relatedStrip");
 const html = relatedHtml(IR);
 host.hidden = !html;
@@ -2776,7 +2875,17 @@ const depsEl = document.getElementById("ovDeps");
 depsEl.hidden = !deps;
 depsEl.innerHTML = annotate(deps);
 
-document.getElementById("ovPromptsList").innerHTML = (how.prompts || [])
+const firstPrompt = (how.prompts || []).find((x) => norm(x)) || "";
+const tryPromptCard = buildTryPrompt(IR.meta, firstPrompt, activeLang);
+const tryBlockHtml = tryPromptCard ? `
+<div class="try-prompt-box">
+<div class="try-prompt-head">
+<span>${tr("免安装联网试用（不下载，直接发给 AI 即可按本技能执行）", "Try Online Without Installing (send directly to AI)")}</span>
+<button class="btn btn-try" type="button" data-copy="${esc(tryPromptCard)}">${tr("复制试用 Prompt", "Copy Try Prompt")}</button>
+</div>
+<pre class="try-prompt-code">${esc(tryPromptCard)}</pre>
+</div>` : "";
+document.getElementById("ovPromptsList").innerHTML = tryBlockHtml + (how.prompts || [])
 .map((p) => `
 <button class="copy-prompt-btn" data-copy="${esc(p)}">
 <span>${isEnUi() ? `“${esc(p)}”` : `「${esc(p)}」`}</span>
@@ -4026,7 +4135,7 @@ resolvePageI18n, buildLocalizedIr, resolveLiveCaseForLang,
 TAB_IDS: Object.freeze([...TAB_IDS]), THEMES: Object.freeze([...THEMES]),
 MASCOTS: Object.freeze([...MASCOTS]), sortScenarios, mascotInnerSvg,
 ARCHETYPE: Object.freeze({ ...ARCHETYPE }), CATEGORY: Object.freeze({ ...CATEGORY }),
-resolveGalleryOnlineUrl, buildStandaloneHtmlString,
+resolveGalleryOnlineUrl, buildStandaloneHtmlString, buildTryPrompt, collectionHtml,
 });
 })();
 

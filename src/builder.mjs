@@ -427,6 +427,7 @@ skillUpdatedAt = null,
 galleryUpdatedAt = null,
 siteUrl = null,
 pageDir = null,
+collectionInfo = null,
 }) {
 const ir = irObject ? structuredClone(irObject) : JSON.parse(await readFile(irPath, "utf-8"));
 const rawSnippets = snippetsPath ? JSON.parse(await readFile(snippetsPath, "utf-8")) : {};
@@ -488,6 +489,7 @@ homeHref,
 ...(skillUpdatedAt ? { skillUpdatedAt } : {}),
 ...(galleryUpdatedAt ? { galleryUpdatedAt } : {}),
 ...(externalSnippetsJson ? { snippetsHref: "./snippets.json" } : {}),
+...(collectionInfo ? { collection: collectionInfo } : {}),
 },
 };
 const displayName = ir.meta?.name || ir.meta?.slug || "Skill Guide";

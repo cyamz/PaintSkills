@@ -127,9 +127,8 @@ const id = typeof item?.id === "string" ? item.id.trim() : "";
 const name = (typeof item?.name === "string" && item.name.trim()) ? item.name.trim() : id;
 const slug = (typeof item?.slug === "string" && item.slug.trim()) ? item.slug.trim() : id;
 const gh = typeof item?.gh === "string" && item.gh.trim() ? item.gh.trim() : null;
-const stars = typeof item?.stars === "number" && Number.isFinite(item.stars)
-? Math.round(item.stars)
-: lookupStars(gh, starMap);
+const stars = lookupStars(gh, starMap)
+?? (typeof item?.stars === "number" && Number.isFinite(item.stars) ? Math.round(item.stars) : null);
 const updatedAt = lookupPushedAt(gh, pushedMap)
 || (typeof item?.updatedAt === "string" && item.updatedAt.trim() ? item.updatedAt.trim().slice(0, 10) : null)
 || (typeof item?.pushedAt === "string" && item.pushedAt.trim() ? item.pushedAt.trim().slice(0, 10) : null)
@@ -216,6 +215,13 @@ const defaultView = typeof options.defaultView === "string" && ["workbench", "li
 const scenarios = Array.isArray(options.scenarios) ? options.scenarios : [];
 const spotlight = options.spotlight && typeof options.spotlight === "object" ? options.spotlight : null;
 const sourcesById = options.sourcesById && typeof options.sourcesById === "object" ? options.sourcesById : null;
+const rawCollections = options.collections && typeof options.collections === "object" ? options.collections : null;
+const collectionsMap = Object.create(null);
+if (rawCollections) {
+for (const [k, v] of Object.entries(rawCollections)) {
+if (v && typeof v === "object") collectionsMap[String(k).trim().toLowerCase()] = v;
+}
+}
 const siteUrl = typeof options.siteUrl === "string" && /^https?:\/\//i.test(options.siteUrl.trim())
 ? options.siteUrl.trim().replace(/\/+$/, "") + "/"
 : null;
@@ -236,6 +242,7 @@ defaultView: _optDefaultView,
 scenarios: _optScenarios,
 spotlight: _optSpotlight,
 sourcesById: _optSourcesById,
+collections: _optCollections,
 siteUrl: _optSiteUrl,
 ...buildPassthrough
 } = options;
@@ -249,11 +256,14 @@ const sharedRuntime = runtimeInfo
 : null;
 const dirents = await readdir(absExamples, { withFileTypes: true });
 const folders = dirents.filter((d) => d.isDirectory()).map((d) => d.name).sort();
-const manualEntries = [];
-const sitemapUrls = [];
-let nestedCount = 0;
-const seenManualKeys = new Set();
-const presetsById = Object.create(null);
+const preloaded = [];
+const preSeenKeys = new Set();
+const preMembersByRepo = Object.create(null);
+const pushPreMember = (rk, item) => {
+if (!rk) return;
+if (!preMembersByRepo[rk]) preMembersByRepo[rk] = [];
+preMembersByRepo[rk].push(item);
+};
 for (const dirName of folders) {
 const dirPath = join(absExamples, dirName);
 const irPath = join(dirPath, "skill-ir.json");
@@ -268,13 +278,114 @@ const msg = check.errors.map((e) => `[${e.gate}] ${e.path}: ${e.message}`).join(
 throw new Error(`Example "${dirName}" failed validation:\n${msg}`);
 }
 const meta = ir.meta || {};
-const resolvedStars = typeof meta.stars === "number" && Number.isFinite(meta.stars)
-? Math.round(meta.stars)
-: lookupStars(meta.gh, starMap);
+preSeenKeys.add(dirName.toLowerCase());
+if (typeof meta.id === "string" && meta.id.trim()) preSeenKeys.add(meta.id.trim().toLowerCase());
+if (typeof meta.design_id === "string" && meta.design_id.trim()) preSeenKeys.add(meta.design_id.trim().toLowerCase());
+if (typeof meta.slug === "string" && meta.slug.trim()) preSeenKeys.add(meta.slug.trim().toLowerCase());
+const nested = typeof meta.nested_under === "string" && meta.nested_under.trim();
+const rk = repoKeyFromGh(meta.gh);
+if (!nested && rk) {
+pushPreMember(rk, {
+id: dirName,
+name: meta.name || dirName,
+hasManual: true,
+installs: typeof meta.installs === "number" && Number.isFinite(meta.installs) ? meta.installs : 0,
+installsText: typeof meta.installs_text === "string" ? meta.installs_text.trim() : "",
+url: typeof meta.url === "string" ? meta.url.trim() : "",
+gh: typeof meta.gh === "string" ? meta.gh.trim() : "",
+tagline: typeof meta.tagline === "string" && meta.tagline.trim() ? meta.tagline.trim() : (typeof ir.overview?.lead === "string" ? ir.overview.lead.trim() : ""),
+taglineEn: typeof ir.i18n?.locales?.en?.meta?.tagline === "string" ? ir.i18n.locales.en.meta.tagline.trim() : (typeof ir.i18n?.locales?.en?.overview?.lead === "string" ? ir.i18n.locales.en.overview.lead.trim() : ""),
+});
+}
+preloaded.push({ dirName, dirPath, irPath, snippetsPath, casePath, ir, liveCase, check, rk });
+}
+const extraEntries = [];
+for (const rawItem of catalogEntries) {
+const norm = normalizeCatalogEntry(rawItem, defaultDomain, starMap, pushedMap);
+if (!norm.id) continue;
+const idKey = norm.id.toLowerCase();
+const slugKey = norm.slug.toLowerCase();
+if (preSeenKeys.has(idKey) || preSeenKeys.has(slugKey)) continue;
+preSeenKeys.add(idKey);
+extraEntries.push(norm);
+const rk = repoKeyFromGh(norm.gh);
+if (rk) {
+pushPreMember(rk, {
+id: norm.id,
+name: norm.name,
+hasManual: false,
+installs: typeof norm.installs === "number" && Number.isFinite(norm.installs) ? norm.installs : 0,
+installsText: norm.installsText || "",
+url: norm.url || "",
+gh: norm.gh || "",
+tagline: norm.lead || norm.summary || norm.tagline || "",
+taglineEn: norm.en?.lead || norm.en?.summary || norm.en?.tagline || "",
+});
+}
+}
+const flagshipSetsByRepo = Object.create(null);
+const collectionDetailByRepo = Object.create(null);
+for (const [rk, rawMembers] of Object.entries(preMembersByRepo)) {
+if (rawMembers.length < 2) continue;
+const cm = collectionsMap[rk] || null;
+const fSet = new Set();
+if (Array.isArray(cm?.flagships) && cm.flagships.length) {
+for (const fn of cm.flagships) if (typeof fn === "string" && fn.trim()) fSet.add(fn.trim().toLowerCase());
+} else {
+const repoTail = rk.split("/")[1] || "";
+const rootHit = rawMembers.find((m) => m.name.toLowerCase() === repoTail || m.id.toLowerCase() === repoTail);
+if (rootHit) fSet.add(rootHit.name.toLowerCase());
+const topByInst = rawMembers.filter((m) => m.installs > 0).sort((a, b) => b.installs - a.installs).slice(0, 2);
+for (const ti of topByInst) fSet.add(ti.name.toLowerCase());
+}
+flagshipSetsByRepo[rk] = fSet;
+const sortedMembers = rawMembers.slice().sort((a, b) => {
+const fa = fSet.has(a.name.toLowerCase()) || fSet.has(a.id.toLowerCase()) ? 1 : 0;
+const fb = fSet.has(b.name.toLowerCase()) || fSet.has(b.id.toLowerCase()) ? 1 : 0;
+return (fb - fa) || ((b.hasManual ? 1 : 0) - (a.hasManual ? 1 : 0)) || (b.installs - a.installs) || a.name.localeCompare(b.name);
+});
+collectionDetailByRepo[rk] = {
+repo: rk,
+title: typeof cm?.title === "string" && cm.title.trim() ? cm.title.trim() : rk,
+titleEn: typeof cm?.titleEn === "string" && cm.titleEn.trim() ? cm.titleEn.trim() : (typeof cm?.title === "string" && cm.title.trim() ? cm.title.trim() : rk),
+summary: typeof cm?.summary === "string" ? cm.summary.trim() : "",
+summaryEn: typeof cm?.summaryEn === "string" ? cm.summaryEn.trim() : "",
+upstreamTotal: typeof cm?.upstreamTotal === "string" ? cm.upstreamTotal.trim() : "",
+moreSkills: Array.isArray(cm?.moreSkills) ? cm.moreSkills.filter((x) => typeof x === "string" && x.trim()).slice(0, 10) : [],
+moreSkillsEn: Array.isArray(cm?.moreSkillsEn) ? cm.moreSkillsEn.filter((x) => typeof x === "string" && x.trim()).slice(0, 10) : [],
+totalIndexed: sortedMembers.length,
+manualCount: sortedMembers.filter((m) => m.hasManual).length,
+galleryHref: `../index.html#domain=all&repo=${encodeURIComponent(rk)}`,
+gh: sortedMembers[0]?.gh || `https://github.com/${rk}`,
+siblings: sortedMembers.slice(0, 18).map((m) => ({
+id: m.id,
+name: m.name,
+hasManual: m.hasManual,
+href: m.hasManual ? `../${encodeURIComponent(m.id)}/index.html` : (m.url || m.gh || ""),
+flagship: fSet.has(m.name.toLowerCase()) || fSet.has(m.id.toLowerCase()),
+installsText: m.installsText || "",
+tagline: (m.tagline || "").slice(0, 68),
+taglineEn: (m.taglineEn || "").slice(0, 78),
+})),
+};
+}
+const manualEntries = [];
+const sitemapUrls = [];
+let nestedCount = 0;
+const presetsById = Object.create(null);
+for (const { dirName, irPath, snippetsPath, casePath, ir, liveCase, check, rk } of preloaded) {
+const meta = ir.meta || {};
+const resolvedStars = lookupStars(meta.gh, starMap)
+?? (typeof meta.stars === "number" && Number.isFinite(meta.stars) ? Math.round(meta.stars) : null);
 const resolvedUpdatedAt = lookupPushedAt(meta.gh, pushedMap)
 || (typeof meta.updated_at === "string" && meta.updated_at.trim() ? meta.updated_at.trim().slice(0, 10) : null)
 || (typeof meta.snapshot_date === "string" && meta.snapshot_date.trim() ? meta.snapshot_date.trim().slice(0, 10) : null);
 const shouldInjectStars = resolvedStars !== null && meta.stars !== resolvedStars;
+const colBase = rk && collectionDetailByRepo[rk] ? collectionDetailByRepo[rk] : null;
+const collectionInfo = colBase ? {
+...colBase,
+siblings: colBase.siblings.map((s) => (s.id === dirName ? { ...s, isSelf: true } : s)),
+} : null;
 const itemOutDir = join(absOut, dirName);
 const result = await buildSkillHtml({
 ...buildPassthrough,
@@ -291,6 +402,7 @@ skillUpdatedAt: resolvedUpdatedAt,
 galleryUpdatedAt,
 siteUrl,
 pageDir: dirName,
+collectionInfo,
 });
 if (siteUrl) {
 sitemapUrls.push({ loc: `${siteUrl}${encodeURIComponent(dirName)}/index.html`, lastmod: resolvedUpdatedAt || galleryUpdatedAt || "", priority: "0.8" });
@@ -316,10 +428,6 @@ const deliverables = (Array.isArray(ir.overview?.quality_and_output?.deliverable
 const presetPreviewNames = (Array.isArray(ir.presets?.items) ? ir.presets.items : [])
 .map((p) => (typeof p?.name === "string" ? p.name.trim() : ""))
 .filter(Boolean).slice(0, 12);
-seenManualKeys.add(dirName.toLowerCase());
-if (typeof meta.id === "string" && meta.id.trim()) seenManualKeys.add(meta.id.trim().toLowerCase());
-if (typeof meta.design_id === "string" && meta.design_id.trim()) seenManualKeys.add(meta.design_id.trim().toLowerCase());
-if (typeof meta.slug === "string" && meta.slug.trim()) seenManualKeys.add(meta.slug.trim().toLowerCase());
 if (typeof meta.nested_under === "string" && meta.nested_under.trim()) {
 nestedCount++;
 continue;
@@ -389,16 +497,6 @@ sources: Array.isArray(meta.sources) ? meta.sources.filter((x) => typeof x === "
 });
 presetsById[dirName] = ir.presets && Array.isArray(ir.presets.items) ? ir.presets : null;
 }
-const extraEntries = [];
-for (const rawItem of catalogEntries) {
-const norm = normalizeCatalogEntry(rawItem, defaultDomain, starMap, pushedMap);
-if (!norm.id) continue;
-const idKey = norm.id.toLowerCase();
-const slugKey = norm.slug.toLowerCase();
-if (seenManualKeys.has(idKey) || seenManualKeys.has(slugKey)) continue;
-seenManualKeys.add(idKey);
-extraEntries.push(norm);
-}
 if (sortByStars) {
 const cmpStars = (a, b) => (b.stars ?? -1) - (a.stars ?? -1) || (b.installs ?? -1) - (a.installs ?? -1) || a.name.localeCompare(b.name);
 manualEntries.sort(cmpStars);
@@ -410,9 +508,31 @@ for (const e of entries) {
 const rk = repoKeyFromGh(e.gh);
 if (rk) repoCounts[rk] = (repoCounts[rk] || 0) + 1;
 }
+const collectionsMeta = Object.create(null);
 for (const e of entries) {
 const rk = repoKeyFromGh(e.gh);
-if (rk && repoCounts[rk] > 1) e.repoSkillCount = repoCounts[rk];
+if (rk && repoCounts[rk] > 1) {
+e.repo = rk;
+e.repoSkillCount = repoCounts[rk];
+const fSet = flagshipSetsByRepo[rk];
+if (fSet && (fSet.has(String(e.name || "").toLowerCase()) || fSet.has(String(e.id || "").toLowerCase()))) {
+e.isFlagship = true;
+}
+if (!collectionsMeta[rk]) {
+const cm = collectionsMap[rk] || null;
+collectionsMeta[rk] = {
+repo: rk,
+title: typeof cm?.title === "string" && cm.title.trim() ? cm.title.trim() : rk,
+titleEn: typeof cm?.titleEn === "string" && cm.titleEn.trim() ? cm.titleEn.trim() : (typeof cm?.title === "string" && cm.title.trim() ? cm.title.trim() : rk),
+summary: typeof cm?.summary === "string" ? cm.summary.trim() : "",
+summaryEn: typeof cm?.summaryEn === "string" ? cm.summaryEn.trim() : "",
+upstreamTotal: typeof cm?.upstreamTotal === "string" ? cm.upstreamTotal.trim() : "",
+moreSkills: Array.isArray(cm?.moreSkills) ? cm.moreSkills.filter((x) => typeof x === "string" && x.trim()).slice(0, 10) : [],
+moreSkillsEn: Array.isArray(cm?.moreSkillsEn) ? cm.moreSkillsEn.filter((x) => typeof x === "string" && x.trim()).slice(0, 10) : [],
+gh: e.gh || `https://github.com/${rk}`,
+};
+}
+}
 if (sourcesById) {
 const merged = new Set(Array.isArray(e.sources) ? e.sources : []);
 for (const k of [e.id, e.slug].filter(Boolean).map((x) => String(x).toLowerCase())) {
@@ -447,7 +567,7 @@ await writeFile(join(absOut, "workbench-details.json"), JSON.stringify(wbDetails
 externalDetailsHref = "./workbench-details.json";
 }
 const [themesCss, wire] = await Promise.all([readThemesCss(rendererDir), loadWireframes(rendererDir)]);
-const html = renderGalleryHome({ entries, title: siteTitle, themesCss, wire, presetsById, domains, categoryGroups, showFeatured, defaultView, scenarios, spotlight, galleryUpdatedAt, externalDetailsHref, siteUrl, detailNewTab });
+const html = renderGalleryHome({ entries, title: siteTitle, themesCss, wire, presetsById, domains, categoryGroups, showFeatured, defaultView, scenarios, spotlight, galleryUpdatedAt, externalDetailsHref, siteUrl, detailNewTab, collections: collectionsMeta });
 const indexPath = join(absOut, "index.html");
 await writeFile(indexPath, html, "utf-8");
 await writeFile(join(absOut, "gallery-index.json"), JSON.stringify(entries, null, 2), "utf-8");

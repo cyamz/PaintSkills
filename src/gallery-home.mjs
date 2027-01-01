@@ -605,7 +605,7 @@ const THEME_DOT = { paper: "#8A2E1F", archify: "#38BDF8", blueprint: "#64FFDA", 
 const THEME_NAME = { paper: "暖纸期刊", archify: "深空夜航", blueprint: "工程蓝图", swiss: "瑞士极简" };
 
 const CSS = String.raw`
-body.gh{--gh-m:"JetBrains Mono",ui-monospace,monospace}
+body.gh{--gh-m:"JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,Menlo,monospace}
 .gh-sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .gh-skip{position:absolute;left:12px;top:-48px;z-index:60;padding:6px 10px;border-radius:var(--radius-sm);background:var(--ink-1);color:var(--bg-surface);font-size:12.5px;font-weight:600}
 .gh-skip:focus{top:8px}
@@ -746,6 +746,7 @@ body.gh{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
 .gh-controls-filters .gh-sel-wrap{flex:0 1 auto;min-width:72px}
 .gh-controls-filters .gh-sel-wrap>span{flex:0 0 auto;white-space:nowrap}
 .gh-controls-filters .gh-sel{flex:0 1 auto;min-width:0;max-width:100%;text-overflow:ellipsis}
+#ghRepoSelect{max-width:175px}
 .gh-controls-filters .gh-tools{flex:0 0 auto;min-width:0;flex-wrap:nowrap}
 .gh-controls-filters .gh-tools .gh-sel-wrap{flex:0 1 auto;min-width:72px}
 @media(max-width:860px){
@@ -949,6 +950,50 @@ a.gh-chip:hover{border-color:var(--accent);color:var(--accent-ink)}
 .gh-tip-sub{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,0.18);font-size:11.5px;line-height:1.55;color:var(--tip-ink,var(--bg-surface))}
 .gh-tip-arrow{position:absolute;left:var(--tip-arrow-x,50%);bottom:-6px;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);background:var(--tip-bg,var(--ink-1));border-right:1.5px solid var(--tip-border,var(--accent));border-bottom:1.5px solid var(--tip-border,var(--accent))}
 .gh-tip.is-below .gh-tip-arrow{bottom:auto;top:-6px;border-right:0;border-bottom:0;border-left:1.5px solid var(--tip-border,var(--accent));border-top:1.5px solid var(--tip-border,var(--accent))}
+.gh-flagship{display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:999px;background:var(--accent-soft);border:1px solid var(--accent-border);color:var(--accent-ink);font-size:10.5px;font-weight:800;white-space:nowrap}
+.gh-repo-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-subtle);color:var(--ink-2);font-family:var(--gh-m);font-size:11px;font-weight:600;white-space:nowrap;cursor:pointer;transition:border-color 0.14s,background-color 0.14s,color 0.14s}
+.gh-repo-pill:hover{border-color:var(--accent-border);background:var(--accent-soft);color:var(--accent-ink)}
+.gh-repo-dot{width:7px;height:7px;border-radius:50%;flex:none;display:inline-block}
+.gh-try-btn{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border:1px solid var(--accent-border);border-radius:var(--radius-sm);background:var(--accent-soft);color:var(--accent-ink);font-size:11.5px;font-weight:700;white-space:nowrap;cursor:pointer;transition:background-color 0.14s,color 0.14s,border-color 0.14s}
+.gh-try-btn:hover{background:var(--accent);border-color:var(--accent);color:var(--bg-surface)}
+.gh-try-btn.is-done{background:var(--ok,var(--accent));border-color:var(--ok,var(--accent));color:var(--bg-surface)}
+.gh-repo-banner{margin:0 0 12px;padding:13px 16px;border:1.5px solid var(--accent-border);border-left:4px solid var(--accent);border-radius:var(--radius-card);background:var(--bg-surface);box-shadow:var(--shadow-card);display:flex;flex-direction:column;gap:8px;scroll-margin-top:72px}
+.gh-repo-banner[hidden]{display:none}
+.gh-rb-head{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+.gh-rb-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.gh-rb-title h3{margin:0;font-size:14.5px;font-weight:800;color:var(--ink-1)}
+.gh-rb-slug{font-family:var(--gh-m);font-size:12px;color:var(--ink-3)}
+.gh-rb-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.gh-rb-desc{margin:0;font-size:12.5px;line-height:1.6;color:var(--ink-2)}
+.gh-rb-more{font-size:11.5px;color:var(--ink-3);line-height:1.55}
+.gh-wb-col{padding:13px 15px;border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:var(--radius-card);background:var(--bg-subtle);display:flex;flex-direction:column;gap:8px}
+.gh-wb-col-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gh-wb-col-sibs{display:flex;flex-wrap:wrap;gap:6px}
+.gh-wb-sib{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-surface);color:var(--ink-1);font-family:var(--gh-m);font-size:11.5px;cursor:pointer;transition:border-color 0.14s,color 0.14s}
+.gh-wb-sib:hover{border-color:var(--accent);color:var(--accent-ink)}
+.gh-wb-sib.is-self{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink);font-weight:700}
+.gh-wb-sib.is-cat{border-style:dashed;color:var(--ink-2)}
+.gh-list.gh-as-collections{display:flex;flex-direction:column;gap:14px}
+.gh-col-card{list-style:none;border:var(--border-w) solid var(--border);border-radius:var(--radius-card);background:var(--bg-surface);box-shadow:var(--shadow-card);padding:15px 18px;display:flex;flex-direction:column;gap:10px;scroll-margin-top:72px}
+.gh-col-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:9px;border-bottom:1px solid var(--border)}
+.gh-col-title-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.gh-col-title{margin:0;font-size:15.5px;font-weight:800;color:var(--ink-1)}
+.gh-col-repo{font-family:var(--gh-m);font-size:12px;color:var(--ink-3)}
+.gh-col-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.gh-col-desc{margin:0;font-size:13px;line-height:1.6;color:var(--ink-2)}
+.gh-col-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}
+.gh-col-item{padding:9px 11px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-subtle);display:flex;flex-direction:column;gap:5px;min-width:0}
+.gh-col-item.is-cat{border-style:dashed}
+.gh-col-item.is-flagship{border-color:var(--accent-border);background:var(--bg-surface)}
+.gh-col-itop{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.gh-col-iname{font-family:var(--gh-m);font-size:12.5px;font-weight:700;color:var(--ink-1)}
+.gh-col-iname:hover{color:var(--accent-ink)}
+.gh-col-isub{margin:0;font-size:11.5px;line-height:1.5;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gh-col-ifoot{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.gh-col-more{font-size:11.5px;color:var(--ink-3);line-height:1.55;padding-top:6px;border-top:1px dashed var(--border)}
+.gh-col-standalone{list-style:none;border:1px dashed var(--border-strong);border-radius:var(--radius-card);background:var(--bg-subtle);padding:13px 16px}
+.gh-col-standalone summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--ink-1)}
+.gh-col-standalone-grid{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
 @media (min-width:1040px){.gh-row{grid-template-columns:minmax(0,1fr) auto max-content;grid-template-areas:"head metrics end" "text metrics end";gap:2px 16px;align-items:center}
 }
 @media (max-width:1180px){.gh-feat-grid:not([data-n="1"]){grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -980,8 +1025,9 @@ var RET_KEY = "paintskills_gallery_return";
 var NEW_TAB_KEY = L.newTabKey || "paintskills_detail_new_tab";
 var LANG_KEY = L.langKey || "paintskills_gallery_lang";
 var PAGE_LANG_KEY = "paintskills_page_lang";
-var DEF_VIEW = (typeof DEFAULT_VIEW === "string" && (DEFAULT_VIEW === "workbench" || DEFAULT_VIEW === "list" || DEFAULT_VIEW === "cards" || DEFAULT_VIEW === "table")) ? DEFAULT_VIEW : "list";
-var state = { q: "", domain: "all", cat: "all", has: "all", arch: "all", topo: "all", source: "all", starMin: 0, sort: "default", view: DEF_VIEW, selected: "", scenario: "", newTab: Boolean(L.detailNewTabDefault), lang: "zh" };
+var DEF_VIEW = (typeof DEFAULT_VIEW === "string" && (DEFAULT_VIEW === "workbench" || DEFAULT_VIEW === "list" || DEFAULT_VIEW === "cards" || DEFAULT_VIEW === "table" || DEFAULT_VIEW === "collections")) ? DEFAULT_VIEW : "list";
+var state = { q: "", domain: "all", cat: "all", has: "all", arch: "all", topo: "all", source: "all", repo: "all", starMin: 0, sort: "default", view: DEF_VIEW, selected: "", scenario: "", newTab: Boolean(L.detailNewTabDefault), lang: "zh" };
+var COLS = L.collections || {};
 function isEn() { return state.lang === "en"; }
 function t(zh, en) { return state.lang === "en" ? en : zh; }
 function dict(key) { return (state.lang === "en" && L.en && L.en[key]) ? L.en[key] : (L[key] || {}); }
@@ -995,6 +1041,8 @@ var starSel = document.getElementById("ghStarSelect");
 var archSel = document.getElementById("ghArchSelect");
 var topoSel = document.getElementById("ghTopoSelect");
 var sourceSel = document.getElementById("ghSourceSelect");
+var repoSel = document.getElementById("ghRepoSelect");
+var repoBanner = document.getElementById("ghRepoBanner");
 var sortSel = document.getElementById("ghSortSelect");
 var resetBtn = document.getElementById("ghResetBtn");
 var modal = document.getElementById("ghModal");
@@ -1007,7 +1055,82 @@ var narrow = window.matchMedia ? window.matchMedia("(max-width: 900px)") : null;
 var timer = 0;
 var lastItems = [];
 var entryById = Object.create(null);
-ENTRIES.forEach(function (e) { if (e && e.id != null) entryById[String(e.id)] = e; });
+var repoEntriesMap = Object.create(null);
+function repoOf(e) {
+if (!e) return "";
+if (typeof e.repo === "string" && e.repo.trim()) return e.repo.trim().toLowerCase();
+var gh = text(e.gh);
+var m = /github\.com\/([^/?#]+\/[^/?#]+)/i.exec(gh);
+return m ? m[1].replace(/\.git$/i, "").toLowerCase() : "";
+}
+ENTRIES.forEach(function (e) {
+if (e && e.id != null) entryById[String(e.id)] = e;
+var rk = repoOf(e);
+if (rk) {
+if (!repoEntriesMap[rk]) repoEntriesMap[rk] = [];
+repoEntriesMap[rk].push(e);
+}
+});
+function repoColor(rk) {
+var pal = ["#8A2E1F", "#1D4ED8", "#0F766E", "#7C3AED", "#B45309", "#BE185D", "#0369A1", "#4D7C0F", "#9333EA", "#C2410C"];
+var h = 0, s = String(rk || ""), i;
+for (i = 0; i < s.length; i++) h = ((h * 31) + s.charCodeAt(i)) >>> 0;
+return pal[h % pal.length];
+}
+function colInfoOf(rk) {
+var meta = (rk && Object.prototype.hasOwnProperty.call(COLS, rk)) ? COLS[rk] : null;
+var mem = (rk && repoEntriesMap[rk]) ? repoEntriesMap[rk] : [];
+var manuals = mem.filter(isManual).length;
+return {
+repo: rk,
+title: isEn() ? (text(meta && meta.titleEn) || text(meta && meta.title) || rk) : (text(meta && meta.title) || rk),
+summary: isEn() ? (text(meta && meta.summaryEn) || text(meta && meta.summary)) : text(meta && meta.summary),
+upstreamTotal: text(meta && meta.upstreamTotal),
+moreSkills: isEn() && Array.isArray(meta && meta.moreSkillsEn) && meta.moreSkillsEn.length ? meta.moreSkillsEn : (Array.isArray(meta && meta.moreSkills) ? meta.moreSkills : []),
+gh: extUrl(meta && meta.gh) || extUrl(mem[0] && mem[0].gh) || ("https:\x2f\x2fgithub.com/" + rk),
+stars: num(mem[0] && mem[0].stars),
+count: mem.length,
+manualCount: manuals,
+members: mem,
+};
+}
+function flagshipBadge(e) {
+if (!e || !e.isFlagship) return "";
+return '<span class="gh-flagship" title="' + esc(t("该合集仓中最常用 / 核心代表技能", "Flagship / most frequently used skill in this collection")) + '">' + t("★ 代表", "★ Core") + "</span>";
+}
+function repoPillHtml(e) {
+var rk = repoOf(e);
+var rc = num(e && e.repoSkillCount) || (rk && repoEntriesMap[rk] ? repoEntriesMap[rk].length : 0);
+if (!rk || rc < 2) return "";
+var info = colInfoOf(rk);
+var tip = t("点击只看「" + info.title + "」合集全部 " + rc + " 项技能", 'Click to filter all ' + rc + ' skills in "' + info.title + '"') + (info.summary ? "\n" + info.summary : "");
+return '<button type="button" class="gh-repo-pill" data-gh-repo="' + esc(rk) + '" title="' + esc(tip) + '"><span class="gh-repo-dot" style="background:' + repoColor(rk) + '" aria-hidden="true"></span>' + esc(rk) + " · " + rc + t("项", "") + "</button>";
+}
+function buildTryPrompt(e) {
+if (!e) return "";
+var u = extUrl(e.url), g = extUrl(e.gh);
+var primary = u || g;
+if (!primary) return "";
+var fallback = g && g !== primary ? g : "";
+var nm = text(e.name) || idOf(e) || "Skill";
+var sample = text(lv(e, "samplePrompt"));
+if (isEn()) {
+var srcEn = fallback ? (primary + ", or GitHub: " + fallback) : primary;
+return sample
+? ('Please fetch and read the open-source Agent Skill "' + nm + '" online (' + srcEn + ') without installing it or modifying my local skill setup. Follow its rules and workflow strictly to complete this task (replace with your own brief if needed): ' + sample)
+: ('Please fetch and read the open-source Agent Skill "' + nm + '" online (' + srcEn + ') without installing it or modifying my local skill setup. Follow its rules and workflow strictly for this task: [Paste your specific request here]');
+}
+var srcZh = fallback ? (primary + "，或 GitHub 源码：" + fallback) : primary;
+return sample
+? ("请先联网阅读开源 Skill「" + nm + "」的完整说明（" + srcZh + "），无需在本机下载安装，也不要改动我的本地技能配置。读完后严格遵循其中的流程与红线，帮我完成这个任务（可将下方需求替换为你的实际需求）：" + sample)
+: ("请先联网阅读开源 Skill「" + nm + "」的完整说明（" + srcZh + "），无需在本机下载安装，也不要改动我的本地技能配置。读完后严格遵循其中的流程与红线，帮我完成下面的任务：【在此替换为你的具体需求】");
+}
+function tryBtnHtml(e, longLabel) {
+var p = buildTryPrompt(e);
+if (!p) return "";
+var lbl = longLabel ? t("免安装试用 Prompt", "Try Online Prompt") : t("免安装试用", "Try Online");
+return '<button type="button" class="gh-try-btn" data-gh-copy="' + esc(p) + '" title="' + esc(t("无需下载安装，直接复制发给 AI 联网按此 Skill 执行：\n", "Try without installing — copy & paste to any web-enabled AI:\n") + p) + '">' + lbl + "</button>";
+}
 var hideTip = function () {};
 var FRAME = '${FRAME}';
 var HAS_MIX = ENTRIES.some(function (e) { return e && e.hasManual === false; }) && ENTRIES.some(function (e) { return e && e.hasManual !== false; });
@@ -1153,7 +1276,7 @@ row(t("一句话亮点", "Highlight"), function (e) { return esc(text(lv(e, "ver
 row(t("注意事项", "Caveat"), function (e) { return esc(text(lv(e, "verdictCaveat")) || "—"); }) +
 row(t("安装与入口", "Actions"), function (e) {
 var out = extUrl(e.gh) || extUrl(e.url);
-return (isManual(e) ? '<a class="gh-open" href="' + esc(detail(e)) + '"' + detailTarget() + '>' + t("打开说明书 ›", "Open Guide ›") + '</a> ' : "") + copyBtnHtml(e) + (out ? ' <a class="gh-open gh-open-ext" href="' + esc(out) + '" target="_blank" rel="noopener noreferrer">' + t("仓库 ↗", "Repo ↗") + '</a>' : "");
+return (isManual(e) ? '<a class="gh-open" href="' + esc(detail(e)) + '"' + detailTarget() + '>' + t("打开说明书 ›", "Open Guide ›") + '</a> ' : "") + tryBtnHtml(e) + " " + copyBtnHtml(e) + (out ? ' <a class="gh-open gh-open-ext" href="' + esc(out) + '" target="_blank" rel="noopener noreferrer">' + t("仓库 ↗", "Repo ↗") + '</a>' : "");
 }) +
 "</tbody>";
 var batchCmd = buildBatchInstall(items);
@@ -1325,14 +1448,14 @@ var cmd = text(e && e.install);
 return cmd ? '<button type="button" class="gh-copy-btn" data-gh-copy="' + esc(cmd) + '" title="' + esc(cmd) + '">' + t("复制安装", "Copy Install") + "</button>" : "";
 }
 function rowHtml(e) {
-var manual = isManual(e), lead = leadOf(e), dt = detailTarget();
+var manual = isManual(e), lead = leadOf(e), dt = detailTarget(), rp = repoPillHtml(e);
 if (manual) {
 var d = detail(e);
 return '<li class="gh-row" data-gh-href="' + esc(d) + '">' +
-'<div class="gh-row-head"><a class="gh-row-name" href="' + esc(d) + '"' + dt + '>' + esc(text(e.name)) + "</a>" + badge(e) + statusBadge(e) + starBadge(e) + slugNote(e) + "</div>" +
+'<div class="gh-row-head"><a class="gh-row-name" href="' + esc(d) + '"' + dt + '>' + esc(text(e.name)) + "</a>" + flagshipBadge(e) + badge(e) + statusBadge(e) + starBadge(e) + (rp || slugNote(e)) + "</div>" +
 '<div class="gh-row-text">' + (lead ? '<p class="gh-lead">' + esc(lead) + "</p>" : "") + hlHtml(e) + whyHtml(e) + "</div>" +
 '<div class="gh-row-metrics">' + chipsHtml(e) + topoBadge(e) + "</div>" +
-'<div class="gh-row-end">' + cmpBtnHtml(e) + '<a class="gh-open" href="' + esc(d) + '"' + dt + '>' + t("打开说明书", "Open Guide") + '<span aria-hidden="true"> ›</span></a></div></li>';
+'<div class="gh-row-end">' + tryBtnHtml(e) + cmpBtnHtml(e) + '<a class="gh-open" href="' + esc(d) + '"' + dt + '>' + t("打开说明书", "Open Guide") + '<span aria-hidden="true"> ›</span></a></div></li>';
 }
 var out = extUrl(e.gh) || extUrl(e.url);
 var outLabel = extUrl(e.gh) ? t("去 GitHub ↗", "GitHub ↗") : t("外部链接 ↗", "External ↗");
@@ -1340,21 +1463,21 @@ var nameHtml = out
 ? '<a class="gh-row-name" href="' + esc(out) + '" target="_blank" rel="noopener noreferrer">' + esc(text(e.name)) + "</a>"
 : '<span class="gh-row-name">' + esc(text(e.name)) + "</span>";
 return '<li class="gh-row gh-row-cat"' + (out ? ' data-gh-ext="' + esc(out) + '"' : "") + ">" +
-'<div class="gh-row-head">' + nameHtml + statusBadge(e) + starBadge(e) + slugNote(e) + "</div>" +
+'<div class="gh-row-head">' + nameHtml + flagshipBadge(e) + statusBadge(e) + starBadge(e) + (rp || slugNote(e)) + "</div>" +
 '<div class="gh-row-text">' + (lead ? '<p class="gh-lead">' + esc(lead) + "</p>" : "") + whyHtml(e) + "</div>" +
 '<div class="gh-row-metrics">' + chipsHtml(e) + "</div>" +
-'<div class="gh-row-end">' + cmpBtnHtml(e) + copyBtnHtml(e) + (out ? '<a class="gh-open gh-open-ext" href="' + esc(out) + '" target="_blank" rel="noopener noreferrer">' + outLabel + "</a>" : "") + "</div></li>";
+'<div class="gh-row-end">' + tryBtnHtml(e) + cmpBtnHtml(e) + copyBtnHtml(e) + (out ? '<a class="gh-open gh-open-ext" href="' + esc(out) + '" target="_blank" rel="noopener noreferrer">' + outLabel + "</a>" : "") + "</div></li>";
 }
 function cardHtml(e) {
-var manual = isManual(e), lead = leadOf(e), dt = detailTarget();
+var manual = isManual(e), lead = leadOf(e), dt = detailTarget(), rp = repoPillHtml(e);
 if (manual) {
 var d = detail(e), cover = coverOf(e);
 return '<li class="gh-card" data-gh-href="' + esc(d) + '">' +
 (cover ? '<a class="gh-card-art" href="' + esc(d) + '"' + dt + ' tabindex="-1" aria-hidden="true">' + FRAME.replace("gh-frame", "gh-frame gh-frame-card") + '<img src="' + esc(cover) + '" alt="" loading="lazy" decoding="async"></a>' : "") +
-'<div class="gh-card-body"><div class="gh-card-head"><a class="gh-card-name" href="' + esc(d) + '"' + dt + '>' + esc(text(e.name)) + "</a>" + badge(e) + statusBadge(e) + starBadge(e) + "</div>" +
+'<div class="gh-card-body"><div class="gh-card-head"><a class="gh-card-name" href="' + esc(d) + '"' + dt + '>' + esc(text(e.name)) + "</a>" + flagshipBadge(e) + badge(e) + statusBadge(e) + starBadge(e) + rp + "</div>" +
 (lead ? '<p class="gh-lead">' + esc(lead) + "</p>" : "") + hlHtml(e) + whyHtml(e) +
 '<div class="gh-card-chips">' + chipsHtml(e) + "</div>" +
-'<div class="gh-card-foot">' + topoBadge(e) + '<div style="display:flex;gap:6px;align-items:center">' + cmpBtnHtml(e) + '<a class="gh-open" href="' + esc(d) + '"' + dt + '>' + t("打开说明书", "Open Guide") + '<span aria-hidden="true"> ›</span></a></div></div></div></li>';
+'<div class="gh-card-foot">' + topoBadge(e) + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' + tryBtnHtml(e) + cmpBtnHtml(e) + '<a class="gh-open" href="' + esc(d) + '"' + dt + '>' + t("打开说明书", "Open Guide") + '<span aria-hidden="true"> ›</span></a></div></div></div></li>';
 }
 var out = extUrl(e.gh) || extUrl(e.url);
 var outLabel = extUrl(e.gh) ? t("去 GitHub ↗", "GitHub ↗") : t("外部链接 ↗", "External ↗");
@@ -1362,10 +1485,10 @@ var nameHtml = out
 ? '<a class="gh-card-name" href="' + esc(out) + '" target="_blank" rel="noopener noreferrer">' + esc(text(e.name)) + "</a>"
 : '<span class="gh-card-name">' + esc(text(e.name)) + "</span>";
 return '<li class="gh-card gh-card-cat"' + (out ? ' data-gh-ext="' + esc(out) + '"' : "") + ">" +
-'<div class="gh-card-body"><div class="gh-card-head">' + nameHtml + statusBadge(e) + starBadge(e) + "</div>" +
+'<div class="gh-card-body"><div class="gh-card-head">' + nameHtml + flagshipBadge(e) + statusBadge(e) + starBadge(e) + rp + "</div>" +
 (lead ? '<p class="gh-lead">' + esc(lead) + "</p>" : "") + whyHtml(e) +
 '<div class="gh-card-chips">' + chipsHtml(e) + "</div>" +
-'<div class="gh-card-foot">' + cmpBtnHtml(e) + copyBtnHtml(e) + (out ? '<a class="gh-open gh-open-ext" href="' + esc(out) + '" target="_blank" rel="noopener noreferrer">' + outLabel + "</a>" : "") + "</div></div></li>";
+'<div class="gh-card-foot">' + tryBtnHtml(e) + cmpBtnHtml(e) + copyBtnHtml(e) + (out ? '<a class="gh-open gh-open-ext" href="' + esc(out) + '" target="_blank" rel="noopener noreferrer">' + outLabel + "</a>" : "") + "</div></div></li>";
 }
 function tableHtml(items) {
 var dt = detailTarget();
@@ -1374,7 +1497,7 @@ var manual = isManual(e);
 var d = manual ? detail(e) : (extUrl(e.gh) || extUrl(e.url));
 var v = e.verdict || {}, tier = label(dict("token"), v.tokenCost), setup = label(dict("setup"), v.setup), rigor = label(dict("rigor"), v.rigor);
 var tokTxt = manual ? (num(e.tokensFull) > 0 ? fmt(num(e.tokensFull)) + (tier ? " (" + tier + ")" : "") : (tier || "—")) : (text(e.installsText) ? text(e.installsText) + t(" 安装", " inst") : "—");
-var extras = cmpBtnHtml(e);
+var extras = tryBtnHtml(e) + cmpBtnHtml(e);
 if (manual) {
 if (isRealCase(e)) extras += '<a class="gh-chip" href="' + esc(detail(e, "#tab=case")) + '"' + dt + '>' + num(e.caseCount) + t(" 实战", " Cases") + "</a>";
 else if (isDemoCase(e)) extras += '<a class="gh-chip gh-chip-info" href="' + esc(detail(e, "#tab=case")) + '"' + dt + ' title="' + esc(t("旁证或静态示意（未完整跑通外部依赖）", "Illustrative demo")) + '">' + num(e.caseCount) + t(" 示意", " Demo") + "</a>";
@@ -1387,12 +1510,13 @@ if (d) extras += '<a class="gh-open gh-open-ext" href="' + esc(d) + '" target="_
 var domLbl = label(dict("domain"), e.domain), catLbl = label(dict("cat"), e.category);
 var fieldTxt = domLbl && catLbl ? domLbl + " · " + catLbl : (domLbl || catLbl || "—");
 var repoTxt = text(e.slug).indexOf("@") > 0 ? text(e.slug).slice(0, text(e.slug).indexOf("@")) : "";
+var rp = repoPillHtml(e);
 var nameCell = manual
 ? '<a href="' + esc(d) + '"' + dt + '>' + esc(text(e.name)) + "</a>"
 : (d ? '<a href="' + esc(d) + '" target="_blank" rel="noopener noreferrer">' + esc(text(e.name)) + " ↗</a>" : esc(text(e.name)));
 var setupTip = setup ? setupTitle(e, v.setup) : "";
 return "<tr" + (manual ? ' data-gh-href="' + esc(d) + '"' : ' class="gh-tr-cat"' + (d ? ' data-gh-ext="' + esc(d) + '"' : "")) + ">" +
-'<td class="gh-td-name">' + nameCell + (repoTxt ? '<span class="gh-td-sub">' + esc(repoTxt) + "</span>" : "") + "</td>" +
+'<td class="gh-td-name">' + nameCell + (flagshipBadge(e) ? " " + flagshipBadge(e) : "") + (rp ? '<div style="margin-top:3px">' + rp + "</div>" : (repoTxt ? '<span class="gh-td-sub">' + esc(repoTxt) + "</span>" : "")) + "</td>" +
 (HAS_STARS ? '<td class="gh-td-num">' + (starBadge(e) || "—") + "</td>" : "") +
 "<td>" + (manual ? (badge(e) || statusBadge(e) || "—") : statusBadge(e)) + "</td>" +
 '<td style="white-space:nowrap">' + esc(fieldTxt) + "</td>" +
@@ -1444,9 +1568,14 @@ var tagsArr = lv(cur, "tags");
 var tags = Array.isArray(tagsArr) ? tagsArr.filter(function (x) { return text(x); }) : [];
 var v = cur.verdict || {};
 var rigorLbl = label(dict("rigor"), v.rigor);
+var tryPromptTxt = buildTryPrompt(cur);
+var tryBoxHtml = tryPromptTxt
+? '<div class="gh-wb-prompt" style="border-color:var(--accent-border);background:var(--accent-soft)"><div class="gh-wb-prompt-head"><span style="color:var(--accent-ink);font-weight:700">' + t("免安装联网试用 Prompt（不下载直接发给 AI）：", "Try Online Prompt (no install needed):") + '</span><button type="button" class="gh-try-btn" data-gh-copy="' + esc(tryPromptTxt) + '">' + t("复制试用 Prompt", "Copy Try Prompt") + '</button></div><pre>' + esc(tryPromptTxt) + "</pre></div>"
+: "";
 var leftCard = '<div class="gh-wb-card"><h3>' + t("怎么用才对 &amp; 对话触发模板", "How to Use &amp; Prompt") + '</h3>' +
-(steps.length ? '<ol class="gh-wb-ol">' + steps.map(function (st) { return "<li>" + esc(st) + "</li>"; }).join("") + "</ol>" : (whenList.length ? '<ul class="gh-wb-ul">' + whenList.map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("") + "</ul>" : '<p class="gh-wb-kv">' + t("直接复制下方安装命令装进本机 Agent 目录，在对话中说明目标与风格即可触发。", "Copy the install command below to add this skill locally, then describe your task in chat.") + '</p>')) +
-(promptTxt ? '<div class="gh-wb-prompt"><div class="gh-wb-prompt-head"><span>' + t("可直接发给 AI 的对话提示词：", "Example prompt for AI:") + '</span><button type="button" class="gh-copy-btn" data-gh-copy="' + esc(promptTxt) + '">' + t("复制提示词", "Copy Prompt") + '</button></div><pre>' + esc(promptTxt) + "</pre></div>" : (text(cur.install) ? '<div class="gh-wb-prompt"><div class="gh-wb-prompt-head"><span>' + t("终端一键安装命令：", "Install command:") + '</span><button type="button" class="gh-copy-btn" data-gh-copy="' + esc(text(cur.install)) + '">' + t("复制命令", "Copy Cmd") + '</button></div><pre>' + esc(text(cur.install)) + "</pre></div>" : "")) +
+(steps.length ? '<ol class="gh-wb-ol">' + steps.map(function (st) { return "<li>" + esc(st) + "</li>"; }).join("") + "</ol>" : (whenList.length ? '<ul class="gh-wb-ul">' + whenList.map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("") + "</ul>" : '<p class="gh-wb-kv">' + t("既可以直接复制下方「免安装联网试用 Prompt」发给 AI 快速体验，也可以安装到本地 Agent 目录长期复用。", "Try it immediately with the online prompt below (no install), or install it locally for reuse.") + '</p>')) +
+tryBoxHtml +
+(promptTxt ? '<div class="gh-wb-prompt"><div class="gh-wb-prompt-head"><span>' + t("安装后可直接发给 AI 的对话提示词：", "Example prompt after installing:") + '</span><button type="button" class="gh-copy-btn" data-gh-copy="' + esc(promptTxt) + '">' + t("复制提示词", "Copy Prompt") + '</button></div><pre>' + esc(promptTxt) + "</pre></div>" : (text(cur.install) ? '<div class="gh-wb-prompt"><div class="gh-wb-prompt-head"><span>' + t("终端一键安装命令：", "Install command:") + '</span><button type="button" class="gh-copy-btn" data-gh-copy="' + esc(text(cur.install)) + '">' + t("复制命令", "Copy Cmd") + '</button></div><pre>' + esc(text(cur.install)) + "</pre></div>" : "")) +
 "</div>";
 var rightCard = '<div class="gh-wb-card"><h3>' + t("核心亮点、边界与红线", "Highlights, Caveats &amp; Redlines") + '</h3>' +
 (text(lv(cur, "verdictHighlight")) ? '<p class="gh-wb-kv"><strong>' + t("亮点：", "Highlight: ") + '</strong>' + esc(text(lv(cur, "verdictHighlight"))) + "</p>" : "") +
@@ -1467,18 +1596,44 @@ var titleEnterHtml = manual
 ? '<a class="gh-wb-enter" href="' + esc(d) + '"' + dt + '>' + t("进入详情说明书 ›", "Open Full Guide ›") + '</a>'
 : (out ? '<a class="gh-wb-enter is-ext" href="' + esc(out) + '" target="_blank" rel="noopener noreferrer">' + (extUrl(cur.gh) ? t("去 GitHub 查看 ↗", "View on GitHub ↗") : t("打开外部主页 ↗", "Open External ↗")) + "</a>" : "");
 var actionsHtml = '<div class="gh-wb-actions">' +
+tryBtnHtml(cur, true) +
 cmpBtnHtml(cur) +
 copyBtnHtml(cur) +
 (dateBits.length ? '<span class="gh-wb-dates">' + esc(dateBits.join(" · ")) + "</span>" : "") +
 "</div>";
+var colCardHtml = "";
+var curRepo = repoOf(cur);
+if (curRepo && repoEntriesMap[curRepo] && repoEntriesMap[curRepo].length > 1) {
+var ci = colInfoOf(curRepo);
+var sortedSibs = ci.members.slice().sort(function (a, b) {
+return ((b.isFlagship ? 1 : 0) - (a.isFlagship ? 1 : 0)) || ((isManual(b) ? 1 : 0) - (isManual(a) ? 1 : 0)) || (num(b.installs) - num(a.installs));
+});
+var sibBtns = sortedSibs.slice(0, 14).map(function (s) {
+var isSelf = idOf(s) === idOf(cur);
+var inCurList = items.some(function (x) { return idOf(x) === idOf(s); });
+var cls = "gh-wb-sib" + (isSelf ? " is-self" : "") + (isManual(s) ? "" : " is-cat");
+var lbl = (s.isFlagship ? "★ " : "") + text(s.name) + (text(s.installsText) ? " (" + text(s.installsText) + ")" : "");
+if (isSelf) return '<span class="' + cls + '">' + esc(lbl) + "</span>";
+if (inCurList) return '<button type="button" class="' + cls + '" data-gh-select="' + esc(idOf(s)) + '">' + esc(lbl) + "</button>";
+return '<button type="button" class="' + cls + '" data-gh-repo="' + esc(curRepo) + '" data-gh-pick="' + esc(idOf(s)) + '">' + esc(lbl) + "</button>";
+}).join("");
+colCardHtml = '<div class="gh-wb-col"><div class="gh-wb-col-head"><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><span class="gh-repo-dot" style="background:' + repoColor(curRepo) + '"></span><strong>' + t("所属合集：", "Collection: ") + esc(ci.title) + '</strong><span class="gh-chip">' + t("已收 " + ci.count + " 项 · " + ci.manualCount + " 说明书" + (ci.upstreamTotal ? " · 上游 " + ci.upstreamTotal + " 技能" : ""), ci.count + " indexed · " + ci.manualCount + " guides" + (ci.upstreamTotal ? " · " + ci.upstreamTotal + " upstream" : "")) + '</span></div>' +
+'<button type="button" class="gh-btn" data-gh-repo="' + esc(curRepo) + '">' + t("查看本合集全部 ›", "Filter Entire Collection ›") + "</button></div>" +
+(ci.summary ? '<p class="gh-wb-kv">' + esc(ci.summary) + "</p>" : "") +
+'<div class="gh-wb-col-sibs">' + sibBtns + "</div>" +
+(ci.moreSkills.length ? '<div class="gh-rb-more"><strong>' + t("合集上游还有：", "More in upstream repo: ") + '</strong>' + esc(ci.moreSkills.join(" · ")) + ' · <a href="' + esc(ci.gh) + '" target="_blank" rel="noopener noreferrer" style="color:var(--accent-ink)">GitHub ↗</a></div>' : "") +
+"</div>";
+}
+var curRp = repoPillHtml(cur);
 return '<div class="gh-wb-nav"><span class="gh-wb-pos">' + t("第 " + (idx + 1) + " / " + items.length + " 项", "Item " + (idx + 1) + " / " + items.length) + " · " + esc(posCat) + '</span>' +
 '<div class="gh-wb-steps"><button type="button" class="gh-btn" data-gh-select="' + esc(prevId) + '"' + (prevId ? "" : " disabled") + '>' + t("← 上一项", "← Prev") + '</button>' +
 '<button type="button" class="gh-btn" data-gh-select="' + esc(nextId) + '"' + (nextId ? "" : " disabled") + '>' + t("下一项 →", "Next →") + '</button></div></div>' +
-'<div class="gh-wb-title"><div class="gh-wb-title-main"><h2>' + esc(text(cur.name)) + "</h2>" + slugNote(cur) + "</div>" + titleEnterHtml + "</div>" +
+'<div class="gh-wb-title"><div class="gh-wb-title-main"><h2>' + esc(text(cur.name)) + "</h2>" + flagshipBadge(cur) + (curRp || slugNote(cur)) + "</div>" + titleEnterHtml + "</div>" +
 '<div class="gh-wb-badges">' + starBadge(cur) + statusBadge(cur) + badge(cur) + topoBadge(cur) + (rigorLbl ? '<span class="gh-chip">' + esc(rigorLbl) + "</span>" : "") + chipsHtml(cur, true) + "</div>" +
 (lead ? '<div class="gh-wb-lead">' + esc(lead) + "</div>" : "") +
 stageHtml +
 actionsHtml +
+colCardHtml +
 '<div class="gh-wb-grid">' + leftCard + rightCard + tagsCard + "</div>";
 }
 function workbenchHtml(items) {
@@ -1498,10 +1653,12 @@ var pill = vid ? '<span class="gh-wb-pill is-vid">' + t("视频样片", "Video")
 : '<span class="gh-wb-pill">' + t("仅目录", "Catalog") + '</span>';
 var catLbl = label(dict("cat"), e.category);
 var sub = text(lv(e, "verdictHighlight")) || leadOf(e);
+var rkRail = repoOf(e);
+var railRepoDot = (rkRail && num(e.repoSkillCount) > 1) ? '<span class="gh-repo-dot" style="background:' + repoColor(rkRail) + '" title="' + esc(rkRail) + '"></span>' : "";
 return '<button type="button" class="gh-wb-item' + (on ? " is-on" : "") + '" data-gh-select="' + esc(idOf(e)) + '" aria-pressed="' + (on ? "true" : "false") + '">' +
-'<div class="gh-wb-itop"><span class="gh-wb-iname">' + esc(text(e.name)) + '</span>' + starBadge(e) + "</div>" +
+'<div class="gh-wb-itop"><span class="gh-wb-iname">' + railRepoDot + (e.isFlagship ? "★ " : "") + esc(text(e.name)) + '</span>' + starBadge(e) + "</div>" +
 (sub ? '<div class="gh-wb-isub">' + esc(sub) + "</div>" : "") +
-'<div class="gh-wb-itags">' + pill + (catLbl ? '<span class="gh-wb-pill">' + esc(catLbl) + "</span>" : "") + "</div></button>";
+'<div class="gh-wb-itags">' + pill + (catLbl ? '<span class="gh-wb-pill">' + esc(catLbl) + "</span>" : "") + (rkRail && num(e.repoSkillCount) > 1 ? '<span class="gh-wb-pill">' + esc(rkRail.split("/")[1] || rkRail) + "</span>" : "") + "</div></button>";
 }).join("");
 return '<li class="gh-wb-wrap"><div class="gh-wb"><div class="gh-wb-rail"><div class="gh-wb-rail-head"><span>' + t("点选或按 ↑↓ 快速连切", "Click or use ↑↓ to browse") + '</span><span>' + items.length + t(" 项", " items") + '</span></div><div class="gh-wb-rail-list" id="ghWbRail">' + railHtml + '</div></div><div class="gh-wb-insp" id="ghWbInsp">' + workbenchInspInnerHtml(items, idx) + "</div></div></li>";
 }
@@ -1612,6 +1769,95 @@ e.category, label(L.cat, e.category), label(en.cat || {}, e.category),
 e.topology, label(L.topo, e.topology), label(en.topo || {}, e.topology),
 srcWords, words(e.tags), words(e.caseTags), words(e.ruleHighlights), enWords].join("\n").toLowerCase();
 });
+function collectionsHtml(items) {
+if (!items.length) return emptyHtml();
+var dt = detailTarget();
+var byRepo = Object.create(null);
+var repoOrder = [];
+var standalone = [];
+items.forEach(function (e) {
+var rk = repoOf(e);
+var totalInRepo = rk && repoEntriesMap[rk] ? repoEntriesMap[rk].length : 0;
+if (rk && totalInRepo >= 2) {
+if (!byRepo[rk]) { byRepo[rk] = []; repoOrder.push(rk); }
+byRepo[rk].push(e);
+} else {
+standalone.push(e);
+}
+});
+repoOrder.sort(function (a, b) {
+return (num(byRepo[b][0] && byRepo[b][0].stars) - num(byRepo[a][0] && byRepo[a][0].stars)) || (byRepo[b].length - byRepo[a].length) || a.localeCompare(b);
+});
+var renderItem = function (e) {
+var manual = isManual(e);
+var href = manual ? detail(e) : (extUrl(e.gh) || extUrl(e.url));
+var lead = leadOf(e);
+var domLbl = label(dict("domain"), e.domain);
+var catLbl = label(dict("cat"), e.category);
+var cls = "gh-col-item" + (manual ? "" : " is-cat") + (e.isFlagship ? " is-flagship" : "");
+var nameEl = href
+? '<a class="gh-col-iname" href="' + esc(href) + '"' + (manual ? dt : ' target="_blank" rel="noopener noreferrer"') + ">" + esc(text(e.name)) + (manual ? "" : " ↗") + "</a>"
+: '<span class="gh-col-iname">' + esc(text(e.name)) + "</span>";
+return '<div class="' + cls + '">' +
+'<div class="gh-col-itop"><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0">' + nameEl + flagshipBadge(e) + '</div>' +
+(text(e.installsText) ? '<span class="gh-chip gh-chip-info">' + esc(text(e.installsText)) + "</span>" : "") + "</div>" +
+(lead ? '<p class="gh-col-isub">' + esc(lead) + "</p>" : "") +
+'<div class="gh-col-ifoot"><div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">' +
+'<span class="gh-wb-pill">' + (manual ? t("说明书", "Guide") : t("仅目录", "Catalog")) + "</span>" +
+(catLbl ? '<span class="gh-wb-pill">' + esc(catLbl) + "</span>" : (domLbl ? '<span class="gh-wb-pill">' + esc(domLbl) + "</span>" : "")) +
+'</div><div style="display:flex;gap:5px;align-items:center">' + tryBtnHtml(e) +
+(manual ? '<a class="gh-open" href="' + esc(href) + '"' + dt + '>' + t("详情 ›", "Guide ›") + "</a>" : copyBtnHtml(e)) + "</div></div></div>";
+};
+var html = repoOrder.map(function (rk) {
+var mem = byRepo[rk].slice().sort(function (a, b) {
+return ((b.isFlagship ? 1 : 0) - (a.isFlagship ? 1 : 0)) || ((isManual(b) ? 1 : 0) - (isManual(a) ? 1 : 0)) || (num(b.installs) - num(a.installs));
+});
+var info = colInfoOf(rk);
+var st = fmtStars(info.stars);
+var countTxt = t("当前显示 " + mem.length + " 项（合集共收 " + info.count + " 项 · " + info.manualCount + " 份说明书" + (info.upstreamTotal ? " · 上游 " + info.upstreamTotal + " 技能" : "") + "）",
+"Showing " + mem.length + " (" + info.count + " indexed · " + info.manualCount + " guides" + (info.upstreamTotal ? " · " + info.upstreamTotal + " upstream" : "") + ")");
+return '<li class="gh-col-card">' +
+'<div class="gh-col-head"><div class="gh-col-title-wrap"><span class="gh-repo-dot" style="width:10px;height:10px;background:' + repoColor(rk) + '"></span>' +
+'<h3 class="gh-col-title">' + esc(info.title) + "</h3>" +
+(info.title !== rk ? '<span class="gh-col-repo">' + esc(rk) + "</span>" : "") +
+(st ? '<span class="gh-star gh-star-shared">★ ' + esc(st) + "</span>" : "") +
+'<span class="gh-chip">' + esc(countTxt) + "</span></div>" +
+'<div class="gh-col-actions"><button type="button" class="gh-btn" data-gh-repo="' + esc(rk) + '" data-gh-repo-open="workbench">' + t("在试看台逐个浏览 ›", "Browse in Workbench ›") + '</button>' +
+'<a class="gh-open gh-open-ext" href="' + esc(info.gh) + '" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div>' +
+(info.summary ? '<p class="gh-col-desc">' + esc(info.summary) + "</p>" : "") +
+'<div class="gh-col-items">' + mem.map(renderItem).join("") + "</div>" +
+(info.moreSkills.length ? '<div class="gh-col-more"><strong>' + t("合集上游还有其他技能：", "More skills in upstream repo: ") + '</strong>' + esc(info.moreSkills.join(" · ")) + ' · <a href="' + esc(info.gh) + '" target="_blank" rel="noopener noreferrer" style="color:var(--accent-ink)">' + t("去仓库看完整列表 ↗", "View full repo ↗") + "</a></div>" : "") +
+"</li>";
+}).join("");
+if (standalone.length) {
+html += '<li class="gh-col-standalone"><details' + (repoOrder.length === 0 ? " open" : "") + '><summary>' + t("独立单仓库技能（" + standalone.length + " 项）", "Standalone Single-Skill Repositories (" + standalone.length + ")") + '</summary><div class="gh-col-standalone-grid">' + standalone.map(renderItem).join("") + "</div></details></li>";
+}
+return html;
+}
+function renderRepoBanner() {
+if (!repoBanner) return;
+if (state.repo === "all") { repoBanner.hidden = true; repoBanner.innerHTML = ""; return; }
+var info = colInfoOf(state.repo);
+var st = fmtStars(info.stars);
+var flagships = info.members.filter(function (m) { return m.isFlagship; });
+var flagHtml = flagships.length
+? '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px"><strong>' + t("代表 / 最常用：", "Flagship / Core: ") + '</strong>' + flagships.map(function (f) {
+return '<button type="button" class="gh-wb-sib is-self" data-gh-select="' + esc(idOf(f)) + '">★ ' + esc(text(f.name)) + (text(f.installsText) ? " (" + esc(text(f.installsText)) + ")" : "") + "</button>";
+}).join("") + "</div>"
+: "";
+repoBanner.hidden = false;
+repoBanner.innerHTML =
+'<div class="gh-rb-head"><div class="gh-rb-title"><span class="gh-repo-dot" style="width:10px;height:10px;background:' + repoColor(state.repo) + '"></span>' +
+'<h3>' + t("当前合集仓：", "Collection: ") + esc(info.title) + "</h3>" +
+(info.title !== state.repo ? '<span class="gh-rb-slug">' + esc(state.repo) + "</span>" : "") +
+(st ? '<span class="gh-star gh-star-shared">★ ' + esc(st) + "</span>" : "") +
+'<span class="gh-chip">' + t("共收 " + info.count + " 项（" + info.manualCount + " 说明书" + (info.upstreamTotal ? " · 上游 " + info.upstreamTotal + " 技能" : "") + "）", info.count + " indexed (" + info.manualCount + " guides" + (info.upstreamTotal ? " · " + info.upstreamTotal + " upstream" : "") + ")") + "</span></div>" +
+'<div class="gh-rb-actions"><a class="gh-open gh-open-ext" href="' + esc(info.gh) + '" target="_blank" rel="noopener noreferrer">GitHub ↗</a>' +
+'<button type="button" class="gh-btn" data-gh-repo-clear>' + t("退出合集筛选", "Exit Collection Filter") + "</button></div></div>" +
+(info.summary ? '<p class="gh-rb-desc">' + esc(info.summary) + "</p>" : "") +
+flagHtml +
+(info.moreSkills.length ? '<div class="gh-rb-more"><strong>' + t("合集上游还包含：", "More in upstream repo: ") + '</strong>' + esc(info.moreSkills.join(" · ")) + "</div>" : "");
+}
 function matches(e, index) {
 var i, h, terms;
 if (state.domain !== "all" && text(e.domain) !== state.domain) return false;
@@ -1626,6 +1872,7 @@ if (state.starMin > 0 && num(e.stars) < state.starMin) return false;
 if (state.arch !== "all" && e.archetype !== state.arch) return false;
 if (state.topo !== "all" && e.topology !== state.topo) return false;
 if (state.source !== "all" && (!Array.isArray(e.sources) || e.sources.indexOf(state.source) < 0)) return false;
+if (state.repo !== "all" && repoOf(e) !== state.repo) return false;
 if (state.q) {
 h = haystacks[index];
 terms = state.q.split(/\s+/);
@@ -1642,6 +1889,7 @@ if (state.starMin > 0) parts.push("starMin=" + String(state.starMin));
 if (state.arch !== "all") parts.push("arch=" + encodeURIComponent(state.arch));
 if (state.topo !== "all") parts.push("topo=" + encodeURIComponent(state.topo));
 if (state.source !== "all") parts.push("source=" + encodeURIComponent(state.source));
+if (state.repo !== "all") parts.push("repo=" + encodeURIComponent(state.repo));
 if (state.sort !== "default") parts.push("sort=" + encodeURIComponent(state.sort));
 if (state.view !== DEF_VIEW) parts.push("view=" + encodeURIComponent(state.view));
 if (state.view === "workbench" && state.selected) parts.push("skill=" + encodeURIComponent(state.selected));
@@ -1690,26 +1938,29 @@ else if (k === "has" && v) { state.has = v; applied = true; }
 else if (k === "arch" && v) { state.arch = v; applied = true; }
 else if (k === "topo" && v) { state.topo = v; applied = true; }
 else if (k === "source" && v) { state.source = v; applied = true; }
+else if (k === "repo" && v) { state.repo = v.toLowerCase(); applied = true; }
 else if (k === "starMin") { var n = Number(v); if (isFinite(n) && n >= 0) { state.starMin = n; applied = true; } }
 else if (k === "sort" && Object.prototype.hasOwnProperty.call(L.sort, v)) { state.sort = v; applied = true; }
-else if (k === "view" && (v === "workbench" || v === "list" || v === "cards" || v === "table")) { state.view = v; applied = true; }
+else if (k === "view" && (v === "workbench" || v === "list" || v === "cards" || v === "table" || v === "collections")) { state.view = v; applied = true; }
 else if (k === "skill" && v) { state.selected = v; applied = true; }
 else if (k === "q") { state.q = v.trim().toLowerCase(); if (search) search.value = v; applied = true; }
 });
 return applied;
 }
 function isDirty() {
-return Boolean(state.q || state.domain !== "all" || state.cat !== "all" || state.has !== "all" || state.arch !== "all" || state.topo !== "all" || state.source !== "all" || state.starMin > 0 || state.sort !== "default");
+return Boolean(state.q || state.domain !== "all" || state.cat !== "all" || state.has !== "all" || state.arch !== "all" || state.topo !== "all" || state.source !== "all" || state.repo !== "all" || state.starMin > 0 || state.sort !== "default");
 }
 function render() {
 stopVideos();
-var items = sortItems(ENTRIES.filter(matches)), wb = state.view === "workbench", cards = state.view === "cards", table = state.view === "table";
+var items = sortItems(ENTRIES.filter(matches)), wb = state.view === "workbench", cards = state.view === "cards", table = state.view === "table", cols = state.view === "collections";
 lastItems = items;
+renderRepoBanner();
 list.classList.toggle("gh-as-workbench", wb);
 list.classList.toggle("gh-as-cards", cards);
 list.classList.toggle("gh-as-table", table);
+list.classList.toggle("gh-as-collections", cols);
 list.classList.toggle("gh-is-mix", HAS_MIX);
-list.innerHTML = items.length ? (wb ? workbenchHtml(items) : table ? tableHtml(items) : items.map(cards ? cardHtml : rowHtml).join("")) : emptyHtml();
+list.innerHTML = items.length ? (cols ? collectionsHtml(items) : wb ? workbenchHtml(items) : table ? tableHtml(items) : items.map(cards ? cardHtml : rowHtml).join("")) : emptyHtml();
 count.textContent = isEn() ? ("Showing " + items.length + " / " + ENTRIES.length + " skills") : ("显示 " + items.length + " / " + ENTRIES.length + " 个技能");
 }
 function press(sel, attr, value) {
@@ -1730,6 +1981,7 @@ if (starSel) starSel.value = String(state.starMin);
 if (archSel) archSel.value = state.arch;
 if (topoSel) topoSel.value = state.topo;
 if (sourceSel) sourceSel.value = state.source;
+if (repoSel) repoSel.value = state.repo;
 if (sortSel) sortSel.value = state.sort;
 if (resetBtn) resetBtn.hidden = !isDirty();
 var descEl = document.getElementById("ghDomainDesc");
@@ -1764,6 +2016,7 @@ cParts.push(hasLbl || state.has);
 if (state.starMin > 0) cParts.push("★" + fmtStars(state.starMin) + "+");
 if (state.arch !== "all") cParts.push(label(dict("arch"), state.arch) || state.arch);
 if (state.topo !== "all") cParts.push(label(dict("topoShort") || dict("topo"), state.topo) || state.topo);
+if (state.repo !== "all") cParts.push(t("合集：", "Repo: ") + state.repo);
 if (state.sort !== "default") cParts.push(label(dict("sort"), state.sort) || state.sort);
 var cBase = cStatus.getAttribute(isEn() ? "data-base-summary-en" : "data-base-summary") || cStatus.getAttribute("data-base-summary") || "";
 cStatus.textContent = cParts.length ? t("已选：", "Active: ") + cParts.join(" · ") : cBase;
@@ -1797,7 +2050,7 @@ saveReturn(0);
 }
 function clearAll() {
 state.q = "";
-state.domain = state.cat = state.has = state.arch = state.topo = state.source = "all";
+state.domain = state.cat = state.has = state.arch = state.topo = state.source = state.repo = "all";
 state.starMin = 0;
 state.sort = "default";
 state.scenario = "";
@@ -1945,6 +2198,7 @@ sideHead: L.hasDomains ? t("细分分类", "Categories") : t("领域分类", "Ca
 controlsTitle: t("条件筛选", "Filters"),
 lblStars: "Stars",
 lblSource: t("来源", "Source"),
+lblRepo: t("合集仓", "Collection"),
 lblArch: t("原型", "Archetype"),
 lblTopo: t("拓扑", "Topology"),
 lblSort: t("排序", "Sort"),
@@ -1979,8 +2233,8 @@ if (last && last.nodeType === 3) last.nodeValue = themeNames[k];
 }
 });
 var viewLabels = en
-? { workbench: "Workbench", list: "List", cards: "Cards", table: "Table" }
-: { workbench: "分栏试看台", list: "紧凑列表", cards: "摘要卡片", table: "对比速查表" };
+? { workbench: "Workbench", list: "List", cards: "Cards", table: "Table", collections: "Collections" }
+: { workbench: "分栏试看台", list: "紧凑列表", cards: "摘要卡片", table: "对比速查表", collections: "合集仓" };
 Array.prototype.forEach.call(document.querySelectorAll("[data-gh-view]"), function (b) {
 var v = b.getAttribute("data-gh-view");
 if (v && viewLabels[v]) b.textContent = viewLabels[v];
@@ -2038,6 +2292,7 @@ if (base) opt.textContent = base + (cntM ? " (" + cntM[1] + ")" : "");
 }
 };
 updSelect(sourceSel, t("全部来源", "All Sources"), dict("source"));
+if (repoSel && repoSel.options && repoSel.options[0]) repoSel.options[0].textContent = t("全部合集仓", "All Collections");
 updSelect(archSel, t("全部原型", "All Archetypes"), dict("arch"));
 updSelect(topoSel, t("全部拓扑", "All Topologies"), dict("topo"));
 if (sortSel && sortSel.options) {
@@ -2120,6 +2375,11 @@ if (starSel) starSel.addEventListener("change", function () { state.starMin = Nu
 if (archSel) archSel.addEventListener("change", function () { state.arch = archSel.value || "all"; commitState(); });
 if (topoSel) topoSel.addEventListener("change", function () { state.topo = topoSel.value || "all"; commitState(); });
 if (sourceSel) sourceSel.addEventListener("change", function () { state.source = sourceSel.value || "all"; commitState(); });
+if (repoSel) repoSel.addEventListener("change", function () {
+state.repo = repoSel.value || "all";
+if (state.repo !== "all") { state.domain = "all"; state.cat = "all"; state.scenario = ""; }
+commitState();
+});
 if (sortSel) sortSel.addEventListener("change", function () { state.sort = sortSel.value || "default"; commitState(); });
 document.addEventListener("click", function (ev) {
 var mClose = ev.target.closest ? ev.target.closest("[data-gh-modal-close]") : null;
@@ -2249,6 +2509,33 @@ ensureThemeSaved();
 saveReturn(typeof window.scrollY === "number" ? window.scrollY : 0);
 return;
 }
+var repoClr = ev.target.closest ? ev.target.closest("[data-gh-repo-clear]") : null;
+if (repoClr) {
+if (ev.preventDefault) ev.preventDefault();
+state.repo = "all";
+commitState();
+return;
+}
+var repoBtn = ev.target.closest ? ev.target.closest("[data-gh-repo]") : null;
+if (repoBtn) {
+if (ev.preventDefault) ev.preventDefault();
+var nextRepo = (repoBtn.getAttribute("data-gh-repo") || "").toLowerCase();
+var pickId = repoBtn.getAttribute("data-gh-pick") || "";
+var openView = repoBtn.getAttribute("data-gh-repo-open") || "";
+if (nextRepo) {
+state.repo = (state.repo === nextRepo && !pickId && !openView) ? "all" : nextRepo;
+if (state.repo !== "all") {
+state.domain = "all";
+state.cat = "all";
+state.scenario = "";
+if (pickId) state.selected = pickId;
+if (openView) state.view = openView;
+else if (state.view === "collections") state.view = "workbench";
+}
+commitState();
+}
+return;
+}
 var t = ev.target.closest ? ev.target.closest("[data-gh-domain],[data-gh-cat],[data-gh-has],[data-gh-source],[data-gh-view],[data-gh-clear],[data-gh-nav-toggle]") : null;
 if (!t) { rowNavigate(ev); return; }
 if (t.hasAttribute("data-gh-domain")) {
@@ -2309,7 +2596,7 @@ selectWorkbenchItem(idOf(lastItems[nextIdx]), { ensureRailVisible: true });
 }
 });
 window.addEventListener("hashchange", function () {
-state.q = ""; state.domain = state.cat = state.has = state.arch = state.topo = state.source = "all"; state.starMin = 0; state.sort = "default"; state.view = DEF_VIEW; state.selected = ""; state.scenario = "";
+state.q = ""; state.domain = state.cat = state.has = state.arch = state.topo = state.source = state.repo = "all"; state.starMin = 0; state.sort = "default"; state.view = DEF_VIEW; state.selected = ""; state.scenario = "";
 if (search) search.value = "";
 applyHashToState(window.location && window.location.hash);
 syncAll();
@@ -2328,7 +2615,7 @@ tipEl.setAttribute("role", "tooltip");
 tipEl.hidden = true;
 document.body.appendChild(tipEl);
 var tipTarget = null;
-var TIP_SEL = ".gh-badge[title], .gh-chip-info[title], .gh-topo[title], .gh-status[title], .gh-star[title], .gh-copy-btn[title], .gh-nav-item[title], .gh-src-pill[title], .gh-pref-btn[title], [data-gh-orig-title]";
+var TIP_SEL = ".gh-badge[title], .gh-chip-info[title], .gh-topo[title], .gh-status[title], .gh-star[title], .gh-copy-btn[title], .gh-try-btn[title], .gh-repo-pill[title], .gh-flagship[title], .gh-nav-item[title], .gh-src-pill[title], .gh-pref-btn[title], [data-gh-orig-title]";
 hideTip = function () {
 if (tipTarget && tipTarget.getAttribute("data-gh-orig-title")) {
 tipTarget.setAttribute("title", tipTarget.getAttribute("data-gh-orig-title"));
@@ -2348,6 +2635,9 @@ el.setAttribute("data-gh-orig-title", raw);
 el.removeAttribute("title");
 }
 var tag = el.classList.contains("gh-badge") ? t("能力原型", "Archetype")
+: el.classList.contains("gh-try-btn") ? t("免安装试用", "Try Online")
+: el.classList.contains("gh-repo-pill") ? t("所属合集仓", "Collection")
+: el.classList.contains("gh-flagship") ? t("核心代表", "Flagship")
 : el.classList.contains("gh-nav-item") ? t("分类范围", "Category")
 : el.classList.contains("gh-src-pill") ? t("搜索来源", "Source")
 : el.classList.contains("gh-pref-btn") ? t("浏览设置", "Preference")
@@ -2516,8 +2806,8 @@ if (activeBtn) scrollRailToActive(rail, activeBtn, true);
  * @param {object[]} [args.domains]       top-level domain tabs (e.g. design, video)
  * @param {boolean} [args.showFeatured=false] opt-in featured card strip (disabled by default)
  */
-export function renderGalleryHome({ entries, title, themesCss, wire = null, presetsById = Object.create(null), domains = [], categoryGroups = [], showFeatured = false, defaultView = "list", scenarios = [], spotlight = null, galleryUpdatedAt = null, externalDetailsHref = null, siteUrl = null, detailNewTab = false }) {
-  const safeView = ["workbench", "list", "cards", "table"].includes(defaultView) ? defaultView : "list";
+export function renderGalleryHome({ entries, title, themesCss, wire = null, presetsById = Object.create(null), domains = [], categoryGroups = [], showFeatured = false, defaultView = "list", scenarios = [], spotlight = null, galleryUpdatedAt = null, externalDetailsHref = null, siteUrl = null, detailNewTab = false, collections = null }) {
+  const safeView = ["workbench", "list", "cards", "table", "collections"].includes(defaultView) ? defaultView : "list";
   const galDateStr = str(galleryUpdatedAt);
   const extDetails = str(externalDetailsHref);
   const OMIT_UNUSED = new Set(["deliverables", "detailHref", "cardHref", "templatesHref", "heroThumb", "tokensEntry", "secondaryArchetypes", "tier", "presetKind", "presetTabLabel", "heroCaseId", "readOnly", "nodes"]);
@@ -2743,6 +3033,19 @@ export function renderGalleryHome({ entries, title, themesCss, wire = null, pres
   const readerHtml = readers.length ? `<div class="gh-pills" role="group" aria-label="筛选">${pills("data-gh-has", readers, "全部")}</div>` : "";
 
   // Visible Filter & Sort dropdowns
+  const repoCountMap = new Map();
+  const repoStarsMap = new Map();
+  for (const e of entries) {
+    const rk = str(e?.repo).toLowerCase() || (typeof e?.gh === "string" ? ((e.gh.match(/github\.com\/([^/?#]+\/[^/?#]+)/i)?.[1] || "").replace(/\.git$/i, "").toLowerCase()) : "");
+    if (!rk) continue;
+    repoCountMap.set(rk, (repoCountMap.get(rk) || 0) + 1);
+    const st = hasStars(e) ? e.stars : 0;
+    if (st > (repoStarsMap.get(rk) || 0)) repoStarsMap.set(rk, st);
+  }
+  const multiRepos = [...repoCountMap.entries()]
+    .filter(([, n]) => n >= 2)
+    .sort((a, b) => ((repoStarsMap.get(b[0]) || 0) - (repoStarsMap.get(a[0]) || 0)) || (b[1] - a[1]) || a[0].localeCompare(b[0]));
+  const repoSelHtml = multiRepos.length > 0 ? `<label class="gh-sel-wrap"><span data-i18n="lblRepo">合集仓</span><select class="gh-sel" id="ghRepoSelect" data-gh-repo-select aria-label="按合集仓筛选"><option value="all">全部合集仓</option>${multiRepos.map(([rk, n]) => `<option value="${esc(rk)}">${esc(rk)} (${n})</option>`).join("")}</select></label>` : "";
   const starSelHtml = starChoices.length ? `<label class="gh-sel-wrap"><span data-i18n="lblStars">Stars</span><select class="gh-sel" id="ghStarSelect" data-gh-star-select aria-label="按 Star 数筛选"><option value="0">全部 Stars</option>${starChoices.map((s) => `<option value="${s.min}">${esc(s.label)}</option>`).join("")}</select></label>` : "";
   const archSelHtml = archs.length ? `<label class="gh-sel-wrap"><span data-i18n="lblArch">原型</span><select class="gh-sel" id="ghArchSelect" data-gh-arch-select aria-label="按能力原型筛选"><option value="all">全部原型</option>${archs.map((a) => `<option value="${esc(a.id)}">${esc(a.label)} (${a.count})</option>`).join("")}</select></label>` : "";
   const topoSelHtml = topos.length > 1 ? `<label class="gh-sel-wrap"><span data-i18n="lblTopo">拓扑</span><select class="gh-sel" id="ghTopoSelect" data-gh-topo-select aria-label="按拓扑筛选"><option value="all">全部拓扑</option>${topos.map((tp) => `<option value="${esc(tp.id)}">${esc(tp.label)} (${tp.count})</option>`).join("")}</select></label>` : "";
@@ -2754,7 +3057,7 @@ export function renderGalleryHome({ entries, title, themesCss, wire = null, pres
     return true;
   });
   const sortSelHtml = entries.length > 1 ? `<label class="gh-sel-wrap"><span data-i18n="lblSort">排序</span><select class="gh-sel" id="ghSortSelect" data-gh-sort-select aria-label="排序方式">${sortKeys.map((k) => `<option value="${esc(k)}">${esc(SORT_LABEL[k])}</option>`).join("")}</select></label>` : "";
-  const hasFilterRow2 = Boolean(starSelHtml || archSelHtml || topoSelHtml || sourceSelHtml || sortSelHtml);
+  const hasFilterRow2 = Boolean(starSelHtml || archSelHtml || topoSelHtml || sourceSelHtml || repoSelHtml || sortSelHtml);
 
   const themeButtons = THEMES.map((id) => `<button type="button" class="gh-theme" data-gh-theme="${id}" aria-pressed="${id === "paper"}"><span class="gh-dot" style="background:${THEME_DOT[id]}"></span>${THEME_NAME[id]}</button>`).join("");
   const newTabTipInit = detailNewTab
@@ -2850,6 +3153,7 @@ ${hasNav ? '<button type="button" class="gh-btn" id="ghNavToggle" data-gh-nav-to
 <button type="button" class="gh-btn" data-gh-view="list" aria-pressed="${safeView === "list"}">紧凑列表</button>
 <button type="button" class="gh-btn" data-gh-view="cards" aria-pressed="${safeView === "cards"}">摘要卡片</button>
 <button type="button" class="gh-btn" data-gh-view="table" aria-pressed="${safeView === "table"}">对比速查表</button>
+${multiRepos.length > 0 ? `<button type="button" class="gh-btn" data-gh-view="collections" aria-pressed="${safeView === "collections"}">合集仓</button>` : ""}
 </div>
 <button type="button" class="gh-spot-toggle" id="ghControlsToggle" data-gh-controls-toggle aria-expanded="true" aria-controls="ghControlsBody">收起 ▲</button>
 </div>
@@ -2858,7 +3162,7 @@ ${hasNav ? '<button type="button" class="gh-btn" id="ghNavToggle" data-gh-nav-to
 ${domainsHtml ? `<div class="gh-controls-row gh-controls-domains">${domainsHtml}</div>` : ""}
 ${readerHtml ? `<div class="gh-controls-row">${readerHtml}</div>` : ""}
 ${hasFilterRow2 ? `<div class="gh-controls-row gh-controls-filters">
-<div class="gh-selects">${starSelHtml}${sourceSelHtml}${archSelHtml}${topoSelHtml}</div>
+<div class="gh-selects">${starSelHtml}${repoSelHtml}${sourceSelHtml}${archSelHtml}${topoSelHtml}</div>
 <div class="gh-tools">${sortSelHtml}<button type="button" class="gh-btn gh-reset-btn" id="ghResetBtn" data-gh-clear data-i18n="resetBtn" hidden>重置筛选</button></div>
 </div>` : ""}
 <details class="gh-legend">
@@ -2940,6 +3244,7 @@ ${hasFilterRow2 ? `<div class="gh-controls-row gh-controls-filters">
 </details>
 </div>
 </div>
+<div class="gh-repo-banner" id="ghRepoBanner" hidden></div>
 <ul class="gh-list" id="ghList"></ul>
 </section>
 </main>
@@ -3006,6 +3311,7 @@ en: {
   } : {}),
 },
 galleryUpdatedAt: galDateStr, activeCutoff, detailsHref: extDetails,
+...(collections && typeof collections === "object" && Object.keys(collections).length ? { collections } : {}),
 rank: TOKEN_RANK, themes: THEMES, themeKey: THEME_KEY,
 })};
 ${SCRIPT}

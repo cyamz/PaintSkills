@@ -860,3 +860,47 @@ test("gallery language switcher: defaults to Chinese, switches live to English a
   assert.equal(p.doc.documentElement.getAttribute("lang"), "zh-CN");
   assert.equal(p.count.textContent, "显示 1 / 1 个技能");
 });
+
+test("collections view, repo filter, flagship badges, and zero-install try prompts work end to end", async () => {
+  const entries = [
+    entry({ id: "mp-tdd", name: "tdd", slug: "mattpocock/skills@tdd", gh: "https://github.com/mattpocock/skills", url: "https://skills.sh/mattpocock/skills/tdd", repo: "mattpocock/skills", repoSkillCount: 2, isFlagship: true, stars: 360000, installsText: "1.4M", domain: "engineering", category: "eng_test_debug", samplePrompt: "用 tdd 写结算测试" }),
+    entry({ id: "mp-grill", name: "grill-me", slug: "mattpocock/skills@grill-me", gh: "https://github.com/mattpocock/skills", url: "https://skills.sh/mattpocock/skills/grill-me", repo: "mattpocock/skills", repoSkillCount: 2, isFlagship: true, hasManual: false, stars: 360000, installsText: "1.8M", domain: "decision", category: "dec_grill" }),
+    entry({ id: "solo", name: "solo-skill", slug: "someone/solo@solo", gh: "https://github.com/someone/solo", url: "https://skills.sh/someone/solo/solo", stars: 1200, domain: "design", category: "web" }),
+  ];
+  const html = renderGalleryHome({
+    entries,
+    title: "Atlas",
+    themesCss: "",
+    wire: null,
+    collections: {
+      "mattpocock/skills": {
+        repo: "mattpocock/skills",
+        title: "Matt Pocock Skills",
+        titleEn: "Matt Pocock Skills",
+        summary: "工程与深度追问合集",
+        summaryEn: "Engineering & grilling suite",
+        upstreamTotal: "20+",
+        moreSkills: ["write-a-prd", "ubiquitous-language"],
+        moreSkillsEn: ["write-a-prd", "ubiquitous-language"],
+        gh: "https://github.com/mattpocock/skills",
+      },
+    },
+  });
+  assert.ok(html.includes('id="ghRepoSelect"') && html.includes('data-gh-view="collections"') && html.includes('id="ghRepoBanner"'), "renders collection dropdown, collections view button, and repo banner");
+
+  const p = await runPage(html);
+  assert.ok(p.list.innerHTML.includes("免安装试用") && p.list.innerHTML.includes("★ 代表") && p.list.innerHTML.includes("mattpocock/skills"), "list view shows zero-install try button, flagship badge, and clickable collection pill");
+  assert.ok(p.list.innerHTML.includes("无需在本机下载安装") && p.list.innerHTML.includes("https://skills.sh/mattpocock/skills/tdd"), "try button carries zero-install online prompt with URL");
+
+  // Switch to collections view
+  const colViewBtn = p.made.find((b) => b.getAttribute("data-gh-view") === "collections");
+  assert.ok(colViewBtn, "collections view button found");
+  p.click(colViewBtn);
+  assert.ok(p.list.classList.contains("gh-as-collections"), "activates collections view class");
+  assert.ok(p.list.innerHTML.includes("Matt Pocock Skills") && p.list.innerHTML.includes("工程与深度追问合集") && p.list.innerHTML.includes("write-a-prd") && p.list.innerHTML.includes("独立单仓库技能"), "collections view groups monorepo skills with summary, upstream list, and standalone section");
+
+  // Click collection pill to filter strictly to mattpocock/skills
+  const fakeRepoBtn = p.el({ attrs: { "data-gh-repo": "mattpocock/skills" } });
+  p.click(fakeRepoBtn);
+  assert.equal(p.count.textContent, "显示 2 / 3 个技能", "filtering by repo shows only skills from that collection");
+});

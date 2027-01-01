@@ -507,6 +507,19 @@ test("Built page: the host runtime carries the router and the exported helpers; 
       ["a", "c", "d", "b"],
       "scenarios sort canonically: hit -> violation -> miss without sandwiching miss between hits",
     );
+    const tryZh = H.buildTryPrompt({ name: "tdd", url: "https://skills.sh/mattpocock/skills/tdd", gh: "https://github.com/mattpocock/skills" }, "用 tdd 写优惠券测试", "zh");
+    assert.ok(tryZh.includes("https://skills.sh/mattpocock/skills/tdd") && tryZh.includes("https://github.com/mattpocock/skills") && tryZh.includes("用 tdd 写优惠券测试") && tryZh.includes("无需在本机下载安装"), "buildTryPrompt builds bilingual zero-install prompt with fallback URL");
+    const tryEn = H.buildTryPrompt({ name: "tdd", url: "https://skills.sh/mattpocock/skills/tdd" }, "", "en");
+    assert.ok(tryEn.includes("without installing it") && tryEn.includes("https://skills.sh/mattpocock/skills/tdd"), "buildTryPrompt builds English zero-install prompt");
+    const colHtml = H.collectionHtml({
+      repo: "mattpocock/skills", title: "Matt Pocock Skills", summary: "工程与思考合集",
+      totalIndexed: 2, manualCount: 1, galleryHref: "../index.html#domain=all&repo=mattpocock%2Fskills",
+      siblings: [
+        { id: "tdd", name: "tdd", hasManual: true, href: "../tdd/index.html", flagship: true, isSelf: true },
+        { id: "grill-me", name: "grill-me", hasManual: false, href: "https://skills.sh/mattpocock/skills/grill-me", flagship: true },
+      ],
+    });
+    assert.ok(colHtml.includes("Matt Pocock Skills") && colHtml.includes("工程与思考合集") && colHtml.includes("★ 代表") && colHtml.includes("grill-me"), "collectionHtml renders collection summary, flagship markers, and sibling navigation");
     assert.ok(!app.includes('rel="noopener">'), "outbound links carry noopener noreferrer");
   });
 });
